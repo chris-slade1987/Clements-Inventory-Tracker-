@@ -126,6 +126,7 @@ const RULES: [RegExp, string][] = [
   [/^\/management\/upload(\/|$)/, "upload-mbr"],
   [/^\/executive(\/|$)/, "management"],
   [/^\/management(\/|$)/, "management"],
+  [/^\/sales\/agenda(\/|$)/, "sales-agenda"],
   [/^\/sales(\/|$)/, "sales-team"],
   [/^\/field-ops(\/|$)/, "field-ops"],
 

@@ -534,8 +534,17 @@ export const MANAGEMENT_NAV: NavItem[] = [
 // Sales Director — a focused principal who oversees service advisors and their
 // monthly goals across all branches. Fixed nav (no center switcher): the Sales
 // Team hub plus the read-only Sales & Attrition analytics.
+export const SALES_AGENDA_NAV_ITEM: NavItem = {
+  href: "/sales/agenda",
+  label: "Weekly Agenda",
+  shortLabel: "Agenda",
+  icon: "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2zM8 14h5M8 18h8",
+};
+
 export const SALES_DIRECTOR_NAV: NavItem[] = [
   SALES_TEAM_NAV_ITEM,
+  // Thursday team agenda + rep scorecards for the weekly meeting with Chris + Julie.
+  SALES_AGENDA_NAV_ITEM,
   // Sales & Attrition — now the Sales tab of the consolidated Executive dashboard.
   {
     href: "/executive?tab=sales",

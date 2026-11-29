@@ -1770,10 +1770,20 @@ model SalesLead {
   proposalStatus String? @map("proposal_status") // raw SmarterLaunch proposal status (Draft/Sent/Accepted/…)
   referralSource String? @map("referral_source") // raw referral-source name (mapped into `channel`)
 
+  // Deal-level fields for the weekly Sales Director agenda (COO 2026-11-29). Additive +
+  // nullable; filled by the SmarterLaunch upsert from fields the proposal already
+  // returns. null = not captured (shown as "Not tracked"), never treated as 0.
+  wonAt                DateTime? @map("won_at") // when the proposal was accepted/signed (signed_at)
+  sourceUpdatedAt      DateTime? @map("source_updated_at") // SmarterLaunch updated_at (dates a loss)
+  expiresAt            DateTime? @map("expires_at") // proposal expiry (expire_at)
+  oneTimeValue         Float?    @map("one_time_value") // initial billing $ (initial_billing_amount)
+  recurringAnnualValue Float?    @map("recurring_annual_value") // annualized recurring $ (annual_revenue)
+
   origin    String   @default("manual") // "manual" | "demo" | "smarterlaunch"
   createdAt DateTime @default(now()) @map("created_at") // when the lead came in (drives date-range filters)
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
 
+  @@index([advisorEmployeeId, wonAt])
   @@index([branch, stage])
   @@index([advisorEmployeeId, createdAt])
   @@index([channel])
@@ -4078,4 +4088,80 @@ model CancellationSetup {
 
   @@index([periodKey])
   @@map("cancellation_setups")
+}
+
+// ---------------------------------------------------------------------------
+// Weekly Sales Director agenda + scorecard (COO 2026-11-29). One TEAM agenda per
+// Thursday (weekKey = that Thursday's ET date), generated at 7:00 AM ET from
+// SmarterLaunch deals + the advisors' monthly game plans. Metrics are FROZEN as
+// JSON at generation so past meetings stay reproducible; Howard's notes live in
+// separate columns so a retry/refresh never overwrites them. See
+// docs/SALES-AGENDA.md and lib/sales-agenda*.ts.
+model SalesAgenda {
+  id              String    @id @default(cuid())
+  weekKey         String    @unique @map("week_key") // "YYYY-MM-DD" (Thursday, America/New_York)
+  cutoffAt        DateTime  @map("cutoff_at") // Thursday 7:00 AM ET — the snapshot cutoff
+  monthStartAt    DateTime  @map("month_start_at") // midnight ET on the 1st of the cutoff's month
+  priorCutoffAt   DateTime  @map("prior_cutoff_at") // start of the "since last snapshot" window
+  periodKey       String    @map("period_key") // "YYYY-MM" of the cutoff
+  generatedAt     DateTime  @default(now()) @map("generated_at")
+  refreshedAt     DateTime? @map("refreshed_at") // last numbers refresh (draft only)
+  lastSyncAt      DateTime? @map("last_sync_at") // latest successful SmarterLaunch sync at generation
+  data            String    @default("{}") // frozen team summary + data-quality flags (JSON)
+  status          String    @default("draft") // "draft" | "submitted" | "reviewed"
+  teamNote        String?   @map("team_note") // Howard's opening note
+  submittedAt     DateTime? @map("submitted_at")
+  submittedById   String?   @map("submitted_by_id")
+  submittedByName String?   @map("submitted_by_name")
+  reviewedAt      DateTime? @map("reviewed_at")
+  reviewedByName  String?   @map("reviewed_by_name")
+  reviewNote      String?   @map("review_note")
+
+  reps SalesAgendaRep[]
+
+  @@index([periodKey])
+  @@map("sales_agendas")
+}
+
+// One rep's section of an agenda: frozen metrics + Howard's notes for that rep.
+model SalesAgendaRep {
+  id                String   @id @default(cuid())
+  agendaId          String   @map("agenda_id")
+  advisorEmployeeId String   @map("advisor_employee_id") // Employee.id ("unattributed" for deals with no rep)
+  advisorName       String   @map("advisor_name")
+  branch            String?
+  sortOrder         Int      @default(0) @map("sort_order")
+  metrics           String   @default("{}") // frozen scorecard (JSON)
+  attention         Boolean  @default(false) // surfaced in the "needs attention" list
+  explanation       String? // what explains the results
+  decisionNeeded    String?  @map("decision_needed") // decision Howard needs from Chris
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at")
+
+  agenda SalesAgenda @relation(fields: [agendaId], references: [id], onDelete: Cascade)
+
+  @@unique([agendaId, advisorEmployeeId])
+  @@map("sales_agenda_reps")
+}
+
+// A coaching action / follow-up from an agenda. Carried forward on every later
+// agenda until it is closed. Never hard-deleted.
+model SalesAgendaCommitment {
+  id                String    @id @default(cuid())
+  agendaId          String    @map("agenda_id") // agenda it was created in
+  advisorEmployeeId String?   @map("advisor_employee_id") // null = team-level
+  advisorName       String?   @map("advisor_name")
+  action            String
+  owner             String?
+  dueDate           DateTime? @map("due_date")
+  status            String    @default("open") // "open" | "done" | "dropped"
+  closedAt          DateTime? @map("closed_at")
+  closedInAgendaId  String?   @map("closed_in_agenda_id")
+  closeNote         String?   @map("close_note")
+  createdByName     String?   @map("created_by_name")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([agendaId])
+  @@map("sales_agenda_commitments")
 }

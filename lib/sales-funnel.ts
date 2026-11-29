@@ -77,7 +77,7 @@ export type AdvisorFunnel = {
   hasData: boolean;
 };
 
-function stageGoals(recap: RecapInputs, salesGoal: number, workdays: number, explicit: { leadsGoal: number; proposalsGoal: number; dealsGoal: number }) {
+export function stageGoals(recap: RecapInputs, salesGoal: number, workdays: number, explicit: { leadsGoal: number; proposalsGoal: number; dealsGoal: number }) {
   const { rates, plan } = computeGoalSheet(recap, { salesGoal, workdays });
   const propGoal = explicit.proposalsGoal > 0 ? explicit.proposalsGoal : Math.round(plan.totalProposals);
   const leadsGoal = explicit.leadsGoal > 0 ? explicit.leadsGoal : Math.round(plan.prospectsNeeded);

@@ -185,6 +185,7 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
         }
         actions={canManage ? (
           <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Link href="/sales/agenda" className="text-sm font-medium text-brand-700 hover:underline">Weekly agenda →</Link>
             <Link href="/management/sales" className="text-sm font-medium text-brand-700 hover:underline">Company sales &amp; cancellations →</Link>
           </span>
         ) : undefined}

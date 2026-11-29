@@ -76,7 +76,7 @@ export const MODULES: AccessModule[] = [
     { id: "board", name: "Executive · Financials tab (P&L / balance sheet / cash flow)", ve: true, note: "Financials tab of /executive. Exec-only; self-guarded in-page. `/management/board` redirects here." },
     { id: "insights", name: "Insights (AI) — retired page / redirect", note: "Standalone page retired; the docked Canopy Copilot is the single AI entry point. Kept for the `/management/insights` redirect's guard (admin + senior)." },
     { id: "sales-attrition", name: "Executive · Sales & Attrition tab", ve: true, note: "Sales & Attrition tab of /executive — pipeline + cancellations. Exec OR Sales Director; self-guarded in-page (canManageSales). `/management/sales` redirects here." },
-    { id: "sales-team", name: "Sales Team", ve: true, note: "`/sales`. Edit = Sales Director / admins (goals, funnel entry, director tools). View = branch managers (own branch) and service advisors (whole team, all branches — no coaching queue, follow-ups or other advisors' goal sheets; `/sales/[id]` redirects advisors)." }, { id: "scorecards", name: "Scorecards", ve: true, note: "Edit = score / finalize" },
+    { id: "sales-team", name: "Sales Team", ve: true, note: "`/sales`. Edit = Sales Director / admins (goals, funnel entry, director tools). View = branch managers (own branch) and service advisors (whole team, all branches — no coaching queue, follow-ups or other advisors' goal sheets; `/sales/[id]` redirects advisors)." }, { id: "sales-agenda", name: "Weekly Sales Agenda", ve: true, note: "`/sales/agenda` — Howard's Thursday team agenda + rep scorecards (generated 7:00 AM ET from SmarterLaunch + game plans; metrics frozen per week). Edit = fill notes/coaching actions, refresh a draft, submit (Sales Director; admins on his behalf). Super admins (Chris, Julie) mark it reviewed. Self-guards on canManageSales." }, { id: "scorecards", name: "Scorecards", ve: true, note: "Edit = score / finalize" },
     { id: "scorecards-overview", name: "Scorecards · Overview (all quarterly reviews)", note: "Super admins only. `/management/scorecards/overview` — every quarterly review (4 branch-manager scorecards + the Sales Director review) with status, score and bonus; super admins land here from Scorecards. Self-guarded (isSuperAdmin)." },
     { id: "sales-director-review", name: "Scorecards · Sales Director Review", note: "Super admins only. `/management/scorecards/sales-director` — the Quarterly Sales Director Review (moved from Sales Team; `/sales/quarterly-review` redirects here). Release & email → Director e-signs via `/sales-review-sign/[token]`. Self-guarded (isSuperAdmin)." },
     { id: "benchmarking", name: "Branch Benchmarking", note: "Cross-branch league table + pacing — now rendered in the Executive · Branches tab. `/management/benchmarking` redirects there; exec-only (self-guarded)." },
@@ -166,7 +166,7 @@ export const DEFAULT_GRANTS: Record<string, Grants> = {
   // in `visibleEmployeeIds`; they still report to branch managers in the org
   // chart, who own day-to-day call-out/write-up/accident logging).
   sales_director: {
-    "sales-team": "edit", "sales-attrition": "view", management: "view",
+    "sales-team": "edit", "sales-agenda": "edit", "sales-attrition": "view", management: "view",
     people: "view", "people-profile": "edit", weather: true, ...SELF_BASIC,
   },
   // COO 2026-11-21: advisors also VIEW the Sales Team hub (whole team, all branches;

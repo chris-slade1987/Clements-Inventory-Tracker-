@@ -71,6 +71,8 @@ const ymd = (d: Date) => d.toISOString().slice(0, 10); // YYYY-MM-DD
 
 const FETCH_TIMEOUT_MS = 20 * 1000;
 const QUOTA_SETTING_KEY = "smarterlaunch:quota";
+/** Setting holding the ISO time of the last successful daily backfill. */
+export const SL_LAST_BACKFILL_KEY = "smarterlaunch:last_backfill_ok";
 // Stop a backfill well short of the 250/day ceiling: never dip remaining below this.
 const BUDGET_FLOOR = 40;
 
@@ -495,7 +497,40 @@ export type NormalizedLead = {
   provided: boolean;
   value: number;
   createdAt: Date | null;
+  // Deal-level fields for the weekly Sales Director agenda. null = the payload
+  // didn't carry it (left untouched on upsert; shown as "Not tracked").
+  wonAt: Date | null; // signed_at / accepted_at
+  sourceUpdatedAt: Date | null; // updated_at (dates a loss / status change)
+  expiresAt: Date | null; // expire_at
+  oneTimeValue: number | null; // initial_billing_amount
+  recurringAnnualValue: number | null; // annual_revenue (annualized recurring)
 };
+
+/** A date field, or null when absent/unparseable. */
+function pickDate(o: Record<string, unknown> | null, keys: string[]): Date | null {
+  const raw = pickStr(o, keys);
+  if (!raw) return null;
+  const d = new Date(raw);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+/** A money field that may legitimately be 0 — null only when the key is absent. */
+function pickMoneyOrNull(o: Record<string, unknown> | null, keys: string[]): number | null {
+  if (!o) return null;
+  for (const k of keys) {
+    const v = o[k];
+    if (typeof v === "number" && Number.isFinite(v)) return Math.round(v * 100) / 100;
+    if (typeof v === "string" && v.trim() !== "") {
+      const n = Number(v.replace(/[$,]/g, ""));
+      if (Number.isFinite(n)) return Math.round(n * 100) / 100;
+    }
+    const nested = asObj(v);
+    if (nested) {
+      const n = pickMoneyOrNull(nested, ["amount", "value", "total"]);
+      if (n != null) return n;
+    }
+  }
+  return null;
+}
 
 /**
  * Build normalized lead fields from a proposal object plus optional resolved
@@ -568,6 +603,11 @@ export function normalizeProposal(
     provided: inferProvided(channel, referralSource ?? undefined),
     value: sumProposalValue(proposal),
     createdAt: created && !Number.isNaN(created.getTime()) ? created : null,
+    wonAt: pickDate(proposal, ["signed_at", "signedAt", "accepted_at", "acceptedAt", "won_at"]),
+    sourceUpdatedAt: pickDate(proposal, ["updated_at", "updatedAt", "status_updated_at"]),
+    expiresAt: pickDate(proposal, ["expire_at", "expires_at", "expireAt", "expiration_date"]),
+    oneTimeValue: pickMoneyOrNull(proposal, ["initial_billing_amount", "initialBillingAmount", "initial_revenue"]),
+    recurringAnnualValue: pickMoneyOrNull(proposal, ["annual_revenue", "annualRevenue", "annual_recurring_revenue"]),
   };
 }
 
@@ -611,6 +651,13 @@ export async function upsertLead(norm: NormalizedLead, maps: AdvisorMaps): Promi
     proposalStatus: norm.proposalStatus,
     referralSource: norm.referralSource,
     origin: "smarterlaunch",
+    // Only write deal fields the payload actually carried, so a partial webhook
+    // never blanks a value captured earlier.
+    ...(norm.wonAt ? { wonAt: norm.wonAt } : {}),
+    ...(norm.sourceUpdatedAt ? { sourceUpdatedAt: norm.sourceUpdatedAt } : {}),
+    ...(norm.expiresAt ? { expiresAt: norm.expiresAt } : {}),
+    ...(norm.oneTimeValue != null ? { oneTimeValue: norm.oneTimeValue } : {}),
+    ...(norm.recurringAnnualValue != null ? { recurringAnnualValue: norm.recurringAnnualValue } : {}),
   };
 
   const row = await prisma.salesLead.upsert({
@@ -707,6 +754,11 @@ export async function syncSmarterLaunchBackfill(opts: { maxPages?: number; lookb
       if (!(await hasBudget())) return { ...base, ok: true, pages, fetched, upserted, enriched, stoppedReason: "budget_floor" };
     }
 
+    // Record the last SUCCESSFUL backfill so the weekly agenda can show "latest
+    // successful sync" (a failed run never moves this).
+    await prisma.setting
+      .upsert({ where: { key: SL_LAST_BACKFILL_KEY }, update: { value: ranAt }, create: { key: SL_LAST_BACKFILL_KEY, value: ranAt } })
+      .catch(() => {});
     return { ...base, ok: true, pages, fetched, upserted, enriched };
   } catch (e) {
     if (e instanceof SmarterLaunchRateLimitError) {
