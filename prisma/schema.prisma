@@ -4165,3 +4165,70 @@ model SalesAgendaCommitment {
   @@index([agendaId])
   @@map("sales_agenda_commitments")
 }
+
+// ---------------------------------------------------------------------------
+// Expenses (super admins) — weekly QuickBooks Online exports + Paychex payroll
+// journals (COO 2026-11-30). See docs/EXPENSES.md and lib/expenses/*.
+// One active upload per (periodKey, kind[, checkDate]); re-uploading replaces it.
+model ExpenseUpload {
+  id         String   @id @default(cuid())
+  periodKey  String   @map("period_key") // "YYYY-MM"
+  kind       String // "qbo_txn" | "qbo_pnl" | "payroll"
+  fileName   String   @map("file_name")
+  runDate    String?  @map("run_date") // QBO report run date (YYYY-MM-DD)
+  checkDate  String?  @map("check_date") // payroll check date (YYYY-MM-DD)
+  basis      String? // "accrual" | "cash"
+  summary    String   @default("{}") // reconciliation + totals (JSON)
+  uploadedBy String?  @map("uploaded_by")
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  txns    ExpenseTxn[]
+  payroll PayrollLine[]
+
+  @@index([periodKey, kind, active])
+  @@map("expense_uploads")
+}
+
+// One QuickBooks P&L transaction line (accounts 4xxx–9xxx only).
+model ExpenseTxn {
+  id          String  @id @default(cuid())
+  uploadId    String  @map("upload_id")
+  periodKey   String  @map("period_key")
+  date        String // YYYY-MM-DD
+  type        String
+  num         String?
+  name        String? // vendor / payee
+  location    String? // QuickBooks Location (raw)
+  branch      String // vero | stuart | orlando | naples | corporate | unassigned
+  account     String // "5110 Vehicle Gas & Fuel"
+  accountNo   String  @map("account_no")
+  description String?
+  split       String?
+  amount      Float
+
+  upload ExpenseUpload @relation(fields: [uploadId], references: [id], onDelete: Cascade)
+
+  @@index([periodKey, branch])
+  @@map("expense_txns")
+}
+
+// One employee's gross pay on one payroll (from the Paychex Payroll Journal).
+// Super-admin data: used only to split untagged payroll entries by branch.
+model PayrollLine {
+  id           String  @id @default(cuid())
+  uploadId     String  @map("upload_id")
+  periodKey    String  @map("period_key") // month of the check date
+  checkDate    String  @map("check_date") // YYYY-MM-DD
+  periodStart  String? @map("period_start")
+  periodEnd    String? @map("period_end")
+  deptCode     String  @map("dept_code") // "101"
+  dept         String // "101 PEST CONTROL"
+  employeeName String  @map("employee_name") // as printed by Paychex ("Last, First")
+  gross        Float
+
+  upload ExpenseUpload @relation(fields: [uploadId], references: [id], onDelete: Cascade)
+
+  @@index([periodKey, checkDate])
+  @@map("payroll_lines")
+}

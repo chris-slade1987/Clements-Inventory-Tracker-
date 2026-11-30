@@ -41,6 +41,7 @@ const RULES: [RegExp, string][] = [
   [/^\/my-branch\/training(\/|$)/, "branch-training"],
   [/^\/my-branch\/pto(\/|$)/, "branch-pto"],
   [/^\/my-branch(\/|$)/, "my-branch"],
+  [/^\/branch-command\/expenses(\/|$)/, "expenses"],
   [/^\/branch-command(\/|$)/, "branch-command"],
   [/^\/routing-approval(\/|$)/, "routing-approval"],
   [/^\/weather\/settings(\/|$)/, "weather-settings"],

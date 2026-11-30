@@ -41,7 +41,7 @@ export const MODULES: AccessModule[] = [
     { id: "my-branch", name: "Branch Dashboard" }, { id: "team", name: "My Team", ve: true }, { id: "inspections", name: "Vehicle Inspections" },
     { id: "warehouse", name: "Warehouse Inspection", ve: true }, { id: "qc", name: "Quality Control", ve: true }, { id: "branch-hub", name: "Branch Hub / Documents" },
     { id: "scorecard", name: "My Scorecard", ve: true, note: "Edit = sign" }, { id: "branch-training", name: "Team Training" }, { id: "branch-pto", name: "Branch PTO" },
-    { id: "branch-command", name: "Branch Command", ve: true, note: "Weekly branch cockpit — fed scoreboard + AI forced-feedback + attested weekly sign-off. Edit = respond / sign." },
+    { id: "branch-command", name: "Branch Command", ve: true, note: "Weekly branch cockpit — fed scoreboard + AI forced-feedback + attested weekly sign-off. Edit = respond / sign." }, { id: "expenses", name: "Command Center · Expenses", ve: true, note: "`/branch-command/expenses` — super admins only (COO 2026-11-30). Month-to-date QuickBooks expenses by branch + category, payroll split by branch from the Paychex journals, benchmarked against Command Center production and MBR budget ratios. Edit = upload the weekly QuickBooks exports + payroll PDFs, assign payroll names to branches. Self-guards on isSuperAdmin; the toggle tab only shows to super admins." },
     { id: "routing-approval", name: "Routes", ve: true, note: "Monthly routing review (\"Routes\", `/routing-approval`) — map + per-tech sign-off + scoped optimizer (stop / day order / week / month) with before→after efficiency + PestPac change-set export. Edit = approve / sign. Upload is admin-only." },
     { id: "cancellations", name: "Cancellation Center", ve: true, note: "`/management/cancellations`, in the Company center nav (COO 2026-11-16: super admins, admins and branch managers; 2026-11-21: + service advisors, view, pinned to their branch). PestPac Gain & Loss Report (one month, sorted by Branch, Route) broken out by branch, division, service type, route/technician, city and account value, with an MBR cancellations variance check. View = dashboard (branch managers pinned to their branch); Edit = upload a month (admin role only; the API also requires role admin)." },
     { id: "checklists", name: "Checklists", ve: true }, { id: "sops", name: "SOP Runner", ve: true, note: "Edit = run / sign" },
@@ -132,7 +132,7 @@ export const DEFAULT_GRANTS: Record<string, Grants> = {
   // pages self-guard with canManageAccessRights (Chris, Julie, April). Catalog
   // editing (products, stock-import, confirm/Catalog Review, product-requests) is
   // ALSO super-admin-only now — excluded here and self-guarded with isSuperAdmin.
-  admin: allAccess(["access-rights", "connections", "copilot-insights", "product-requests", "products", "stock-import", "confirm", "scan-intel"]),
+  admin: allAccess(["access-rights", "connections", "copilot-insights", "product-requests", "products", "stock-import", "confirm", "scan-intel", "expenses"]),
   field_ops: allAccess(["connections", "copilot-insights", "product-requests", "products", "stock-import", "confirm", "scan-intel"]),
   manager: {
     "my-branch": true, team: "edit", inspections: true, warehouse: "edit", qc: "edit", "branch-hub": true,
