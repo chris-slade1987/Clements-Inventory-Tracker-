@@ -792,7 +792,10 @@ export type SmarterLaunchSyncResult = {
 };
 
 /** Setting tracking the one-time history pull: { start, end, nextPage, done }. */
-export const SL_HISTORY_KEY = "smarterlaunch:history_pull";
+// v2 (COO 2026-11-30, "values look really light"): ranges on UPDATED date, not
+// created — a proposal created in October and signed in November is November
+// business, and a created-date pull never saw it.
+export const SL_HISTORY_KEY = "smarterlaunch:history_pull_v2";
 /** How far back the one-time history pull reaches (proposal created date). */
 // SmarterLaunch went live in November 2026 (COO 2026-11-30) — nothing earlier to pull.
 const HISTORY_START = process.env.SMARTERLAUNCH_HISTORY_START || "2026-11-01";
@@ -834,7 +837,7 @@ export function etMonthKey(d: Date): string {
  * Quota-aware sync (hourly, Vercel Cron). Each run:
  *   1. re-pulls proposals UPDATED in the last `lookbackDays` (all pages — the old
  *      run stopped after page 1), so status changes and signatures land;
- *   2. continues the ONE-TIME history pull (proposals created since HISTORY_START)
+ *   2. continues the ONE-TIME history pull (proposals UPDATED since HISTORY_START)
  *      a few pages per run until done (cursor in Setting SL_HISTORY_KEY);
  *   3. rebuilds the monthly funnel numbers for every month it touched
  *      (rollupSmarterLaunch).
@@ -872,7 +875,7 @@ export async function syncSmarterLaunchBackfill(opts: { maxPages?: number; lookb
     if (!cursor || (!cursor.done && cursor.start < HISTORY_START)) cursor = { start: HISTORY_START, end: today, nextPage: 1, done: false };
     if (!cursor.done && !stoppedReason) {
       const before = stats.pages;
-      const h = await pullWindow(maps, { start: cursor.start, end: cursor.end, type: "created_at", firstPage: cursor.nextPage, maxPages: opts.historyPages ?? 8, pageSize }, stats);
+      const h = await pullWindow(maps, { start: cursor.start, end: cursor.end, type: "updated_at", firstPage: cursor.nextPage, maxPages: opts.historyPages ?? 8, pageSize }, stats);
       historyPages = stats.pages - before;
       cursor = { ...cursor, nextPage: h.nextPage, done: h.done };
       if (h.budgetStop) stoppedReason = "budget_floor";

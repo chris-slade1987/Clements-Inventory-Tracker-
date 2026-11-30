@@ -21,7 +21,7 @@ async function run(req: Request) {
     const user = await getSessionUser();
     if (!user || user.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
-  const result = await syncSmarterLaunchBackfill({ historyPages: 4 });
+  const result = await syncSmarterLaunchBackfill({ historyPages: 8 });
   return NextResponse.json(result);
 }
 
