@@ -81,7 +81,7 @@ export async function GET(req: Request) {
           };
         }
       }
-      out.live = { since: start, envelopeTotal: page.total || null, returned: page.items.length, statuses, signedSample, topLevelKeys: page.items[0] ? Object.keys(page.items[0]) : [] };
+      out.live = { since: start, envelopeTotal: page.total || null, note: "envelopeTotal is the page's row count, not the overall total", returned: page.items.length, statuses, signedSample, topLevelKeys: page.items[0] ? Object.keys(page.items[0]) : [] };
     } catch (e) {
       const se = e instanceof SmarterLaunchError ? e : null;
       out.live = { ok: false, error: errMsg(e), rawStatus: se?.status ?? null, rawBody: se?.body?.slice(0, 1000) ?? null };

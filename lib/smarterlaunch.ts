@@ -795,7 +795,7 @@ export type SmarterLaunchSyncResult = {
 // v2 (COO 2026-11-30, "values look really light"): ranges on UPDATED date, not
 // created — a proposal created in October and signed in November is November
 // business, and a created-date pull never saw it.
-export const SL_HISTORY_KEY = "smarterlaunch:history_pull_v3"; // v3: page until empty
+export const SL_HISTORY_KEY = "smarterlaunch:history_pull_v4"; // v4: ignore envelope total, page until empty
 /** How far back the one-time history pull reaches (proposal created date). */
 // SmarterLaunch went live in November 2026 (COO 2026-11-30) — nothing earlier to pull.
 const HISTORY_START = process.env.SMARTERLAUNCH_HISTORY_START || "2026-11-01";
@@ -826,11 +826,10 @@ async function pullWindow(
       stats.upserted++;
       for (const d of [norm.createdAt, norm.sentAt, norm.wonAt, norm.sourceUpdatedAt]) if (d) stats.months.add(etMonthKey(d));
     }
-    // Keep paging until an EMPTY page. (SmarterLaunch may return fewer rows per page
-    // than requested, so a short page is not proof of the end — COO 2026-11-30:
-    // November looked light because the pull stopped after one short page.)
-    // A real envelope total, when present, still ends it early.
-    if (result.total && page * Math.max(result.perPage || 0, result.items.length) >= result.total) return { nextPage: page + 1, done: true, budgetStop: false };
+    // Keep paging until an EMPTY page. Never trust the envelope's `total`: the live
+    // API sends the PAGE's row count there (100 for a page of 100), which made every
+    // pull stop after page 1 (COO 2026-11-30 diagnostics: 27 signed on page 1 alone,
+    // 9 stored).
   }
   return { nextPage: page, done: false, budgetStop: false };
 }
@@ -858,7 +857,7 @@ export async function syncSmarterLaunchBackfill(opts: { maxPages?: number; lookb
   if (!smarterLaunchConfigured()) return { ...base, ok: true, stoppedReason: "not_configured" };
 
   const maxPages = Math.max(1, Math.min(opts.maxPages ?? 6, 20));
-  const pageSize = Math.max(1, Math.min(opts.pageSize ?? 50, 100));
+  const pageSize = Math.max(1, Math.min(opts.pageSize ?? 100, 100));
   const lookbackDays = opts.lookbackDays ?? 3;
   const today = new Date().toISOString().slice(0, 10);
   const stats: PullStats = { pages: 0, fetched: 0, upserted: 0, months: new Set() };
