@@ -20,7 +20,9 @@ import type { TxnLine, ParsedPnl } from "@/lib/expenses/parse";
 // 2026-11 rev 1 — COO 2026-11-30: November QBO (accrual, run 11/30) + Paychex 11/13, 11/27.
 
 const SEED_BY = "Loaded from chat (COO)";
+export const EXPENSES_SEED_ERROR_KEY = "expenses_seed_error";
 let _ran = false;
+let _inflight: Promise<void> | null = null;
 
 type SeedFile = {
   revision?: number;
@@ -34,8 +36,14 @@ type SeedFile = {
   }[];
 };
 
+/** Safe to call from both the app layout and the Expenses page: one run at a time. */
 export async function ensureExpensesSeed(): Promise<void> {
   if (_ran) return;
+  _inflight ??= run().finally(() => { _inflight = null; });
+  return _inflight;
+}
+
+async function run(): Promise<void> {
   try {
     const data = (await import("@/prisma/data/expenses/2026-11.json")).default as unknown as SeedFile;
     const rev = String(data.revision ?? 1);
@@ -71,9 +79,13 @@ export async function ensureExpensesSeed(): Promise<void> {
       await prisma.payrollLine.createMany({ data: pr.rows.map((r) => ({ uploadId: up.id, periodKey: pr.checkDate.slice(0, 7), checkDate: pr.checkDate, periodStart: pr.periodStart, periodEnd: pr.periodEnd, deptCode: r.deptCode, dept: r.dept, employeeName: `${BRANCH_NAME[r.branch]} — ${r.dept} (branch total)`, branch: r.branch, gross: r.gross })) });
     }
     await stamp();
+    await prisma.setting.deleteMany({ where: { key: EXPENSES_SEED_ERROR_KEY } });
     _ran = true;
     console.log(`ensureExpensesSeed: loaded ${p} rev ${rev}`);
   } catch (e) {
     console.error("ensureExpensesSeed failed (non-fatal):", e);
+    // Shown to super admins on the Expenses page so a failed load is never silent.
+    const msg = String(e instanceof Error ? e.message : e).slice(0, 800);
+    await prisma.setting.upsert({ where: { key: EXPENSES_SEED_ERROR_KEY }, update: { value: msg }, create: { key: EXPENSES_SEED_ERROR_KEY, value: msg } }).catch(() => {});
   }
 }
