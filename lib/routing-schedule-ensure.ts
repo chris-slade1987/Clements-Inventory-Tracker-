@@ -13,6 +13,11 @@ import { ingestRoutingReport } from "@/lib/routing-ingest";
 // has stops and no marker) is NEVER overwritten — the marker is just stamped.
 //
 // 2026-12 rev 1 — COO 2026-11-23: December schedule, run 11/23 12:52 PM.
+// 2026-12 rev 2 — COO 2026-11-30: revised December schedule, run 11/30 4:39 PM
+//   (managers' requested changes). Re-loads ONLY the branches that changed vs rev 1
+//   (Vero ~340 stops, Orlando ~80, Stuart +2) — their review restarts and they
+//   re-sign; Naples is identical and keeps its review/sign-off. Leadership credits
+//   are never touched by a re-load.
 
 let _ran = false;
 
@@ -20,7 +25,7 @@ export async function ensureRoutingSchedules(): Promise<void> {
   if (_ran) return;
   try {
     const data = (await import("@/prisma/data/routing-schedule-2026-12.json")).default as {
-      revision?: number; periodKey: string; source?: string; text: string;
+      revision?: number; periodKey: string; source?: string; text: string; branches?: string[];
     };
     const rev = String(data.revision ?? 1);
     const markerKey = `routing_sched_rev:${data.periodKey}`;
@@ -39,6 +44,8 @@ export async function ensureRoutingSchedules(): Promise<void> {
       text: data.text,
       fileName: data.source ?? `Technician Schedule Report (${data.periodKey})`,
       uploadedByName: "Chris Slade",
+      // A revision can name just the branches that changed; the first load takes all.
+      ...(marker && data.branches?.length ? { onlyBranches: data.branches } : {}),
     });
     if (res.ok) {
       await stamp();

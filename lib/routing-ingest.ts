@@ -71,6 +71,8 @@ export async function ingestRoutingReport(opts: {
   fileName: string;
   uploadedById?: string | null;
   uploadedByName?: string | null;
+  /** Re-load only these branches (others keep their stops, review and sign-off). */
+  onlyBranches?: string[];
 }): Promise<{ ok: boolean; error?: string; periodKey?: string; months?: { branch: string; techs: number; stops: number }[]; geocoded?: number }> {
   const parsed = parseRoutingReport(opts.text);
   if (!parsed.techs.length) return { ok: false, error: "No technician sections found — is this the by-technician schedule export?" };
@@ -121,6 +123,7 @@ export async function ingestRoutingReport(opts: {
   const months: { branch: string; techs: number; stops: number }[] = [];
 
   for (const [branch, techs] of byBranch) {
+    if (opts.onlyBranches && !opts.onlyBranches.includes(branch)) continue;
     const bw = await prisma.routingMonth.upsert({
       where: { branch_periodKey: { branch, periodKey } },
       create: { branch, periodKey, monthStart, monthEnd, status: "open" },
