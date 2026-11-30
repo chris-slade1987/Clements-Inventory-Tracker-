@@ -118,7 +118,7 @@ export default function ExpensesClient({ view, periods }: { view: ExpenseView | 
       </div>
 
       {view.missingPaydays.length ? <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">Payroll for {view.missingPaydays.map(fmtD).join(", ")} is in QuickBooks but its Paychex journal isn&apos;t uploaded — those wages can&apos;t be split by branch yet.</div> : null}
-      {view.unmatched.length ? <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">{view.unmatched.length} payroll name{view.unmatched.length === 1 ? "" : "s"} couldn&apos;t be matched to a branch — their share shows as “Not tagged”. <a href="#unmatched" className="underline">Assign them</a>.</div> : null}
+      {view.unmatched.length ? <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">{view.unmatched.length} technician{view.unmatched.length === 1 ? "" : "s"}/salespeople couldn&apos;t be matched to a branch — their share shows as “Not tagged”. <a href="#unmatched" className="underline">Assign them</a>.</div> : null}
 
       <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
         {view.branches.map((b) => {
@@ -159,6 +159,20 @@ export default function ExpensesClient({ view, periods }: { view: ExpenseView | 
       </Card>
 
       <Card className="overflow-x-auto p-3">
+        <div className="mb-1 text-sm font-medium text-ink">Payroll by branch <span className="font-normal text-muted">(gross pay, {view.paydays.length} payday{view.paydays.length === 1 ? "" : "s"} this month)</span></div>
+        <table className="w-full min-w-[560px] text-sm">
+          <thead className="text-[11px] uppercase tracking-[0.12em] text-muted"><tr><th className="py-1 text-left font-normal">Branch</th><th className="text-right font-normal">Technicians</th><th className="text-right font-normal">Sales</th><th className="text-right font-normal">Corporate &amp; operations</th><th className="text-right font-normal">Total</th></tr></thead>
+          <tbody>
+            {view.branches.filter((b) => view.payrollByBranch[b.key]).map((b) => {
+              const r = view.payrollByBranch[b.key];
+              return <tr key={b.key} className="border-t border-[#EEF1EF]"><td className="py-1.5">{b.name}</td><td className="text-right tabular-nums">{r.technicians ? money(r.technicians) : "—"}</td><td className="text-right tabular-nums">{r.sales ? money(r.sales) : "—"}</td><td className="text-right tabular-nums">{r.corporate ? money(r.corporate) : "—"}</td><td className="text-right tabular-nums">{money(r.total)}</td></tr>;
+            })}
+          </tbody>
+        </table>
+        <p className="mt-1 text-[11px] text-muted">Pay is shown by branch only. Office staff, owners and anyone in Canopy without a branch (leadership/operations) are grouped under Corporate.</p>
+      </Card>
+
+      <Card className="overflow-x-auto p-3">
         <div className="mb-1 text-sm font-medium text-ink">Against production (month to date)</div>
         <table className="w-full min-w-[640px] text-sm">
           <thead className="text-[11px] uppercase tracking-[0.12em] text-muted"><tr><th className="py-1 text-left font-normal">Measure</th>{BRANCH_KEYS.map((b) => <th key={b} className="text-right font-normal">{view.branches.find((x) => x.key === b)?.name}</th>)}</tr></thead>
@@ -171,7 +185,7 @@ export default function ExpensesClient({ view, periods }: { view: ExpenseView | 
             <tr className="border-t border-[#EEF1EF]"><td className="py-1.5">Operating cost per stop</td>{BRANCH_KEYS.map((b) => { const st = view.production[b]?.stops ?? 0; return <td key={b} className="text-right tabular-nums">{st > 0 ? money(total(b, true) / st) : "—"}<div className="text-[11px] text-muted">{st ? `${st.toLocaleString()} stops` : ""}</div></td>; })}</tr>
           </tbody>
         </table>
-        <p className="mt-1 text-[11px] text-muted">Budget % = the MBR budget for that line ÷ budgeted production ({view.asOf.mbrBudgetPeriod ?? "no MBR budget loaded"}). Company production MTD {money(prodTotal)}. Fuel cards may post to QuickBooks late; payroll lands on paydays, so labor % moves in steps.</p>
+        <p className="mt-1 text-[11px] text-muted">Budget % = the MBR budget for that line ÷ budgeted production ({view.asOf.mbrBudgetPeriod ?? "no MBR budget loaded"}). Company production MTD {money(prodTotal)}. Fuel is the Coast fuel-card spend (month to date, {money(view.fuel.coastTotal)}); QuickBooks fuel lines ({money(view.fuel.qboExcluded)}) are always excluded so nothing is double-counted. Payroll lands on paydays, so labor % moves in steps.</p>
       </Card>
 
       <Card className="p-3">
@@ -201,12 +215,12 @@ export default function ExpensesClient({ view, periods }: { view: ExpenseView | 
 
       {view.unmatched.length ? (
         <Card className="p-3" id="unmatched">
-          <div className="text-sm font-medium text-ink">Payroll names without a branch</div>
-          <p className="mb-2 text-xs text-muted">Pick a branch once; it&apos;s remembered for future paydays. (Owners/officers always go to Corporate.)</p>
+          <div className="text-sm font-medium text-ink">Technicians and salespeople without a branch</div>
+          <p className="mb-2 text-xs text-muted">Not found in Canopy, so their pay is in “Not tagged”. Pick a branch once; it&apos;s remembered for future paydays. Office staff and owners are always grouped under Corporate.</p>
           <ul className="text-sm">
             {view.unmatched.map((u) => (
               <li key={u.name} className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EEF1EF] py-1.5">
-                <span>{u.name} <span className="text-xs text-muted">· {u.dept} · {money(u.gross)} this month</span></span>
+                <span>{u.name} <span className="text-xs text-muted">· {u.dept}</span></span>
                 <select defaultValue="" aria-label={`Branch for ${u.name}`} className="rounded-lg border border-line bg-white px-2 py-1 text-sm"
                   onChange={async (e) => { await fetch("/api/expenses", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "override", name: u.name, branch: e.target.value }) }); router.refresh(); }}>
                   <option value="" disabled>Assign branch…</option>

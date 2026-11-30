@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseQboTxnDetail, parseQboPnlByLocation, reconcile, parsePaychexJournal, payrollChecks, branchFromLocation, periodKeyFromLabel } from "./parse";
-import { allocate, categoryFor, matchEmployeeBranch, payrollCheckDate, isPayrollAccount } from "./model";
+import { allocate, categoryFor, matchEmployeeBranch, payrollCheckDate, isPayrollAccount, resolvePayrollBranch } from "./model";
 import type { Cell } from "./xlsx";
 
 const TD: Cell[][] = [
@@ -115,4 +115,24 @@ test("employee match: Last, First → Canopy profile branch; overrides win", () 
   assert.equal(matchEmployeeBranch("Moe, Max", emps, { "moe max": "stuart" }), "stuart");
   assert.equal(matchEmployeeBranch("Doe Jr, Jane", emps, {}), "vero"); // suffix in the last name
   assert.equal(matchEmployeeBranch("Roe, Mr. Richard", emps, {}), "naples"); // title before the first name
+});
+
+test("payroll branch comes from the employee profile: division → branch, no division → Corporate", () => {
+  const emps = [
+    { name: "Tina Tech", nickname: null, branch: "stuart", division: "General Pest" },
+    { name: "Olga Office", nickname: null, branch: "vero", division: null }, // operations/leadership
+    { name: "Ned Nobranch", nickname: null, branch: null, division: null },
+  ];
+  assert.equal(resolvePayrollBranch("Tech, Tina", "101", emps, {}), "stuart");
+  assert.equal(resolvePayrollBranch("Office, Olga", "100", emps, {}), "corporate");
+  assert.equal(resolvePayrollBranch("Nobranch, Ned", "104", emps, {}), "corporate");
+  assert.equal(resolvePayrollBranch("Unknown, Uma", "100", emps, {}), "corporate"); // office dept, no profile
+  assert.equal(resolvePayrollBranch("Unknown, Uma", "101", emps, {}), null); // technician, no profile → assign
+  assert.equal(resolvePayrollBranch("Unknown, Uma", "101", emps, { "unknown uma": "naples" }), "naples");
+});
+
+test("nickname-style first names match when the first three letters single out one person", () => {
+  const emps = [{ name: "Ronnie Slade", nickname: null, branch: "vero", division: "General Pest" }, { name: "Tim Slade", nickname: null, branch: null, division: null }];
+  assert.equal(resolvePayrollBranch("Slade, Ronald M", "101", emps, {}), "vero");
+  assert.equal(resolvePayrollBranch("Slade, Timothy", "100", emps, {}), "corporate");
 });

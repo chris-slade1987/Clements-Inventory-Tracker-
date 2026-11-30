@@ -66,6 +66,15 @@ default grants — so the admin screen always mirrors the real portal. This is n
 the Access Rights matrix is only trustworthy if it stays in lockstep with the code. When you
 also add a new access level, add it to `LEVELS` and `DEFAULT_GRANTS` and to `deriveLevelKey()`.
 
+## Expenses rules (Command Center → Expenses, super admins)
+
+- **Fuel always comes from Coast, never QuickBooks.** Any expense view, report or
+  import must take fuel from the Coast fuel-card data (`fuelByBranch` / `FuelTransaction`)
+  and exclude QuickBooks fuel lines (account 5110) so fuel is never double-counted.
+- **Never show an individual's pay.** Payroll is shown only as branch totals
+  (technicians / sales / corporate & operations); the employee profile decides the
+  branch (division → branch; no division → Corporate). See `docs/EXPENSES.md`.
+
 ## Next.js 16 note
 
 `cookies()`, `headers()`, and route `params` / `searchParams` are **async** —

@@ -19,6 +19,21 @@ payroll journal's employees add up to its department and company totals. Re-uplo
 a month (QuickBooks) or a check date (payroll) replaces it. Have the bookkeeper
 accept/categorize the bank feed first — items still "For review" are in neither report.
 
+## Standing rules (COO 2026-11-30)
+
+1. **Fuel always comes from Coast, never QuickBooks.** The fuel line is the Coast
+   fuel-card spend per branch for the month (`fuelByBranch`, the same source as the
+   Fuel page and Branch P&L). QuickBooks fuel lines (account 5110) are excluded from
+   every total and shown only as an "excluded" note, so fuel is never double-counted.
+2. **Pay is shown by branch, never per person.** The page shows gross payroll only as
+   branch totals (technicians / sales / corporate & operations). Names appear only in
+   the "assign a branch" list, without pay.
+3. **The employee profile decides where pay goes.** A profile with a division (General
+   Pest / Lawn / Service) → its branch; a profile with no division (office, leadership,
+   operations — e.g. the COO, Chief of Staff, HR) → Corporate. No profile: Paychex
+   office staff (100) and owners (103) → Corporate; technicians and salespeople are
+   listed to assign once.
+
 ## How the numbers are built
 
 - **Branch** = the QuickBooks Location (Vero Beach / Stuart / Orlando / Naples /
@@ -33,8 +48,9 @@ accept/categorize the bank feed first — items still "For review" are in neithe
   benefit reclasses) are split by the month's uploaded payrolls. Splits always add
   back to the original line.
 - **Employee → branch**: the Paychex name ("Last, First") is matched to the Canopy
-  employee profile's branch; names that don't match are listed on the page to assign
-  once (stored in the `payroll_branch_overrides` Setting).
+  employee profile (suffixes/titles ignored; "Ronald" ↔ "Ronnie" by first three letters
+  when unique) and placed by rule 3 above; unmatched technicians/salespeople are listed
+  on the page to assign once (stored in the `payroll_branch_overrides` Setting).
 - **Categories**: QuickBooks account number → category (`categoryFor`):
   technician labor, chemical & materials, fuel, vehicle repair, vehicle insurance, route
   software, office & sales payroll, officers, payroll taxes & benefits, rent,
@@ -51,7 +67,7 @@ accept/categorize the bank feed first — items still "For review" are in neithe
 - Payroll lands on paydays (biweekly), so labor % moves in steps; the header shows the
   paydays loaded and the last pay period end.
 - Revenue isn't booked in QuickBooks until month end; production comes from PestPac.
-- Fuel-card charges may post to QuickBooks late.
+- QuickBooks fuel is ignored by design (rule 1); Coast fuel is live from the card sync.
 
 ## Data handling
 

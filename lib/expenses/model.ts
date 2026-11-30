@@ -134,7 +134,63 @@ export function allocate(txns: TxnIn[], pay: PayIn[]): { splits: Split[]; missin
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
 export const payrollNameKey = (paychexName: string) => norm(paychexName.replace(/…$/, ""));
 
-export type EmpRef = { name: string; nickname: string | null; branch: string | null };
+export type EmpRef = { name: string; nickname: string | null; branch: string | null; division?: string | null };
+
+/** Paychex departments that are corporate & operations (office staff, owners/officers):
+ *  their pay is always grouped under Corporate (COO 2026-11-30). */
+export const CORPORATE_DEPTS = new Set(["100", "103"]);
+
+export type PayrollGroup = "technicians" | "sales" | "corporate";
+export function payrollGroup(deptCode: string): PayrollGroup {
+  if (deptCode === "101" || deptCode === "102") return "technicians";
+  if (deptCode === "104") return "sales";
+  return "corporate";
+}
+
+/**
+ * Where one employee's pay belongs — the Canopy EMPLOYEE PROFILE is the source of
+ * truth (COO 2026-11-30: "you have the employee profiles … use that to cross
+ * reference"):
+ *   1. an explicit super-admin assignment wins;
+ *   2. a matched profile WITH a division (General Pest / Lawn / Service) → its branch;
+ *   3. a matched profile with NO division (office, leadership, operations) → Corporate;
+ *   4. no profile: Paychex office staff (100) / owners (103) → Corporate; technicians
+ *      and salespeople → null (listed by name, without pay, to assign once).
+ */
+export function resolvePayrollBranch(paychexName: string, deptCode: string, emps: EmpRef[], overrides: Record<string, string>): ExpBranch | null {
+  const o = overrides[payrollNameKey(paychexName)];
+  if (o && (BRANCH_ORDER as readonly string[]).includes(o)) return o as ExpBranch;
+  const emp = findEmployee(paychexName, emps);
+  if (emp) {
+    if (!(emp.division ?? "").trim()) return "corporate";
+    return branchKey(emp.branch) ?? "corporate";
+  }
+  return CORPORATE_DEPTS.has(deptCode) ? "corporate" : null;
+}
+
+function branchKey(raw: string | null | undefined): ExpBranch | null {
+  const b = (raw ?? "").toLowerCase().trim();
+  if (/vero/.test(b)) return "vero";
+  if (/stuart/.test(b)) return "stuart";
+  if (/orlando/.test(b)) return "orlando";
+  if (/naples/.test(b)) return "naples";
+  if (/corp|hq|office|operations/.test(b)) return "corporate";
+  return null;
+}
+
+function findEmployee(paychexName: string, emps: EmpRef[]): EmpRef | undefined {
+  const [lastRaw, firstRaw = ""] = paychexName.replace(/…$/, "").split(",");
+  const last = norm(lastRaw).replace(/\b(jr|sr|ii|iii|iv)\b/g, "").trim();
+  const first = norm(firstRaw).replace(/\b(mr|mrs|ms|dr)\b/g, "").trim().split(" ")[0] ?? "";
+  const cands = emps.filter((e) => norm(e.name).split(" ").slice(-1)[0] === last.split(" ").slice(-1)[0] || norm(e.name).endsWith(` ${last}`));
+  const exact = cands.find((e) => first && (norm(e.name).startsWith(first) || (e.nickname && norm(e.nickname).startsWith(first)) || first.startsWith(norm(e.name).split(" ")[0])));
+  if (exact) return exact;
+  if (cands.length === 1) return cands[0];
+  // "Ronald" ↔ "Ronnie": same first three letters, when that singles out one person.
+  const pre = first.slice(0, 3);
+  const loose = pre.length === 3 ? cands.filter((e) => norm(e.name).startsWith(pre) || (e.nickname && norm(e.nickname).startsWith(pre))) : [];
+  return loose.length === 1 ? loose[0] : undefined;
+}
 
 export function matchEmployeeBranch(paychexName: string, emps: EmpRef[], overrides: Record<string, string>): ExpBranch | null {
   const o = overrides[payrollNameKey(paychexName)];

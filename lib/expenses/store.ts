@@ -1,13 +1,14 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { readXlsxRows } from "./xlsx";
+import { fuelByBranch } from "@/lib/fuel";
 import { pdfToLines } from "./pdf-text";
 import {
   isQboTxnDetail, isQboPnlByLocation, parseQboTxnDetail, parseQboPnlByLocation, reconcile, parsePaychexJournal, payrollChecks,
   ExpenseParseError, type ParsedTxnDetail, type ParsedPnl, type ParsedPayroll,
 } from "./parse";
 import {
-  allocate, categoryFor, matchEmployeeBranch, payrollNameKey, CATEGORIES, BRANCH_ORDER, BRANCH_NAME,
+  allocate, categoryFor, resolvePayrollBranch, payrollGroup, payrollNameKey, CATEGORIES, BRANCH_ORDER, BRANCH_NAME,
   type ExpBranch, type EmpRef,
 } from "./model";
 
@@ -128,7 +129,7 @@ export async function buildExpenseView(periodKey: string) {
     prisma.expenseUpload.findMany({ where: { periodKey, kind: "payroll", active: true }, orderBy: { checkDate: "asc" } }),
     prisma.expenseTxn.findMany({ where: { periodKey, upload: { active: true } }, orderBy: { date: "asc" } }),
     prisma.payrollLine.findMany({ where: { periodKey, upload: { active: true, kind: "payroll" } } }),
-    prisma.employee.findMany({ select: { name: true, nickname: true, branch: true } }),
+    prisma.employee.findMany({ select: { name: true, nickname: true, branch: true, division: true } }),
     payrollOverrides(),
     prisma.routeMonth.findMany({ where: { periodKey }, select: { branch: true, completedDollars: true, completedCount: true } }).catch(() => []),
     prisma.productionReportUpload.findMany({ where: { periodKey }, orderBy: { uploadedAt: "desc" }, take: 1 }).catch(() => []),
@@ -137,30 +138,53 @@ export async function buildExpenseView(periodKey: string) {
   if (!txUp) return null;
 
   // Payroll rows → branch (Canopy employee match, then admin overrides).
-  const empRefs: EmpRef[] = emps.map((e) => ({ name: e.name, nickname: e.nickname, branch: e.branch }));
-  const branchByName = new Map<string, ExpBranch | null>();
+  const empRefs: EmpRef[] = emps.map((e) => ({ name: e.name, nickname: e.nickname, branch: e.branch, division: e.division }));
+  // Pay is only ever shown grouped by branch — never per person (COO 2026-11-30).
+  const branchOf = new Map<string, ExpBranch | null>();
+  const key = (p: { employeeName: string; deptCode: string }) => `${p.employeeName}|${p.deptCode}`;
   const payIn = pay.map((p) => {
-    if (!branchByName.has(p.employeeName)) branchByName.set(p.employeeName, matchEmployeeBranch(p.employeeName, empRefs, overrides));
-    return { checkDate: p.checkDate, deptCode: p.deptCode, branch: p.deptCode === "103" ? ("corporate" as ExpBranch) : branchByName.get(p.employeeName) ?? null, gross: p.gross };
+    if (!branchOf.has(key(p))) branchOf.set(key(p), resolvePayrollBranch(p.employeeName, p.deptCode, empRefs, overrides));
+    return { checkDate: p.checkDate, deptCode: p.deptCode, branch: branchOf.get(key(p)) ?? null, gross: p.gross };
   });
-  const unmatched = [...new Set(pay.filter((p) => p.deptCode !== "103" && !branchByName.get(p.employeeName)).map((p) => p.employeeName))]
-    .map((name) => ({ name, dept: pay.find((p) => p.employeeName === name)?.dept ?? "", gross: Math.round(pay.filter((p) => p.employeeName === name && p.periodKey === periodKey).reduce((s, p) => s + p.gross, 0) * 100) / 100 }))
-    .sort((a, b) => b.gross - a.gross);
+  const unmatched = [...new Map(pay.filter((p) => !branchOf.get(key(p))).map((p) => [p.employeeName, { name: p.employeeName, dept: p.dept }])).values()]
+    .sort((a, b) => a.dept.localeCompare(b.dept) || a.name.localeCompare(b.name));
+  // Gross pay by branch × group (technicians / sales / corporate & operations), all paydays this month.
+  const payrollByBranch: Record<string, { technicians: number; sales: number; corporate: number; total: number }> = {};
+  for (const p of payIn) {
+    const b = p.branch ?? "unassigned";
+    const r = (payrollByBranch[b] ??= { technicians: 0, sales: 0, corporate: 0, total: 0 });
+    const g = payrollGroup(p.deptCode);
+    r[g] = Math.round((r[g] + p.gross) * 100) / 100;
+    r.total = Math.round((r.total + p.gross) * 100) / 100;
+  }
 
   const { splits, missingPaydays } = allocate(txns.map((t) => ({ id: t.id, branch: t.branch, type: t.type, num: t.num, accountNo: t.accountNo, amount: t.amount })), payIn);
   const txById = new Map(txns.map((t) => [t.id, t]));
 
   // Branch × category matrix (expenses only; income kept separately).
+  // RULE (COO 2026-11-30, standing): FUEL ALWAYS COMES FROM COAST, NEVER QUICKBOOKS.
+  // QuickBooks fuel lines (category "fuel", account 5110) are excluded from every
+  // total and listed as excluded; the fuel row is the Coast fuel-card spend per
+  // branch for the month (fuelByBranch — the same source as the Fuel page/Branch P&L).
   const grid: Record<string, Record<string, Cellv>> = {};
   const income: Record<string, number> = {};
+  let qboFuelExcluded = 0;
   for (const s of splits) {
     const t = txById.get(s.txnId)!;
     const cat = categoryFor(t.accountNo);
+    if (cat === "fuel") { qboFuelExcluded = Math.round((qboFuelExcluded + s.amount) * 100) / 100; continue; }
     if (cat === "income") { income[s.branch] = Math.round(((income[s.branch] ?? 0) + s.amount) * 100) / 100; continue; }
     grid[s.branch] ??= {};
     const c = (grid[s.branch][cat] ??= { amount: 0, allocated: 0 });
     c.amount = Math.round((c.amount + s.amount) * 100) / 100;
     if (s.allocated) c.allocated = Math.round((c.allocated + s.amount) * 100) / 100;
+  }
+
+  const coast = await fuelByBranch(y, m).catch(() => ({} as Record<string, { month: number; ytd: number }>));
+  for (const [b, v] of Object.entries(coast)) {
+    if (!v.month) continue;
+    grid[b] ??= {};
+    grid[b].fuel = { amount: Math.round(v.month * 100) / 100, allocated: 0 };
   }
 
   // Production month to date (Command Center) + targets.
@@ -189,7 +213,7 @@ export async function buildExpenseView(periodKey: string) {
   }
 
   const paydays = payUps.map((u) => { const s = JSON.parse(u.summary) as { periodStart?: string; periodEnd?: string }; return { checkDate: u.checkDate!, periodStart: s.periodStart ?? null, periodEnd: s.periodEnd ?? null, fileName: u.fileName }; });
-  const txnRows = splits.map((s) => {
+  const txnRows = splits.filter((s) => categoryFor(txById.get(s.txnId)!.accountNo) !== "fuel").map((s) => {
     const t = txById.get(s.txnId)!;
     return { id: `${t.id}:${s.branch}`, date: t.date, name: t.name, description: t.description, account: t.account, category: categoryFor(t.accountNo), branch: s.branch, amount: s.amount, allocated: s.allocated, note: s.note ?? null, type: t.type };
   });
@@ -197,10 +221,11 @@ export async function buildExpenseView(periodKey: string) {
   return {
     periodKey,
     asOf: { qboRunDate: txUp.runDate, qboUploadedAt: txUp.createdAt.toISOString(), basis: txUp.basis, reconciled: plUp?.runDate === txUp.runDate, productionAsOf: prodUploads[0]?.uploadedAt.toISOString() ?? null, mbrBudgetPeriod: period ? `${period.label}` : null },
-    paydays, missingPaydays, unmatched,
+    paydays, missingPaydays, unmatched, payrollByBranch,
     branches: BRANCH_ORDER.map((b) => ({ key: b, name: BRANCH_NAME[b] })),
     categories: CATEGORIES,
     grid, income, production, prodTarget, ratios,
+    fuel: { source: "coast" as const, qboExcluded: qboFuelExcluded, coastTotal: Math.round(Object.values(coast).reduce((s, v) => s + v.month, 0) * 100) / 100 },
     txns: txnRows,
   };
 }
