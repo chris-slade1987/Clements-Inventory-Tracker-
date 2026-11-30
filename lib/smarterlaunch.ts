@@ -795,7 +795,7 @@ export type SmarterLaunchSyncResult = {
 // v2 (COO 2026-11-30, "values look really light"): ranges on UPDATED date, not
 // created — a proposal created in October and signed in November is November
 // business, and a created-date pull never saw it.
-export const SL_HISTORY_KEY = "smarterlaunch:history_pull_v2";
+export const SL_HISTORY_KEY = "smarterlaunch:history_pull_v3"; // v3: page until empty
 /** How far back the one-time history pull reaches (proposal created date). */
 // SmarterLaunch went live in November 2026 (COO 2026-11-30) — nothing earlier to pull.
 const HISTORY_START = process.env.SMARTERLAUNCH_HISTORY_START || "2026-11-01";
@@ -809,10 +809,15 @@ async function pullWindow(
   stats: PullStats,
 ): Promise<{ nextPage: number; done: boolean; budgetStop: boolean }> {
   let page = win.firstPage;
+  let prevFirst: string | null = null;
   for (let n = 0; n < win.maxPages; n++, page++) {
     if (!(await hasBudget())) return { nextPage: page, done: false, budgetStop: true };
     const result = await fetchProposalsPage({ page, pageSize: win.pageSize, dateRangeStart: win.start, dateRangeEnd: win.end, dateRangeType: win.type, sortBy: "created_at" });
     stats.pages++;
+    // Done on an empty page, or if the API ignored `page` and repeated the last one.
+    const first = (result.items[0]?.uuid as string | undefined) ?? null;
+    if (result.items.length === 0 || (first && first === prevFirst)) return { nextPage: page, done: true, budgetStop: false };
+    prevFirst = first;
     for (const p of result.items) {
       stats.fetched++;
       const norm = normalizeProposal(p);
@@ -821,8 +826,11 @@ async function pullWindow(
       stats.upserted++;
       for (const d of [norm.createdAt, norm.sentAt, norm.wonAt, norm.sourceUpdatedAt]) if (d) stats.months.add(etMonthKey(d));
     }
-    const more = result.total ? page * win.pageSize < result.total : result.items.length >= win.pageSize;
-    if (!more || result.items.length === 0) return { nextPage: page + 1, done: true, budgetStop: false };
+    // Keep paging until an EMPTY page. (SmarterLaunch may return fewer rows per page
+    // than requested, so a short page is not proof of the end — COO 2026-11-30:
+    // November looked light because the pull stopped after one short page.)
+    // A real envelope total, when present, still ends it early.
+    if (result.total && page * Math.max(result.perPage || 0, result.items.length) >= result.total) return { nextPage: page + 1, done: true, budgetStop: false };
   }
   return { nextPage: page, done: false, budgetStop: false };
 }
