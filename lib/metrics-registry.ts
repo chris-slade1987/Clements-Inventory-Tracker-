@@ -109,7 +109,7 @@ const DEFINITIONS: MetricDefinition[] = [
     definition:
       "Dollars closed by the service-advisor sales team in the CURRENT sales month, logged in each advisor's funnel. This is the coaching / leaderboard figure — sales-team only, unless the grand total (which adds non-advisor “Other” sellers) is shown.",
     source:
-      "Sum of `SalesPeriodStat.closedAmount` across service advisors for the current sales month (`teamFunnel().totals.closed`, lib/sales-funnel.ts). Manual entry today, SmarterLaunch-fed later; `grandClosed` additionally includes `SalesOtherEntry` (Other sellers).",
+      "Sum of `SalesPeriodStat.closedAmount` across service advisors for the current sales month (`teamFunnel().totals.closed`, lib/sales-funnel.ts). From SmarterLaunch (first-year revenue of agreements signed that month, ET; hourly rollup in lib/smarterlaunch-rollup.ts) — manual entry only where a month has no SmarterLaunch data; `grandClosed` additionally includes `SalesOtherEntry` (Other sellers).",
     owner: "Sales Director (advisors log it)",
     unit: "usd",
     format: "$ (whole dollars)",

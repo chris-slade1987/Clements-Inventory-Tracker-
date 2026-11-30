@@ -1636,7 +1636,8 @@ model SalesPeriodStat {
   leadsCreated      Int      @default(0) @map("leads_created")
   proposalsMade     Int      @default(0) @map("proposals_made")
   dealsClosed       Int      @default(0) @map("deals_closed") // count of proposals won
-  closedAmount      Float    @default(0) @map("closed_amount") // $ closed this month
+  closedAmount      Float    @default(0) @map("closed_amount") // $ closed this month (SmarterLaunch: first-year revenue)
+  annualAmount      Float    @default(0) @map("annual_amount") // annual (recurring) revenue of this month's signed agreements
   source            String   @default("manual") // "manual" | "salescenter" | "smarterlaunch"
   updatedByUserId   String?  @map("updated_by_user_id")
   createdAt         DateTime @default(now()) @map("created_at")
@@ -1779,11 +1780,25 @@ model SalesLead {
   oneTimeValue         Float?    @map("one_time_value") // initial billing $ (initial_billing_amount)
   recurringAnnualValue Float?    @map("recurring_annual_value") // annualized recurring $ (annual_revenue)
 
+  // Who sold it + agreement detail (COO 2026-11-30). SmarterLaunch names the seller
+  // as `created_by`; we match it to an employee profile. sellerKind decides who may
+  // see it: "advisor" (service advisor — team boards), "other" (technician, manager,
+  // leadership — managers/admins/Sales Director only), "unmatched" (no profile yet).
+  sellerKind       String    @default("advisor") @map("seller_kind")
+  sellerEmployeeId String?   @map("seller_employee_id")
+  sellerName       String?   @map("seller_name") // as SmarterLaunch prints it
+  sellerUserUuid   String?   @map("seller_user_uuid") // SmarterLaunch user_uuid
+  customerName     String?   @map("customer_name") // customer_account_name
+  sentAt           DateTime? @map("sent_at") // first_sent_at
+  firstYearValue   Float?    @map("first_year_value") // first_year_revenue
+  quotedValue      Float?    @map("quoted_value") // open quote: selected + not-yet-selected initial $
+
   origin    String   @default("manual") // "manual" | "demo" | "smarterlaunch"
   createdAt DateTime @default(now()) @map("created_at") // when the lead came in (drives date-range filters)
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
 
   @@index([advisorEmployeeId, wonAt])
+  @@index([sellerKind, wonAt])
   @@index([branch, stage])
   @@index([advisorEmployeeId, createdAt])
   @@index([channel])

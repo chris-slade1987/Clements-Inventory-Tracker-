@@ -67,6 +67,7 @@ export function stageStatus(actual: number, goal: number, pace: number): StageSt
 export type AdvisorFunnel = {
   advisor: Advisor;
   leads: number; proposals: number; deals: number; closed: number;
+  annual: number;                     // annual (recurring) revenue of this month's signed agreements
   leadsGoal: number; propGoal: number; dealGoal: number; goal: number;
   lpRate: number; lpTarget: number;   // lead → proposal conversion vs target
   pcRate: number; pcTarget: number;   // proposal → close (count) vs target
@@ -114,6 +115,7 @@ export async function teamFunnel(periodKey: string, branch?: string | null) {
     return {
       advisor: a,
       leads, proposals, deals, closed,
+      annual: s?.annualAmount ?? 0,
       leadsGoal: g.leadsGoal, propGoal: g.propGoal, dealGoal: g.dealGoal, goal: g.goal,
       lpRate: div(proposals, leads), lpTarget: div(g.propGoal, g.leadsGoal),
       pcRate: div(deals, proposals), pcTarget: div(g.dealGoal, g.propGoal),
@@ -136,6 +138,7 @@ export async function teamFunnel(periodKey: string, branch?: string | null) {
     proposals: rows.reduce((s, r) => s + r.proposals, 0),
     deals: rows.reduce((s, r) => s + r.deals, 0),
     closed: teamClosed, // Sales Team (advisor) closed $ — unchanged meaning
+    annual: rows.reduce((s, r) => s + r.annual, 0), // annual (recurring) revenue signed this month
     goal: rows.reduce((s, r) => s + r.goal, 0),
     withData: rows.filter((r) => r.hasData).length,
     withGoal: rows.filter((r) => r.hasGoal).length,

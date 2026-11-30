@@ -55,9 +55,14 @@ const BASE = (process.env.SMARTERLAUNCH_API_BASE || "https://api.smarterlaunch.c
 // location, the revenue/billing amounts, the service plans, and acceptance state).
 // Override via env if needed. (customer/referral/advisor are inline on the base
 // proposal, not includes — confirmed from the raw sample.)
+// COO 2026-11-30: the live sample showed status, seller (`created_by`), location,
+// address, the revenue amounts and `first_sent_at` all arrive on the BASE proposal;
+// acceptance/expiry ride on `latest_version`. The old superset (forms, drawings,
+// service plans, settings) made each proposal ~100 KB, so request only the money +
+// acceptance fields now.
 const INCLUDE_FIELDS =
   process.env.SMARTERLAUNCH_INCLUDE_FIELDS ||
-  "company,service_plan,saved_service_plans,proposalServicePlans,first_year_revenue,annual_revenue,initial_billing_amount,is_accepted_signed,signed_at,expire_at,description,settings";
+  "first_year_revenue,annual_revenue,initial_billing_amount,declined_initial_billing_amount,is_accepted_signed,signed_at,expire_at";
 // SmarterLaunch validates include_fields as an ARRAY (400 "The include fields must
 // be an array." otherwise), so we send it as repeated include_fields[] params.
 const INCLUDE_FIELDS_ARR = INCLUDE_FIELDS.split(",").map((s) => s.trim()).filter(Boolean);
@@ -296,7 +301,9 @@ function normalizeList(data: unknown, page: number, pageSize: number): ProposalL
       items,
       page: pickNum(o, ["current_page", "page"]) || page,
       perPage: pickNum(o, ["per_page", "page_size"]) || pageSize,
-      total: pickNum(o, ["total", "total_count", "count"]) || items.length,
+      // 0 = the envelope carried no total. (It used to fall back to items.length,
+      // which made the backfill think page 1 was the last page.)
+      total: pickNum(o, ["total", "total_count", "count"]),
     };
   }
   return { items: [], page, perPage: pageSize, total: 0 };
@@ -374,12 +381,15 @@ function pickArr(o: Record<string, unknown> | null, keys: string[]): Record<stri
  *   Declined / Archived    -> "lost"
  * Lenient keyword match so renamed/custom statuses still land somewhere sane.
  */
-export function mapStage(statusName: string | undefined): string {
-  const t = (statusName ?? "").toLowerCase();
-  if (/accept|won|sold|signed|closed.?won/.test(t)) return "closed";
-  if (/declin|archiv|lost|reject|cancel|dead/.test(t)) return "lost";
-  if (/sent|propos/.test(t)) return "proposal";
-  return "lead"; // draft, pending review, unknown
+export function mapStage(statusName: string | undefined, statusCode?: string | undefined): string {
+  // Live payload: status = { status_code: "PROPOSAL_SENT", display_name: "Sent" }.
+  // Strip the "PROPOSAL_" prefix so a draft code can't read as "proposal".
+  const t = `${statusName ?? ""} ${(statusCode ?? "").replace(/^PROPOSAL_/i, "")}`.toLowerCase().replace(/_/g, " ");
+  if (/accept|won|sold|signed|closed.?won|complete/.test(t)) return "closed";
+  if (/declin|archiv|lost|reject|cancel|dead|expire|void/.test(t)) return "lost";
+  if (/draft|review/.test(t)) return "lead";
+  if (/sent|view|open|propos|deliver|pending/.test(t)) return "proposal";
+  return "lead"; // unknown
 }
 
 const CHANNEL_KEYS = new Set<string>(LEAD_CHANNELS.map((c) => c.key));
@@ -458,23 +468,57 @@ export function sumProposalValue(proposal: Record<string, unknown> | null): numb
   return Math.max(0, Math.round(sum * 100) / 100);
 }
 
-export type AdvisorMaps = { byEmail: Map<string, { id: string; name: string; branch: string | null }>; byName: Map<string, { id: string; name: string; branch: string | null }> };
+type SellerRef = { id: string; name: string; branch: string | null; isAdvisor: boolean };
+export type AdvisorMaps = {
+  byEmail: Map<string, SellerRef>;
+  byName: Map<string, SellerRef>;
+  /** Super-admin assignments: SmarterLaunch seller name (normalized) → employee id. */
+  overrides: Record<string, string>;
+  byId: Map<string, SellerRef>;
+};
 
-/** Load the service-advisor roster for email/name matching (mirrors the ingest route). */
+/** Setting holding super-admin seller assignments ({ "<normalized SL name>": employeeId }). */
+export const SL_SELLER_MAP_KEY = "smarterlaunch:seller_map";
+export const slNameKey = (s: string) => s.toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
+
+/**
+ * Every active employee (not just advisors), so a sale by a technician, manager or
+ * leader is attributed too. `isAdvisor` mirrors listServiceAdvisors (Employee.role
+ * contains "Advisor" or the login's access level is `sales`).
+ */
 export async function loadAdvisorMaps(): Promise<AdvisorMaps> {
-  const advisors = await prisma.employee.findMany({
-    where: { status: "active", OR: [{ role: { contains: "Advisor" } }, { user: { is: { accessLevel: "sales" } } }] },
-    select: { id: true, name: true, email: true, branch: true },
-  });
-  const norm = (s: string) => s.trim().toLowerCase();
-  const byEmail = new Map(advisors.filter((a) => a.email).map((a) => [norm(a.email!), { id: a.id, name: a.name, branch: a.branch }]));
-  const byName = new Map(advisors.map((a) => [norm(a.name), { id: a.id, name: a.name, branch: a.branch }]));
-  return { byEmail, byName };
+  const [emps, setting] = await Promise.all([
+    prisma.employee.findMany({
+      where: { status: "active" },
+      select: { id: true, name: true, nickname: true, email: true, branch: true, role: true, user: { select: { accessLevel: true } } },
+    }),
+    prisma.setting.findUnique({ where: { key: SL_SELLER_MAP_KEY } }).catch(() => null),
+  ]);
+  const byEmail = new Map<string, SellerRef>();
+  const byName = new Map<string, SellerRef>();
+  const byId = new Map<string, SellerRef>();
+  for (const e of emps) {
+    const ref: SellerRef = { id: e.id, name: e.name, branch: e.branch, isAdvisor: /advisor/i.test(e.role ?? "") || e.user?.accessLevel === "sales" };
+    byId.set(e.id, ref);
+    if (e.email) byEmail.set(e.email.trim().toLowerCase(), ref);
+    byName.set(slNameKey(e.name), ref);
+    if (e.nickname) {
+      const last = e.name.trim().split(/\s+/).slice(-1)[0];
+      const k = slNameKey(`${e.nickname} ${last}`);
+      if (!byName.has(k)) byName.set(k, ref);
+    }
+  }
+  let overrides: Record<string, string> = {};
+  try { overrides = setting?.value ? JSON.parse(setting.value) : {}; } catch { overrides = {}; }
+  return { byEmail, byName, overrides, byId };
 }
 
-export function matchAdvisor(maps: AdvisorMaps, email?: string, name?: string) {
-  const norm = (s: string) => s.trim().toLowerCase();
-  return (email ? maps.byEmail.get(norm(email)) : undefined) || (name ? maps.byName.get(norm(name)) : undefined) || null;
+export function matchAdvisor(maps: AdvisorMaps, email?: string, name?: string): SellerRef | null {
+  if (name) {
+    const o = maps.overrides[slNameKey(name)];
+    if (o && maps.byId.has(o)) return maps.byId.get(o)!;
+  }
+  return (email ? maps.byEmail.get(email.trim().toLowerCase()) : undefined) || (name ? maps.byName.get(slNameKey(name)) : undefined) || null;
 }
 
 /** The normalized lead fields we derive from a proposal (+ its resolved context). */
@@ -504,6 +548,13 @@ export type NormalizedLead = {
   expiresAt: Date | null; // expire_at
   oneTimeValue: number | null; // initial_billing_amount
   recurringAnnualValue: number | null; // annual_revenue (annualized recurring)
+  // Seller + agreement detail (COO 2026-11-30).
+  sellerName: string | null; // created_by
+  sellerUserUuid: string | null; // user_uuid
+  customerName: string | null; // customer_account_name
+  sentAt: Date | null; // first_sent_at
+  firstYearValue: number | null; // first_year_revenue
+  quotedValue: number | null; // open quote $ (first-year if priced, else initial + not-yet-selected)
 };
 
 /** A date field, or null when absent/unparseable. */
@@ -548,9 +599,14 @@ export function normalizeProposal(
   const customerUuid =
     pickStr(proposal, ["customer_uuid", "customerUuid", "customer_id"]) ?? pickStr(customer, ["uuid", "id"]) ?? null;
 
-  // Status: an object {name} or a plain string.
+  // Status: { status_code, display_name } (live), an object {name}, or a plain string.
   const statusObj = asObj(proposal["status"]);
-  const proposalStatus = pickStr(statusObj, ["name", "label"]) ?? pickStr(proposal, ["status", "status_name"]) ?? null;
+  const proposalStatus = pickStr(statusObj, ["display_name", "name", "label"]) ?? pickStr(proposal, ["status", "status_name"]) ?? null;
+  const statusCode = pickStr(statusObj, ["status_code", "code"]) ?? null;
+  // Acceptance / expiry / signed date live on the latest version in the live payload.
+  const latest = asObj(proposal["latest_version"]);
+  const both = (keys: string[]) => pickStr(proposal, keys) ?? pickStr(latest, keys);
+  const accepted = pickBool(proposal, ["is_accepted_signed"]) ?? pickBool(latest, ["is_accepted_signed"]);
 
   // Referral source -> channel.
   const refObj = asObj(proposal["referral_source"]) ?? asObj(customer?.["referral_source"] ?? null);
@@ -563,24 +619,42 @@ export function normalizeProposal(
   const first = pickStr(user, ["first_name", "firstName"]);
   const last = pickStr(user, ["last_name", "lastName"]);
   const advisorName = [first, last].filter(Boolean).join(" ") || pickStr(user, ["name", "full_name"]) || pickStr(proposal, ["assigned_user_name"]) || null;
+  // Live payload: the seller is the plain-string `created_by` ("Graham Foster") + `user_uuid`.
+  const createdBy = pickStr(proposal, ["created_by", "created_by_name", "user_name"]);
+  const sellerName = createdBy ?? advisorName ?? null;
+  const sellerUserUuid = pickStr(proposal, ["user_uuid", "created_by_uuid"]) ?? pickStr(user, ["uuid"]) ?? null;
 
   // Location -> branch.
   const loc = asObj(proposal["company_location"]) ?? asObj(customer?.["company_location"] ?? null);
   const locationUuid = pickStr(proposal, ["company_location_uuid", "companyLocationUuid"]) ?? pickStr(loc, ["uuid", "id"]) ?? null;
-  const locationName = pickStr(loc, ["name", "label"]) ?? null;
+  const locationName = pickStr(loc, ["name", "label"]) ?? pickStr(proposal, ["company_location_name"]) ?? null;
 
   // Address: the customer's primary customer-address (is_primary), else the first.
   const addrs = extra.addresses ?? pickArr(customer, ["customer_addresses", "addresses"]) ?? [];
   const primary = addrs.find((a) => pickBool(a, ["is_primary", "isPrimary", "primary"])) ?? addrs[0] ?? null;
-  const line1 = pickStr(primary, ["address1", "address_1", "line1", "street"]);
-  const line2 = pickStr(primary, ["address2", "address_2", "line2"]);
+  // Live payload: the proposal address is flat on the proposal (customer_address_*).
+  const line1 = pickStr(primary, ["address1", "address_1", "line1", "street"]) ?? pickStr(proposal, ["customer_address_address1"]);
+  const line2 = pickStr(primary, ["address2", "address_2", "line2"]) ?? pickStr(proposal, ["customer_address_address2"]);
   const address = [line1, line2].filter(Boolean).join(", ") || null;
-  const city = pickStr(primary, ["city"]) ?? null;
-  const zip = pickStr(primary, ["postal_code", "postalCode", "zip", "zip_code"]) ?? null;
+  const city = pickStr(primary, ["city"]) ?? pickStr(proposal, ["customer_address_city"]) ?? null;
+  const zipRaw = pickStr(primary, ["postal_code", "postalCode", "zip", "zip_code"]) ?? pickStr(proposal, ["customer_address_postal_code"]) ?? null;
+  const zip = zipRaw ? zipRaw.slice(0, 5) : null;
   const lat = primary ? pickNumOrNull(primary, ["latitude", "lat"]) : null;
   const lng = primary ? pickNumOrNull(primary, ["longitude", "lng", "lon", "long"]) : null;
 
   const channel = mapChannel(referralSource ?? undefined);
+  const money = (keys: string[]) => pickMoneyOrNull(proposal, keys) ?? pickMoneyOrNull(latest, keys);
+  const firstYearValue = money(["first_year_revenue", "firstYearRevenue"]);
+  const oneTime = money(["initial_billing_amount", "initialBillingAmount", "initial_revenue"]);
+  const declined = money(["declined_initial_billing_amount"]);
+  const annual = money(["annual_revenue", "annualRevenue", "annual_recurring_revenue"]);
+  // An open quote's value: first-year revenue once priced; before the customer picks
+  // options SmarterLaunch reports 0 there and parks the offered amount in
+  // declined_initial_billing_amount — use selected + offered initial (verify).
+  const quotedValue = firstYearValue && firstYearValue > 0 ? firstYearValue : (oneTime ?? 0) + (declined ?? 0) || null;
+  const stage = accepted === true ? "closed" : mapStage(proposalStatus ?? undefined, statusCode ?? undefined);
+  const sentRaw = pickStr(proposal, ["first_sent_at", "sent_at"]);
+  const sentAt = sentRaw ? new Date(sentRaw) : null;
   const createdRaw = pickStr(proposal, ["created_at", "createdAt", "created", "date_created"]);
   const created = createdRaw ? new Date(createdRaw) : null;
 
@@ -598,16 +672,22 @@ export function normalizeProposal(
     zip,
     lat,
     lng,
-    stage: mapStage(proposalStatus ?? undefined),
+    stage,
     channel: CHANNEL_KEYS.has(channel) ? channel : "other",
     provided: inferProvided(channel, referralSource ?? undefined),
-    value: sumProposalValue(proposal),
+    value: firstYearValue ?? sumProposalValue(proposal),
     createdAt: created && !Number.isNaN(created.getTime()) ? created : null,
-    wonAt: pickDate(proposal, ["signed_at", "signedAt", "accepted_at", "acceptedAt", "won_at"]),
+    wonAt: pickDate(proposal, ["signed_at", "signedAt", "accepted_at", "acceptedAt", "won_at"]) ?? pickDate(latest, ["signed_at", "accepted_at"]),
     sourceUpdatedAt: pickDate(proposal, ["updated_at", "updatedAt", "status_updated_at"]),
-    expiresAt: pickDate(proposal, ["expire_at", "expires_at", "expireAt", "expiration_date"]),
-    oneTimeValue: pickMoneyOrNull(proposal, ["initial_billing_amount", "initialBillingAmount", "initial_revenue"]),
-    recurringAnnualValue: pickMoneyOrNull(proposal, ["annual_revenue", "annualRevenue", "annual_recurring_revenue"]),
+    expiresAt: (() => { const r = both(["expire_at", "expires_at", "expireAt", "expiration_date"]); const d = r ? new Date(r) : null; return d && !Number.isNaN(d.getTime()) ? d : null; })(),
+    oneTimeValue: oneTime,
+    recurringAnnualValue: annual,
+    sellerName,
+    sellerUserUuid,
+    customerName: pickStr(proposal, ["customer_account_name", "customer_primary_contact"]) ?? pickStr(customer, ["name", "account_name"]) ?? null,
+    sentAt: sentAt && !Number.isNaN(sentAt.getTime()) ? sentAt : null,
+    firstYearValue,
+    quotedValue,
   };
 }
 
@@ -629,13 +709,21 @@ function pickNumOrNull(o: Record<string, unknown>, keys: string[]): number | nul
  * email then name, snapshots the name, resolves the branch. Returns the row id.
  */
 export async function upsertLead(norm: NormalizedLead, maps: AdvisorMaps): Promise<string> {
-  const advisor = matchAdvisor(maps, norm.advisorEmail ?? undefined, norm.advisorName ?? undefined);
-  const branch = mapBranch(norm.locationUuid ?? undefined, norm.locationName ?? undefined) ?? advisor?.branch ?? null;
+  const seller = matchAdvisor(maps, norm.advisorEmail ?? undefined, norm.sellerName ?? norm.advisorName ?? undefined);
+  const sellerKind = seller ? (seller.isAdvisor ? "advisor" : "other") : "unmatched";
+  const branch = mapBranch(norm.locationUuid ?? undefined, norm.locationName ?? undefined) ?? seller?.branch ?? null;
   const neighborhood = norm.city || (norm.zip ? `ZIP ${norm.zip}` : null);
 
   const data = {
-    advisorEmployeeId: advisor?.id ?? null,
-    advisorName: advisor?.name ?? norm.advisorName ?? null,
+    // Only a SERVICE ADVISOR is the lead's advisor — everyone else's sale stays off the
+    // advisor boards (and away from advisors), attributed via sellerEmployeeId.
+    advisorEmployeeId: seller?.isAdvisor ? seller.id : null,
+    advisorName: seller?.name ?? norm.sellerName ?? norm.advisorName ?? null,
+    sellerKind,
+    sellerEmployeeId: seller?.id ?? null,
+    sellerName: norm.sellerName ?? norm.advisorName ?? null,
+    sellerUserUuid: norm.sellerUserUuid,
+    customerName: norm.customerName,
     branch,
     address: norm.address,
     city: norm.city,
@@ -656,8 +744,11 @@ export async function upsertLead(norm: NormalizedLead, maps: AdvisorMaps): Promi
     ...(norm.wonAt ? { wonAt: norm.wonAt } : {}),
     ...(norm.sourceUpdatedAt ? { sourceUpdatedAt: norm.sourceUpdatedAt } : {}),
     ...(norm.expiresAt ? { expiresAt: norm.expiresAt } : {}),
+    ...(norm.sentAt ? { sentAt: norm.sentAt } : {}),
     ...(norm.oneTimeValue != null ? { oneTimeValue: norm.oneTimeValue } : {}),
     ...(norm.recurringAnnualValue != null ? { recurringAnnualValue: norm.recurringAnnualValue } : {}),
+    ...(norm.firstYearValue != null ? { firstYearValue: norm.firstYearValue } : {}),
+    ...(norm.quotedValue != null ? { quotedValue: norm.quotedValue } : {}),
   };
 
   const row = await prisma.salesLead.upsert({
@@ -666,6 +757,21 @@ export async function upsertLead(norm: NormalizedLead, maps: AdvisorMaps): Promi
     update: data,
   });
   return row.id;
+}
+
+/** Re-attribute stored SmarterLaunch rows after a super admin assigns a seller name. */
+export async function reattributeSeller(sellerName: string): Promise<number> {
+  const maps = await loadAdvisorMaps();
+  const seller = matchAdvisor(maps, undefined, sellerName);
+  const rows = await prisma.salesLead.findMany({ where: { origin: "smarterlaunch", sellerName }, select: { id: true } });
+  if (!rows.length) return 0;
+  await prisma.salesLead.updateMany({
+    where: { id: { in: rows.map((r) => r.id) } },
+    data: seller
+      ? { sellerKind: seller.isAdvisor ? "advisor" : "other", sellerEmployeeId: seller.id, advisorEmployeeId: seller.isAdvisor ? seller.id : null, advisorName: seller.name }
+      : { sellerKind: "unmatched", sellerEmployeeId: null, advisorEmployeeId: null },
+  });
+  return rows.length;
 }
 
 // ---- Daily backfill --------------------------------------------------------
@@ -678,93 +784,116 @@ export type SmarterLaunchSyncResult = {
   fetched: number;
   upserted: number;
   enriched: number;
+  historyPages?: number;
+  historyDone?: boolean;
+  rolledUp?: string[];
   stoppedReason: string | null;
   error?: string;
 };
 
+/** Setting tracking the one-time history pull: { start, end, nextPage, done }. */
+export const SL_HISTORY_KEY = "smarterlaunch:history_pull";
+/** How far back the one-time history pull reaches (proposal created date). */
+const HISTORY_START = process.env.SMARTERLAUNCH_HISTORY_START || "2026-01-01";
+
+type PullStats = { pages: number; fetched: number; upserted: number; months: Set<string> };
+
+/** Pull pages of one date window until a short page (or the page cap / budget floor). */
+async function pullWindow(
+  maps: AdvisorMaps,
+  win: { start: string; end: string; type: string; firstPage: number; maxPages: number; pageSize: number },
+  stats: PullStats,
+): Promise<{ nextPage: number; done: boolean; budgetStop: boolean }> {
+  let page = win.firstPage;
+  for (let n = 0; n < win.maxPages; n++, page++) {
+    if (!(await hasBudget())) return { nextPage: page, done: false, budgetStop: true };
+    const result = await fetchProposalsPage({ page, pageSize: win.pageSize, dateRangeStart: win.start, dateRangeEnd: win.end, dateRangeType: win.type, sortBy: "created_at" });
+    stats.pages++;
+    for (const p of result.items) {
+      stats.fetched++;
+      const norm = normalizeProposal(p);
+      if (!norm) continue;
+      await upsertLead(norm, maps);
+      stats.upserted++;
+      for (const d of [norm.createdAt, norm.sentAt, norm.wonAt, norm.sourceUpdatedAt]) if (d) stats.months.add(etMonthKey(d));
+    }
+    const more = result.total ? page * win.pageSize < result.total : result.items.length >= win.pageSize;
+    if (!more || result.items.length === 0) return { nextPage: page + 1, done: true, budgetStop: false };
+  }
+  return { nextPage: page, done: false, budgetStop: false };
+}
+
+/** "YYYY-MM" of a date in Eastern time (the business's month). */
+export function etMonthKey(d: Date): string {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit" }).formatToParts(d);
+  return `${parts.find((p) => p.type === "year")!.value}-${parts.find((p) => p.type === "month")!.value}`;
+}
+
 /**
- * One small, quota-aware daily backfill: a bounded number of pages of recently
- * updated proposals, upserted the same way the webhook does. Address enrichment
- * (per unique customer) is attempted only while we stay above the budget floor,
- * and the whole run bails the moment a company/api_key rate limit is hit. No-op
- * when not configured; never throws.
+ * Quota-aware sync (hourly, Vercel Cron). Each run:
+ *   1. re-pulls proposals UPDATED in the last `lookbackDays` (all pages — the old
+ *      run stopped after page 1), so status changes and signatures land;
+ *   2. continues the ONE-TIME history pull (proposals created since HISTORY_START)
+ *      a few pages per run until done (cursor in Setting SL_HISTORY_KEY);
+ *   3. rebuilds the monthly funnel numbers for every month it touched
+ *      (rollupSmarterLaunch).
+ * Stays above the budget floor (250 calls/day/company), bails on a company/api_key
+ * rate limit, and is a no-op when not configured. Never throws.
  */
-export async function syncSmarterLaunchBackfill(opts: { maxPages?: number; lookbackDays?: number; pageSize?: number } = {}): Promise<SmarterLaunchSyncResult> {
+export async function syncSmarterLaunchBackfill(opts: { maxPages?: number; lookbackDays?: number; pageSize?: number; historyPages?: number } = {}): Promise<SmarterLaunchSyncResult> {
   const ranAt = new Date().toISOString();
   const base: SmarterLaunchSyncResult = { ok: false, configured: smarterLaunchConfigured(), ranAt, pages: 0, fetched: 0, upserted: 0, enriched: 0, stoppedReason: null };
   if (!smarterLaunchConfigured()) return { ...base, ok: true, stoppedReason: "not_configured" };
 
-  const maxPages = Math.max(1, Math.min(opts.maxPages ?? 3, 10));
+  const maxPages = Math.max(1, Math.min(opts.maxPages ?? 6, 20));
   const pageSize = Math.max(1, Math.min(opts.pageSize ?? 50, 100));
-  const lookbackDays = opts.lookbackDays ?? 30;
-  const start = new Date(Date.now() - lookbackDays * 864e5).toISOString().slice(0, 10);
-  const end = new Date().toISOString().slice(0, 10);
+  const lookbackDays = opts.lookbackDays ?? 3;
+  const today = new Date().toISOString().slice(0, 10);
+  const stats: PullStats = { pages: 0, fetched: 0, upserted: 0, months: new Set() };
+  let historyPages = 0;
+  let historyDone: boolean | undefined;
+  let stoppedReason: string | null = null;
 
   try {
     if (!(await hasBudget())) return { ...base, ok: true, stoppedReason: "budget_floor" };
-
     const maps = await loadAdvisorMaps();
-    const enrichedCustomers = new Set<string>();
-    let pages = 0;
-    let fetched = 0;
-    let upserted = 0;
-    let enriched = 0;
 
-    for (let page = 1; page <= maxPages; page++) {
-      const result = await fetchProposalsPage({
-        page,
-        pageSize,
-        dateRangeStart: start,
-        dateRangeEnd: end,
-        dateRangeType: "updated_at",
-        sortBy: "created_at",
-      });
-      pages = page;
-      if (result.items.length === 0) break;
+    // 1. Recently updated.
+    const start = new Date(Date.now() - lookbackDays * 864e5).toISOString().slice(0, 10);
+    const recent = await pullWindow(maps, { start, end: today, type: "updated_at", firstPage: 1, maxPages, pageSize }, stats);
+    if (recent.budgetStop) stoppedReason = "budget_floor";
 
-      for (const p of result.items) {
-        fetched++;
-        const norm = normalizeProposal(p);
-        if (!norm) continue;
-
-        // Enrich geography (addresses) only when it's missing AND we have budget.
-        if ((norm.lat == null || norm.lng == null) && norm.customerUuid && !enrichedCustomers.has(norm.customerUuid)) {
-          if (await hasBudget()) {
-            enrichedCustomers.add(norm.customerUuid);
-            try {
-              const addresses = await fetchCustomerAddresses(norm.customerUuid);
-              const re = normalizeProposal(p, { addresses });
-              if (re) {
-                Object.assign(norm, { address: re.address, city: re.city, zip: re.zip, lat: re.lat, lng: re.lng });
-                enriched++;
-              }
-            } catch (e) {
-              if (e instanceof SmarterLaunchRateLimitError) throw e; // bail the whole run
-              // other enrichment errors are non-fatal
-            }
-          }
-        }
-
-        await upsertLead(norm, maps);
-        upserted++;
-      }
-
-      // Stop early if there's no next page.
-      if (result.total && page * pageSize >= result.total) break;
-      if (!(await hasBudget())) return { ...base, ok: true, pages, fetched, upserted, enriched, stoppedReason: "budget_floor" };
+    // 2. One-time history pull, a few pages per run.
+    const hs = await prisma.setting.findUnique({ where: { key: SL_HISTORY_KEY } }).catch(() => null);
+    let cursor: { start: string; end: string; nextPage: number; done: boolean } | null = null;
+    try { cursor = hs?.value ? JSON.parse(hs.value) : null; } catch { cursor = null; }
+    if (!cursor) cursor = { start: HISTORY_START, end: today, nextPage: 1, done: false };
+    if (!cursor.done && !stoppedReason) {
+      const before = stats.pages;
+      const h = await pullWindow(maps, { start: cursor.start, end: cursor.end, type: "created_at", firstPage: cursor.nextPage, maxPages: opts.historyPages ?? 8, pageSize }, stats);
+      historyPages = stats.pages - before;
+      cursor = { ...cursor, nextPage: h.nextPage, done: h.done };
+      if (h.budgetStop) stoppedReason = "budget_floor";
+      await prisma.setting.upsert({ where: { key: SL_HISTORY_KEY }, update: { value: JSON.stringify(cursor) }, create: { key: SL_HISTORY_KEY, value: JSON.stringify(cursor) } }).catch(() => {});
     }
+    historyDone = cursor.done;
+
+    // 3. Monthly numbers for every month this run touched (and the current month).
+    stats.months.add(etMonthKey(new Date()));
+    const { rollupSmarterLaunch } = await import("@/lib/smarterlaunch-rollup");
+    const rolledUp = await rollupSmarterLaunch([...stats.months]);
 
     // Record the last SUCCESSFUL backfill so the weekly agenda can show "latest
     // successful sync" (a failed run never moves this).
     await prisma.setting
       .upsert({ where: { key: SL_LAST_BACKFILL_KEY }, update: { value: ranAt }, create: { key: SL_LAST_BACKFILL_KEY, value: ranAt } })
       .catch(() => {});
-    return { ...base, ok: true, pages, fetched, upserted, enriched };
+    return { ...base, ok: true, pages: stats.pages, fetched: stats.fetched, upserted: stats.upserted, historyPages, historyDone, rolledUp, stoppedReason };
   } catch (e) {
     if (e instanceof SmarterLaunchRateLimitError) {
-      return { ...base, ok: true, stoppedReason: `rate_limit:${e.scope}`, error: e.message };
+      return { ...base, ok: true, pages: stats.pages, fetched: stats.fetched, upserted: stats.upserted, historyPages, stoppedReason: `rate_limit:${e.scope}`, error: e.message };
     }
-    return { ...base, ok: false, error: e instanceof Error ? e.message : "SmarterLaunch sync failed" };
+    return { ...base, ok: false, pages: stats.pages, fetched: stats.fetched, upserted: stats.upserted, error: e instanceof Error ? e.message : "SmarterLaunch sync failed" };
   }
 }
 

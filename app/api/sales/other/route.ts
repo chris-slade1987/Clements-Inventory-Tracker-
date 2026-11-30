@@ -22,6 +22,12 @@ export async function POST(req: Request) {
 
     const body = await req.json().catch(() => null);
 
+    // Rows built from SmarterLaunch are read-only (they're rebuilt every sync).
+    if (typeof body?.id === "string" && body.id) {
+      const row = await prisma.salesOtherEntry.findUnique({ where: { id: body.id }, select: { source: true } });
+      if (row?.source === "smarterlaunch") return NextResponse.json({ error: "This sale comes from SmarterLaunch and can't be edited here." }, { status: 409 });
+    }
+
     // Reversible remove (soft-delete) / restore.
     if (body?.action === "void" || body?.action === "restore") {
       const id = typeof body?.id === "string" ? body.id : "";

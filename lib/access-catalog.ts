@@ -76,7 +76,7 @@ export const MODULES: AccessModule[] = [
     { id: "board", name: "Executive · Financials tab (P&L / balance sheet / cash flow)", ve: true, note: "Financials tab of /executive. Exec-only; self-guarded in-page. `/management/board` redirects here." },
     { id: "insights", name: "Insights (AI) — retired page / redirect", note: "Standalone page retired; the docked Canopy Copilot is the single AI entry point. Kept for the `/management/insights` redirect's guard (admin + senior)." },
     { id: "sales-attrition", name: "Executive · Sales & Attrition tab", ve: true, note: "Sales & Attrition tab of /executive — pipeline + cancellations. Exec OR Sales Director; self-guarded in-page (canManageSales). `/management/sales` redirects here." },
-    { id: "sales-team", name: "Sales Team", ve: true, note: "`/sales`. Edit = Sales Director / admins (goals, funnel entry, director tools). View = branch managers (own branch) and service advisors (whole team, all branches — no coaching queue, follow-ups or other advisors' goal sheets; `/sales/[id]` redirects advisors)." }, { id: "sales-agenda", name: "Weekly Sales Agenda", ve: true, note: "`/sales/agenda` — Howard's Thursday team agenda + rep scorecards (generated 7:00 AM ET from SmarterLaunch + game plans; metrics frozen per week). Edit = fill notes/coaching actions, refresh a draft, submit (Sales Director; admins on his behalf). Super admins (Chris, Julie) mark it reviewed. Self-guards on canManageSales." }, { id: "scorecards", name: "Scorecards", ve: true, note: "Edit = score / finalize" },
+    { id: "sales-team", name: "Sales Team", ve: true, note: "`/sales`. Leads, proposals, signed agreements (first-year + annual revenue) and outstanding agreements come from SmarterLaunch hourly (COO 2026-11-30) — only monthly targets are manual. Edit = Sales Director / admins (goals, director tools). View = branch managers (own branch) and service advisors (whole advisor team, all branches — no coaching queue, follow-ups, other advisors' goal sheets, customer follow-up list or non-advisor sales; `/sales/[id]` redirects advisors)." }, { id: "sales-other", name: "Sales Team · Other sales", note: "Sales by non-advisor sellers (technicians, branch managers, leadership, unmatched SmarterLaunch users) + the outstanding-agreement follow-up list, on `/sales` (COO 2026-11-30). Super admins, admins, the Sales Director, and branch managers (own branch). NEVER service advisors — the page doesn't load those rows for them." }, { id: "sl-seller-match", name: "SmarterLaunch seller matching", note: "Super admins link a SmarterLaunch seller name to an employee profile (`/sales` list + `POST /api/sales/smarterlaunch/sellers`, self-guards on isSuperAdmin); their sales then count for that person." }, { id: "sales-agenda", name: "Weekly Sales Agenda", ve: true, note: "`/sales/agenda` — Howard's Thursday team agenda + rep scorecards (generated 7:00 AM ET from SmarterLaunch + game plans; metrics frozen per week). Edit = fill notes/coaching actions, refresh a draft, submit (Sales Director; admins on his behalf). Super admins (Chris, Julie) mark it reviewed. Self-guards on canManageSales." }, { id: "scorecards", name: "Scorecards", ve: true, note: "Edit = score / finalize" },
     { id: "scorecards-overview", name: "Scorecards · Overview (all quarterly reviews)", note: "Super admins only. `/management/scorecards/overview` — every quarterly review (4 branch-manager scorecards + the Sales Director review) with status, score and bonus; super admins land here from Scorecards. Self-guarded (isSuperAdmin)." },
     { id: "sales-director-review", name: "Scorecards · Sales Director Review", note: "Super admins only. `/management/scorecards/sales-director` — the Quarterly Sales Director Review (moved from Sales Team; `/sales/quarterly-review` redirects here). Release & email → Director e-signs via `/sales-review-sign/[token]`. Self-guarded (isSuperAdmin)." },
     { id: "benchmarking", name: "Branch Benchmarking", note: "Cross-branch league table + pacing — now rendered in the Executive · Branches tab. `/management/benchmarking` redirects there; exec-only (self-guarded)." },
@@ -132,14 +132,14 @@ export const DEFAULT_GRANTS: Record<string, Grants> = {
   // pages self-guard with canManageAccessRights (Chris, Julie, April). Catalog
   // editing (products, stock-import, confirm/Catalog Review, product-requests) is
   // ALSO super-admin-only now — excluded here and self-guarded with isSuperAdmin.
-  admin: allAccess(["access-rights", "connections", "copilot-insights", "product-requests", "products", "stock-import", "confirm", "scan-intel", "expenses"]),
-  field_ops: allAccess(["connections", "copilot-insights", "product-requests", "products", "stock-import", "confirm", "scan-intel"]),
+  admin: allAccess(["access-rights", "connections", "copilot-insights", "product-requests", "products", "stock-import", "confirm", "scan-intel", "expenses", "sl-seller-match"]),
+  field_ops: allAccess(["connections", "copilot-insights", "product-requests", "products", "stock-import", "confirm", "scan-intel", "sl-seller-match"]),
   manager: {
     "my-branch": true, team: "edit", inspections: true, warehouse: "edit", qc: "edit", "branch-hub": true,
     scorecard: "edit", "branch-training": true, "branch-pto": true, "branch-command": "edit", "routing-approval": "edit", checklists: "edit", sops: "edit",
     dashboard: true, "check-in": true, "check-out": true, stock: true, "stock-count": true, history: true, reconcile: true, reports: true, "photo-catalog": true, "product-profile": true,
     fleet: true, "fleet-detail": true, "fleet-inspect": true, "fleet-assign": true, "fleet-fuel": true, "fleet-retired": true,
-    management: "view", cancellations: "view", scorecards: "view", audits: "view", people: "view", "sales-team": "view", weather: true, ...SELF_BASIC,
+    management: "view", cancellations: "view", scorecards: "view", audits: "view", people: "view", "sales-team": "view", "sales-other": true, weather: true, ...SELF_BASIC,
   },
   senior: {
     board: "view", management: "view", executive: "view", benchmarking: true, insights: true, "sales-attrition": "view", compliance: "view", "system-map": true,
@@ -166,7 +166,7 @@ export const DEFAULT_GRANTS: Record<string, Grants> = {
   // in `visibleEmployeeIds`; they still report to branch managers in the org
   // chart, who own day-to-day call-out/write-up/accident logging).
   sales_director: {
-    "sales-team": "edit", "sales-agenda": "edit", "sales-attrition": "view", management: "view",
+    "sales-team": "edit", "sales-other": true, "sales-agenda": "edit", "sales-attrition": "view", management: "view",
     people: "view", "people-profile": "edit", weather: true, ...SELF_BASIC,
   },
   // COO 2026-11-21: advisors also VIEW the Sales Team hub (whole team, all branches;

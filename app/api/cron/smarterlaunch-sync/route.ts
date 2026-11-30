@@ -3,9 +3,9 @@ import { getSessionUser } from "@/lib/auth";
 import { syncSmarterLaunchBackfill } from "@/lib/smarterlaunch";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
-// Daily SmarterLaunch backfill (Vercel Cron). The live feed is the outbound
+// Hourly SmarterLaunch sync (Vercel Cron, business hours — COO 2026-11-30). The live feed is the outbound
 // webhook; this is a small, quota-aware safety net that re-pulls recently updated
 // proposals so nothing is missed. Vercel Cron hits this with GET +
 // (when CRON_SECRET is set) `Authorization: Bearer <secret>`; an admin/manager can
@@ -21,7 +21,7 @@ async function run(req: Request) {
     const user = await getSessionUser();
     if (!user || user.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
-  const result = await syncSmarterLaunchBackfill();
+  const result = await syncSmarterLaunchBackfill({ historyPages: 4 });
   return NextResponse.json(result);
 }
 

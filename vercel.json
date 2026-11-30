@@ -14,7 +14,7 @@
     },
     {
       "path": "/api/cron/smarterlaunch-sync",
-      "schedule": "0 7 * * *"
+      "schedule": "15 12-23 * * *"
     },
     {
       "path": "/api/weather/refresh",

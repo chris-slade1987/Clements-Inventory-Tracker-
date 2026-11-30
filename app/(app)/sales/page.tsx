@@ -2,7 +2,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { PageHeader, Card, EmptyState } from "@/components/ui";
-import { requireUser, canManageSales, canViewSales, branchLocked, isServiceAdvisor } from "@/lib/auth";
+import { requireUser, canManageSales, canViewSales, branchLocked, isServiceAdvisor, isSuperAdmin } from "@/lib/auth";
+import { agreementsSummary, unmatchedSellers, smarterLaunchFreshness } from "@/lib/sales-agreements";
+import SalesAgreementsPanel from "@/components/SalesAgreementsPanel";
+import SellerMatchList from "@/components/SellerMatchList";
 import { money, qty } from "@/lib/format";
 import { BRANCHES, branchLabel } from "@/lib/management";
 import { prisma } from "@/lib/prisma";
@@ -101,6 +104,21 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
   const demoCount = await prisma.salesPeriodStat.count({ where: { periodKey, source: "demo" } });
   const slLive = smarterLaunchConfigured();
 
+  // SmarterLaunch agreements (COO 2026-11-30). Advisors compete as a team and see
+  // each other — but NOT sales by technicians/managers/leadership: for an advisor
+  // only advisor rows are loaded at all. Everyone else on this page (admins, the
+  // Sales Director, branch managers pinned to their branch) also gets Other sales
+  // and the follow-up list.
+  const agreements = await agreementsSummary({
+    periodKey, branch,
+    kinds: advisorView ? ["advisor"] : ["advisor", "other", "unmatched"],
+    detailLimit: advisorView ? 0 : 25,
+  });
+  const slFresh = slLive ? await smarterLaunchFreshness() : null;
+  const superAdmin = isSuperAdmin(user);
+  const toMatch = superAdmin ? await unmatchedSellers() : [];
+  const matchEmployees = toMatch.length ? await prisma.employee.findMany({ where: { status: "active" }, select: { id: true, name: true }, orderBy: { name: "asc" } }) : [];
+
   // The director's actionable gap: advisors who haven't set this period's goal.
   const notSet = advisorRows.filter((r) => !r.hasGoal);
   // Advisors who submitted a goal for the director's sign-off.
@@ -124,7 +142,7 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
   const otherEntries = otherSummary.entries.map((e) => ({
     id: e.id, branch: e.branch, branchLabel: branchLabel(e.branch),
     sellerName: e.sellerName, sellerRole: e.sellerRole, sellerEmployeeId: e.sellerEmployeeId,
-    closedAmount: e.closedAmount, dealsClosed: e.dealsClosed, note: e.note,
+    closedAmount: e.closedAmount, dealsClosed: e.dealsClosed, note: e.note, source: e.source ?? "manual",
   }));
   const showBranchSales = advisorRows.length > 0 || otherEntries.length > 0 || canManage;
 
@@ -199,7 +217,9 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
 
       {/* actuals connection state */}
       <div className={`mb-4 rounded-xl border px-4 py-2.5 text-sm ${actuals.connected ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
-        {actuals.connected
+        {slLive
+          ? <><strong>Live from SmarterLaunch</strong> — leads, proposals, signed agreements and revenue sync hourly{slFresh ? ` (last update ${new Date(slFresh).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })})` : ""}. Only monthly targets are set by hand, on advisor goal sheets.</>
+          : actuals.connected
           ? <><strong>Closed &amp; pipeline are live</strong> — synced from the sales system{actuals.syncedAt ? ` (last update ${new Date(actuals.syncedAt).toLocaleDateString()})` : ""}. Targets are from advisor goal sheets.</>
           : <><strong>Targets are live</strong> from advisor goal sheets. <strong>Closed &amp; pipeline</strong> will populate here automatically once the sales system (WorkWave) is connected.</>}
       </div>
@@ -323,14 +343,28 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
       <div className="mb-6 rounded-xl border border-line bg-black/[0.015] px-4 py-3 text-[11px] leading-relaxed text-muted">
         <div className="mb-1 font-semibold uppercase tracking-wide text-muted">How the closed numbers line up</div>
         <ul className="space-y-0.5">
-          <li><span className="font-medium text-ink">Closed · this month</span> (Team attainment, All branch sales, leaderboard) = advisor funnel closes for {pLabel}, from the sales feed / manual funnel entry.</li>
+          <li><span className="font-medium text-ink">Closed · this month</span> (Team attainment, Agreements, leaderboard) = {slLive ? <>first-year revenue of agreements signed in {pLabel}, from SmarterLaunch</> : <>advisor funnel closes for {pLabel}, from the sales feed / manual funnel entry</>}.</li>
           <li><span className="font-medium text-ink">Closed · YTD</span> (above) = year-to-date won revenue from the sales feed ({actuals.connected ? "live" : "awaiting connection"}).</li>
           <li><span className="font-medium text-ink">New sales</span> on {advisorView ? "Company sales & cancellations" : <Link href="/management/sales" className="text-brand-700 hover:underline">Company sales &amp; cancellations</Link>} is the MBR-reported figure (month or YTD per that page&rsquo;s toggle) and <span className="font-medium text-ink">Sales Center &ldquo;sold&rdquo;</span> there is WorkWave annualized value — neither equals the advisor closes here.</li>
         </ul>
       </div>
 
-      {/* ───────── All branch sales — Sales Team + Other, differentiated ───────── */}
-      {showBranchSales ? (
+      {/* ───────── SmarterLaunch agreements — signed + outstanding ───────── */}
+      {slLive ? (
+        <SalesAgreementsPanel
+          data={agreements}
+          periodLabel={pLabel}
+          title={advisorView ? "Team agreements" : "Agreements"}
+          showOther={!advisorView}
+          showDetail={!advisorView}
+          freshness={slFresh}
+        />
+      ) : null}
+      {superAdmin ? <SellerMatchList sellers={toMatch} employees={matchEmployees} /> : null}
+
+      {/* ───────── All branch sales — Sales Team + Other, differentiated ─────────
+          Never for service advisors: it includes non-advisor sellers (COO 2026-11-30). */}
+      {showBranchSales && !advisorView ? (
         <AllBranchSales
           periodKey={periodKey}
           periodLabel={pLabel}
@@ -365,7 +399,7 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
           <div className="mb-3 grid gap-3 lg:grid-cols-3">
             <MiniBoard title="Leads created" icon={ICONS.leads} rows={boards.leads} fmt={(n) => qty(n)} />
             <MiniBoard title="Proposals made" icon={ICONS.proposals} rows={boards.proposals} fmt={(n) => qty(n)} />
-            <MiniBoard title="Closed $" icon={ICONS.closed} rows={boards.closed} fmt={(n) => money(n)} />
+            <MiniBoard title={slLive ? "Signed · first-year $" : "Closed $"} icon={ICONS.closed} rows={boards.closed} fmt={(n) => money(n)} />
           </div>
           {boards.mostImproved ? (
             <Card className="mb-6 flex items-center gap-3 p-3 ring-1 ring-emerald-200">
@@ -400,9 +434,10 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
                     <th className="px-3 py-2 text-right font-medium">Lead→Prop</th>
                     <th className="px-3 py-2 text-right font-medium">Deals</th>
                     <th className="px-3 py-2 text-right font-medium">Close %</th>
-                    <th className="px-3 py-2 text-right font-medium">Closed $</th>
+                    <th className="px-3 py-2 text-right font-medium">{slLive ? "First-year $" : "Closed $"}</th>
+                    {slLive ? <th className="px-3 py-2 text-right font-medium">Annual $</th> : null}
                     <th className="px-3 py-2 text-right font-medium">vs Goal</th>
-                    <th className="px-4 py-2 text-right font-medium"></th>
+                    {!slLive ? <th className="px-4 py-2 text-right font-medium"></th> : null}
                   </tr>
                 </thead>
                 <tbody>
@@ -418,19 +453,22 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
                       <td className="px-3 py-2 text-right tabular-nums">{r.deals || "—"}</td>
                       <td className="px-3 py-2 text-right tabular-nums text-muted">{r.proposals ? `${Math.round(r.pcRate * 100)}%` : "—"}</td>
                       <td className="px-3 py-2 text-right tabular-nums font-medium">{r.closed ? money(r.closed) : "—"}</td>
+                      {slLive ? <td className="px-3 py-2 text-right tabular-nums">{r.annual ? money(r.annual) : "—"}</td> : null}
                       <td className="px-3 py-2 text-right tabular-nums">{r.goal > 0 ? <span className={r.goalPct >= 1 ? "font-medium text-emerald-600" : "text-muted"}>{Math.round(r.goalPct * 100)}%</span> : "—"}</td>
-                      <td className="px-4 py-2 text-right">
+                      {!slLive ? <td className="px-4 py-2 text-right">
                         {canManage ? (
                           <FunnelEntryButton advisorId={r.advisor.id} advisorName={r.advisor.name} periodKey={periodKey} periodLabel={pLabel} current={{ leadsCreated: r.leads, proposalsMade: r.proposals, dealsClosed: r.deals, closedAmount: r.closed }} />
                         ) : null}
-                      </td>
+                      </td> : null}
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
             <div className="border-t border-line px-4 py-2 text-[11px] text-muted">
-              Enter numbers manually for now; they&rsquo;ll flow in automatically once SmarterLaunch is connected (then this stays as an override).
+              {slLive
+                ? <>From SmarterLaunch: leads = proposals created, proposals = proposals sent, deals = agreements signed this month, with first-year and annual revenue. Goals come from advisor goal sheets — the only numbers entered by hand.</>
+                : <>Enter numbers manually for now; they&rsquo;ll flow in automatically once SmarterLaunch is connected.</>}
             </div>
           </Card>
         </>

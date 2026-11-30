@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUser, canManageSales } from "@/lib/auth";
 import { fail } from "@/lib/http";
 import { upsertFunnelStat } from "@/lib/sales-funnel";
+import { smarterLaunchConfigured } from "@/lib/smarterlaunch";
 
 export const runtime = "nodejs";
 export const maxDuration = 20;
@@ -16,6 +17,9 @@ export async function POST(req: Request) {
   try {
     const user = await getSessionUser();
     if (!user || !canManageSales(user)) return NextResponse.json({ error: "Only the Sales Director or an admin can edit sales numbers." }, { status: 403 });
+    // COO 2026-11-30: with SmarterLaunch live, only monthly TARGETS are manual —
+    // leads, proposals, signed agreements and revenue come from SmarterLaunch.
+    if (smarterLaunchConfigured()) return NextResponse.json({ error: "Sales numbers now come from SmarterLaunch and can't be entered by hand. Only monthly targets are set manually." }, { status: 409 });
 
     const body = await req.json().catch(() => null);
     const advisorEmployeeId = typeof body?.advisorEmployeeId === "string" ? body.advisorEmployeeId : "";

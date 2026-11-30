@@ -12,6 +12,9 @@ import { advisorPaceSignal, priorPeriodKey } from "@/lib/sales-funnel";
 import { listFocusItems } from "@/lib/sales-focus";
 import { prisma } from "@/lib/prisma";
 import ComposeThread from "@/components/ComposeThread";
+import SalesAgreementsPanel from "@/components/SalesAgreementsPanel";
+import { agreementsSummary, smarterLaunchFreshness } from "@/lib/sales-agreements";
+import { smarterLaunchConfigured } from "@/lib/smarterlaunch";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +59,10 @@ export default async function MySalesPage({ searchParams }: { searchParams: Prom
 
   // Your accountability scorecard (Theme 6) — computed from the live sales ledger.
   const scorecard = await buildAdvisorScorecard(user.employeeId, periodKey);
+  // Their own SmarterLaunch agreements — signed this month + outstanding, with customers.
+  const slLive = smarterLaunchConfigured();
+  const myAgreements = slLive ? await agreementsSummary({ periodKey, kinds: ["advisor", "other", "unmatched"], advisorId: user.employeeId, detailLimit: 50 }) : null;
+  const slFresh = slLive ? await smarterLaunchFreshness() : null;
 
   return (
     <>
@@ -74,6 +81,7 @@ export default async function MySalesPage({ searchParams }: { searchParams: Prom
       />
 
       <SalesFunnelCard advisorEmployeeId={user.employeeId} periodKey={periodKey} />
+      {myAgreements ? <SalesAgreementsPanel data={myAgreements} periodLabel={periodLabel(periodKey)} title="My agreements" personal showDetail freshness={slFresh} /> : null}
 
       <AdvisorScorecard data={scorecard} heading="Your scorecard" />
 

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { rollupSmarterLaunch } from "@/lib/smarterlaunch-rollup";
 import { timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import {
@@ -10,6 +11,7 @@ import {
   normalizeProposal,
   upsertLead,
   loadAdvisorMaps,
+  etMonthKey,
   type NormalizedLead,
 } from "@/lib/smarterlaunch";
 
@@ -128,7 +130,8 @@ export async function POST(req: Request) {
     if (!proposalUuid) throw new Error("No proposal uuid found in payload.");
 
     // Enrich with ONE quota-aware client call when details are thin — best-effort.
-    const needsDetail = !norm || norm.value === 0 || norm.lat == null || norm.lng == null || !norm.proposalStatus;
+    // (Never just for lat/lng — the live payload has none, and that would spend a call per event.)
+    const needsDetail = !norm || !norm.proposalStatus || !norm.sellerName;
     if (needsDetail && smarterLaunchConfigured() && (await hasBudget())) {
       try {
         const detail = await fetchProposal(proposalUuid);
@@ -145,6 +148,10 @@ export async function POST(req: Request) {
     const maps = await loadAdvisorMaps();
     leadId = await upsertLead(norm, maps);
     parsedOk = true;
+    // Refresh the monthly sales numbers for the months this proposal touches.
+    const n = norm;
+    const months = [n.createdAt, n.sentAt, n.wonAt, n.sourceUpdatedAt, new Date()].filter(Boolean).map((d) => etMonthKey(d as Date));
+    await rollupSmarterLaunch(months).catch(() => {});
   } catch (e) {
     errorMsg = (e instanceof Error ? e.message : "parse error").slice(0, 300);
   }

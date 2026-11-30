@@ -21,7 +21,7 @@ type BranchRow = { branch: string; label: string; team: number; other: number; t
 type Entry = {
   id: string; branch: string; branchLabel: string;
   sellerName: string | null; sellerRole: string | null; sellerEmployeeId: string | null;
-  closedAmount: number; dealsClosed: number; note: string | null;
+  closedAmount: number; dealsClosed: number; note: string | null; source?: string;
 };
 type Seller = { id: string; name: string; branch: string | null; role: string | null };
 type BranchOpt = { key: string; label: string };
@@ -131,7 +131,7 @@ export default function AllBranchSales({
                     <div className="text-[11px] text-muted">{e.branchLabel}{e.dealsClosed > 0 ? ` · ${qty(e.dealsClosed)} deal${e.dealsClosed === 1 ? "" : "s"}` : ""}{e.note ? ` · ${e.note}` : ""}</div>
                   </div>
                   <span className="shrink-0 tabular-nums font-medium text-ink">{money(e.closedAmount)}</span>
-                  {canManage ? (
+                  {canManage && e.source !== "smarterlaunch" ? (
                     <span className="shrink-0 flex items-center gap-2">
                       <button onClick={() => { setEditing(e); setOpen(true); }} className="text-[11px] font-medium text-brand-700 hover:underline">Edit</button>
                       <button onClick={() => voidEntry(e)} disabled={busyId === e.id} className="text-[11px] font-medium text-muted hover:text-red-600 disabled:opacity-50">{busyId === e.id ? "…" : "Remove"}</button>

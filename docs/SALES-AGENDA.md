@@ -18,11 +18,11 @@ time existed in Canopy). Code: `lib/sales-agenda-calc.ts` (pure, unit-tested),
 
 | Metric | Source | Date that places it in the window | Rep attribution |
 |---|---|---|---|
-| Leads run | `SalesLead` (SmarterLaunch proposals, `origin ≠ demo`, deduped by proposal uuid `externalId`) | Proposal created date (`createdAt`) | `advisorEmployeeId` — matched by the SmarterLaunch assigned user's email, then name (`matchAdvisor`) |
+| Leads run | `SalesLead` (SmarterLaunch proposals, `origin ≠ demo`, deduped by proposal uuid `externalId`) | Proposal created date (`createdAt`) | `advisorEmployeeId` — the SmarterLaunch seller (`created_by`) matched to a SERVICE-ADVISOR profile (`matchAdvisor`; super-admin overrides). Non-advisor sellers are excluded |
 | Wins / booked sales | `SalesLead` with stage `closed` (status Accepted/Signed) | Signed date (`wonAt` ← `signed_at`); fallback last status change (`sourceUpdatedAt`), then created date — fallbacks are counted and flagged | Same |
 | Losses | `SalesLead` stage `lost` (Declined/Archived) | Last status change (`sourceUpdatedAt`), else created | Same |
 | Close rate | Won ÷ leads run for this month's leads — Canopy's lead-source board definition (`buildSourcePerformance`). The goal-sheet funnel's proposal close rate (deals ÷ proposals, `SalesPeriodStat`) is shown beside it when entered | Lead created date | Same |
-| Booked value (official) | `SalesLead.value` — SmarterLaunch initial + recurring line prices, exactly as the lead board counts it | Won date | Same |
+| Booked value (official) | `SalesLead.value` — SmarterLaunch `first_year_revenue` (since 2026-11-30), exactly as the lead board counts it | Won date | Same |
 | Recurring (annualized) | `SalesLead.recurringAnnualValue` ← `annual_revenue` | Won date | Same. "Not tracked" when SmarterLaunch hasn't sent it; partial capture is footnoted |
 | One-time | `SalesLead.oneTimeValue` ← `initial_billing_amount` | Won date | Same |
 | Mean / median / largest / share / mean excl. largest | Won deals in the month (one eligible set for every figure; mean-excluding-largest only when ≥ 2 deals, a labeled diagnostic) | Won date | Same |

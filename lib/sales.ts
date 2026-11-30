@@ -286,7 +286,7 @@ export async function listNonAdvisorEmployees(branch?: string | null): Promise<N
 export type OtherSaleEntry = {
   id: string; branch: string; periodKey: string;
   sellerEmployeeId: string | null; sellerName: string | null; sellerRole: string | null;
-  closedAmount: number; dealsClosed: number; note: string | null;
+  closedAmount: number; dealsClosed: number; note: string | null; source?: string;
 };
 
 /** This month's "other" (non-advisor) sales for the scope, with per-branch rollups. */
@@ -294,7 +294,7 @@ export async function otherSalesSummary(periodKey: string, branch?: string | nul
   const rows = await prisma.salesOtherEntry.findMany({
     where: { periodKey, voided: false, ...(branch ? { branch } : {}) },
     orderBy: [{ branch: "asc" }, { closedAmount: "desc" }],
-    select: { id: true, branch: true, periodKey: true, sellerEmployeeId: true, sellerName: true, sellerRole: true, closedAmount: true, dealsClosed: true, note: true },
+    select: { id: true, branch: true, periodKey: true, sellerEmployeeId: true, sellerName: true, sellerRole: true, closedAmount: true, dealsClosed: true, note: true, source: true },
   });
   const byBranch: Record<string, { closed: number; deals: number; count: number }> = {};
   let totalClosed = 0, totalDeals = 0;
