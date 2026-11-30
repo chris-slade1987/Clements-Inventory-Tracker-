@@ -22,7 +22,7 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
   );
 }
 
-function Table({ rows, showKind }: { rows: AgreementRow[]; showKind?: boolean }) {
+function Table({ rows, showKind, past }: { rows: AgreementRow[]; showKind?: boolean; past?: boolean }) {
   return (
     <div className="overflow-x-auto">
       <table style={{ minWidth: "760px" }} className="w-full text-sm">
@@ -33,9 +33,9 @@ function Table({ rows, showKind }: { rows: AgreementRow[]; showKind?: boolean })
             <th className="px-3 py-2 text-right font-medium">Signed</th>
             <th className="px-3 py-2 text-right font-medium">First-year $</th>
             <th className="px-3 py-2 text-right font-medium">Annual $</th>
-            <th className="px-3 py-2 text-right font-medium">Outstanding</th>
-            <th className="px-3 py-2 text-right font-medium">Outstanding $</th>
-            <th className="px-4 py-2 text-right font-medium">Oldest open</th>
+            {!past ? <th className="px-3 py-2 text-right font-medium">Outstanding</th> : null}
+            {!past ? <th className="px-3 py-2 text-right font-medium">Outstanding $</th> : null}
+            {!past ? <th className="px-4 py-2 text-right font-medium">Oldest open</th> : null}
           </tr>
         </thead>
         <tbody>
@@ -49,12 +49,12 @@ function Table({ rows, showKind }: { rows: AgreementRow[]; showKind?: boolean })
               <td className="px-3 py-2 text-right tabular-nums">{r.signed || "—"}</td>
               <td className="px-3 py-2 text-right tabular-nums font-medium">{r.firstYear ? money(r.firstYear) : "—"}</td>
               <td className="px-3 py-2 text-right tabular-nums">{r.annual ? money(r.annual) : "—"}</td>
-              <td className="px-3 py-2 text-right tabular-nums">
+              {!past ? <td className="px-3 py-2 text-right tabular-nums">
                 {r.open || "—"}
                 {r.expiringSoon ? <span className="ml-1 text-[11px] text-amber-700">({r.expiringSoon} expiring)</span> : null}
-              </td>
-              <td className="px-3 py-2 text-right tabular-nums">{r.openValue ? money(r.openValue) : "—"}</td>
-              <td className="px-4 py-2 text-right tabular-nums text-muted">{r.oldestOpenDays != null ? `${r.oldestOpenDays} d` : "—"}</td>
+              </td> : null}
+              {!past ? <td className="px-3 py-2 text-right tabular-nums">{r.openValue ? money(r.openValue) : "—"}</td> : null}
+              {!past ? <td className="px-4 py-2 text-right tabular-nums text-muted">{r.oldestOpenDays != null ? `${r.oldestOpenDays} d` : "—"}</td> : null}
             </tr>
           ))}
         </tbody>
@@ -64,11 +64,13 @@ function Table({ rows, showKind }: { rows: AgreementRow[]; showKind?: boolean })
 }
 
 export default function SalesAgreementsPanel({
-  data: raw, periodLabel, title = "Agreements", showOther = false, showDetail = false, freshness, footnote, personal = false,
+  data: raw, periodLabel, title = "Agreements", showOther = false, showDetail = false, freshness, footnote, personal = false, past = false,
 }: {
   data: AgreementsData;
   /** One person's own page: show their rows whatever kind of seller they are. */
   personal?: boolean;
+  /** A past month: outstanding agreements are a live list, so only signed is shown. */
+  past?: boolean;
   periodLabel: string;
   title?: string;
   showOther?: boolean; // managers / admins / Sales Director only — never advisors
@@ -100,10 +102,10 @@ export default function SalesAgreementsPanel({
           <Stat label="Signed this month" value={String(t.signed)} sub="agreements" />
           <Stat label="First-year revenue" value={money(t.firstYear)} sub="one-time + first year" />
           <Stat label="Annual revenue" value={money(t.annual)} sub="recurring, per year" />
-          <Stat label="Outstanding" value={String(t.open)} sub={t.expiringSoon ? `${t.expiringSoon} expiring within 14 days` : "sent, not signed"} />
-          <Stat label="Outstanding value" value={money(t.openValue)} sub="quoted" />
+          {!past ? <Stat label="Outstanding" value={String(t.open)} sub={t.expiringSoon ? `${t.expiringSoon} expiring within 14 days` : "sent, not signed"} /> : null}
+          {!past ? <Stat label="Outstanding value" value={money(t.openValue)} sub="quoted" /> : null}
         </div>
-        {hasTeam ? <Table rows={data.team} /> : <p className="text-sm text-muted">{personal ? "No agreements from SmarterLaunch for you yet this month." : "No service-advisor agreements from SmarterLaunch yet this month."}</p>}
+        {hasTeam ? <Table rows={past ? data.team.filter((r) => r.signed > 0) : data.team} past={past} /> : <p className="text-sm text-muted">{personal ? "No agreements from SmarterLaunch for you yet this month." : "No service-advisor agreements from SmarterLaunch yet this month."}</p>}
         <p className="mt-2 text-[11px] text-muted">
           From SmarterLaunch, synced hourly{freshness ? ` · last update ${new Date(freshness).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : ""}. A sale counts in the month it was signed. Outstanding = sent and not yet signed or expired; its value is the quoted amount.
         </p>
@@ -118,9 +120,9 @@ export default function SalesAgreementsPanel({
               <Stat label="Signed" value={String(o.signed)} />
               <Stat label="First-year revenue" value={money(o.firstYear)} />
               <Stat label="Annual revenue" value={money(o.annual)} />
-              <Stat label="Outstanding" value={`${o.open} · ${money(o.openValue)}`} />
+              {!past ? <Stat label="Outstanding" value={`${o.open} · ${money(o.openValue)}`} /> : null}
             </div>
-            <Table rows={data.other} showKind />
+            <Table rows={past ? data.other.filter((r) => r.signed > 0) : data.other} showKind past={past} />
           </Card>
         </div>
       ) : null}

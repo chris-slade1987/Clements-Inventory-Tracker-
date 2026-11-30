@@ -9,8 +9,23 @@ export type { GoalSheetInput };
 // sheets, and the computed rates/plan used by the advisor + director views.
 
 /** Current month key, "YYYY-MM". */
+/** The current sales month, "YYYY-MM", in Eastern time (the business's month —
+ *  matches the SmarterLaunch rollup, so 8 PM on the 30th is still that month). */
 export function currentPeriodKey(d = new Date()): string {
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit" }).formatToParts(d);
+  return `${parts.find((p) => p.type === "year")!.value}-${parts.find((p) => p.type === "month")!.value}`;
+}
+
+/** Months a sales dashboard can look back at: the current month plus every earlier
+ *  month with a goal sheet or results, newest first (COO 2026-11-30). */
+export async function salesMonthOptions(limit = 24): Promise<string[]> {
+  const cur = currentPeriodKey();
+  const [sheets, stats] = await Promise.all([
+    prisma.salesGoalSheet.findMany({ where: { periodKey: { lt: cur } }, select: { periodKey: true }, distinct: ["periodKey"] }),
+    prisma.salesPeriodStat.findMany({ where: { periodKey: { lt: cur }, source: { not: "demo" } }, select: { periodKey: true }, distinct: ["periodKey"] }),
+  ]);
+  const keys = new Set<string>([cur, ...sheets.map((r) => r.periodKey), ...stats.map((r) => r.periodKey)]);
+  return [...keys].filter((k) => /^\d{4}-\d{2}$/.test(k)).sort().reverse().slice(0, limit);
 }
 
 /** Human label for a period key, e.g. "August 2026". */

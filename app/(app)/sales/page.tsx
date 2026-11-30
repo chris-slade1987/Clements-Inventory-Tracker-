@@ -9,7 +9,9 @@ import SellerMatchList from "@/components/SellerMatchList";
 import { money, qty } from "@/lib/format";
 import { BRANCHES, branchLabel } from "@/lib/management";
 import { prisma } from "@/lib/prisma";
-import { salesDirectorDashboard, currentPeriodKey, periodLabel, otherSalesSummary, listNonAdvisorEmployees } from "@/lib/sales";
+import { salesDirectorDashboard, currentPeriodKey, periodLabel, otherSalesSummary, listNonAdvisorEmployees, salesMonthOptions } from "@/lib/sales";
+import { Suspense } from "react";
+import MonthSelect from "@/components/MonthSelect";
 import { teamFunnel, buildLeaderboards, diagnoseFunnel, salesPace, stageStatus, type AdvisorFunnel } from "@/lib/sales-funnel";
 import { focusRollup, focusTypeLabel, type FocusRollupRow } from "@/lib/sales-focus";
 import MyReviewsCard from "@/components/MyReviewsCard";
@@ -44,7 +46,7 @@ const ICONS = {
   trendUp: <><path d="M4 18l6-6 4 4 6-7" /><path d="M20 9V5m0 4h-4" /></>,
 };
 
-export default async function SalesTeamPage({ searchParams }: { searchParams: Promise<{ branch?: string; range?: string; from?: string; to?: string }> }) {
+export default async function SalesTeamPage({ searchParams }: { searchParams: Promise<{ branch?: string; range?: string; from?: string; to?: string; month?: string }> }) {
   const user = await requireUser();
   if (!canViewSales(user)) redirect("/me");
   // Branch managers get a READ-ONLY view scoped to their own branch's advisors;
@@ -66,7 +68,13 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const branch = locked ? user.branch : (BRANCHES.find((b) => b.key === sp.branch)?.key ?? null);
   const range = resolveRange(sp.range, sp.from, sp.to);
-  const periodKey = currentPeriodKey();
+  // Defaults to the current month; ?month=YYYY-MM looks back at an earlier one
+  // (COO 2026-11-30: goal vs. what actually happened, per advisor, per month).
+  const curKey = currentPeriodKey();
+  const monthOptions = await salesMonthOptions();
+  const periodKey = sp.month && monthOptions.includes(sp.month) ? sp.month : curKey;
+  const isPast = periodKey < curKey;
+  const monthQ = isPast ? `&month=${periodKey}` : "";
   const { advisorRows, byBranch, totals, actuals } = await salesDirectorDashboard(periodKey, branch);
   const { rows: funnelRows, totals: funnelTotals } = await teamFunnel(periodKey, branch);
   const boards = buildLeaderboards(funnelRows);
@@ -211,12 +219,12 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
 
       <MyReviewsCard userId={user.id} />
 
-      {!advisorView ? <RhythmRibbon segments={salesRhythm} /> : null}
+      {!advisorView && !isPast ? <RhythmRibbon segments={salesRhythm} /> : null}
 
-      {canManage ? <SalesDirectorTools periodKey={periodKey} hasDemo={demoCount > 0} live={slLive} /> : null}
+      {canManage && !isPast ? <SalesDirectorTools periodKey={periodKey} hasDemo={demoCount > 0} live={slLive} /> : null}
 
       {/* actuals connection state */}
-      <div className={`mb-4 rounded-xl border px-4 py-2.5 text-sm ${actuals.connected ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
+      <div className={`mb-4 rounded-xl border px-4 py-2.5 text-sm ${slLive || actuals.connected ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
         {slLive
           ? <><strong>Live from SmarterLaunch</strong> — leads, proposals, signed agreements and revenue sync hourly{slFresh ? ` (last update ${new Date(slFresh).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })})` : ""}. Only monthly targets are set by hand, on advisor goal sheets.</>
           : actuals.connected
@@ -224,21 +232,47 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
           : <><strong>Targets are live</strong> from advisor goal sheets. <strong>Closed &amp; pipeline</strong> will populate here automatically once the sales system (WorkWave) is connected.</>}
       </div>
 
-      {/* branch filter — admins/director only; branch managers are pinned to theirs */}
-      {!locked ? (
-        <div className="mb-4 flex flex-wrap gap-2">
-          <Pill href="/sales" active={!branch}>All branches</Pill>
-          {BRANCHES.map((b) => (
-            <Pill key={b.key} href={`/sales?branch=${b.key}`} active={branch === b.key}>{b.label}</Pill>
-          ))}
+      {/* month + branch filter — branch is admins/director only; managers are pinned to theirs */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        {!locked ? (
+          <div className="flex flex-wrap gap-2">
+            <Pill href={`/sales${isPast ? `?month=${periodKey}` : ""}`} active={!branch}>All branches</Pill>
+            {BRANCHES.map((b) => (
+              <Pill key={b.key} href={`/sales?branch=${b.key}${monthQ}`} active={branch === b.key}>{b.label}</Pill>
+            ))}
+          </div>
+        ) : <span />}
+        <Suspense fallback={null}>
+          <MonthSelect months={monthOptions} value={periodKey} current={curKey} labels={Object.fromEntries(monthOptions.map((k) => [k, periodLabel(k)]))} />
+        </Suspense>
+      </div>
+      {isPast ? (
+        <div className="mb-4 rounded-xl border border-line bg-black/[0.02] px-4 py-2.5 text-sm text-ink">
+          Looking back at <strong>{pLabel}</strong> — each advisor&rsquo;s goal sheet next to what actually happened. <Link href={`/sales${branch && !locked ? `?branch=${branch}` : ""}`} className="font-medium text-brand-700 hover:underline">Back to this month →</Link>
         </div>
+      ) : null}
+
+      {/* ───────── Goal vs. actual — what each advisor planned vs. what happened ───────── */}
+      {funnelRows.length > 0 ? (
+        <GoalVsActual
+          rows={funnelRows.map((r) => ({
+            id: r.advisor.id, name: r.advisor.name, branch: r.advisor.branch ? branchLabel(r.advisor.branch) : null,
+            goalStatus: advisorRows.find((a) => a.advisor.id === r.advisor.id)?.goalStatus ?? null,
+            goal: r.goal, closed: r.closed, annual: r.annual,
+            leads: r.leads, leadsGoal: r.leadsGoal, proposals: r.proposals, propGoal: r.propGoal, deals: r.deals, dealGoal: r.dealGoal,
+            status: stageStatus(r.closed, r.goal, pace),
+          }))}
+          monthLabel={pLabel}
+          isPast={isPast}
+          nameFor={(id, name) => <AdvisorName id={id} name={name} />}
+        />
       ) : null}
 
       {/* ───────── 1. Action queue — everything that needs the director, first ─────────
           Leads with the actionable states (C2/C5): goals not set · pending approvals ·
           overdue follow-ups · behind pace, plus the two goal-negotiation states the
           roster used to miss — proposal awaiting the advisor, and set-but-not-agreed. */}
-      {advisorRows.length > 0 && !advisorView ? (
+      {advisorRows.length > 0 && !advisorView && !isPast ? (
         <div className="mb-5">
           <SectionLabel>Needs your attention</SectionLabel>
           {!hasActions ? (
@@ -270,7 +304,7 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
       ) : null}
 
       {/* ───────── Focus & follow-ups — the director's coaching queue ───────── */}
-      {showFocus && !advisorView ? (
+      {showFocus && !advisorView && !isPast ? (
         <div className="mb-5 scroll-mt-20" id="focus-followups">
           <SectionLabel>Focus &amp; follow-ups · {pLabel}</SectionLabel>
           <Card className="p-4">
@@ -356,7 +390,8 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
           periodLabel={pLabel}
           title={advisorView ? "Team agreements" : "Agreements"}
           showOther={!advisorView}
-          showDetail={!advisorView}
+          showDetail={!advisorView && !isPast}
+          past={isPast}
           freshness={slFresh}
         />
       ) : null}
@@ -681,5 +716,93 @@ function Tile({ label, value, tone }: { label: string; value: string; tone?: "go
       <div className="text-xs uppercase tracking-wider text-muted">{label}</div>
       <div className={`mt-1 text-2xl font-light tabular-nums ${color}`}>{value}</div>
     </Card>
+  );
+}
+
+type GvaRow = {
+  id: string; name: string; branch: string | null; goalStatus: string | null;
+  goal: number; closed: number; annual: number;
+  leads: number; leadsGoal: number; proposals: number; propGoal: number; deals: number; dealGoal: number;
+  status: "on" | "watch" | "behind" | "nogoal";
+};
+const GOAL_STATUS: Record<string, string> = { agreed: "Agreed", advisor_set: "Advisor set", director_proposed: "Director proposed", advisor_requested: "Awaiting approval" };
+
+// Goal vs. actual (COO 2026-11-30): the advisor's goal sheet for the month — what
+// they planned — beside what SmarterLaunch says happened. Past months are final.
+function GoalVsActual({ rows, monthLabel, isPast, nameFor }: { rows: GvaRow[]; monthLabel: string; isPast: boolean; nameFor: (id: string, name: string) => ReactNode }) {
+  const pair = (a: number, g: number) => (g > 0 ? `${qty(a)} / ${qty(Math.round(g))}` : a ? qty(a) : "—");
+  const sorted = [...rows].sort((a, b) => (b.goal > 0 ? b.closed / b.goal : -1) - (a.goal > 0 ? a.closed / a.goal : -1) || b.closed - a.closed);
+  const teamGoal = rows.reduce((s, r) => s + r.goal, 0);
+  const teamClosed = rows.reduce((s, r) => s + r.closed, 0);
+  return (
+    <div className="mb-6">
+      <SectionLabel>Goal vs. actual · {monthLabel}{isPast ? " · final" : " · so far"}</SectionLabel>
+      <Card className="overflow-hidden p-0">
+        <div className="overflow-x-auto">
+          <table style={{ minWidth: "880px" }} className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-line text-left text-xs text-muted">
+                <th className="px-4 py-2 font-medium">Advisor</th>
+                <th className="px-3 py-2 text-right font-medium">Goal $</th>
+                <th className="px-3 py-2 text-right font-medium">First-year $</th>
+                <th className="px-3 py-2 text-right font-medium">% of goal</th>
+                <th className="px-3 py-2 text-right font-medium">Annual $</th>
+                <th className="px-3 py-2 text-right font-medium">Leads</th>
+                <th className="px-3 py-2 text-right font-medium">Proposals</th>
+                <th className="px-3 py-2 text-right font-medium">Deals</th>
+                <th className="px-4 py-2 text-right font-medium">Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sorted.map((r) => {
+                const pct = r.goal > 0 ? (r.closed / r.goal) * 100 : null;
+                const result = r.goal <= 0
+                  ? { label: "No goal set", cls: "bg-black/[0.05] text-muted" }
+                  : isPast
+                    ? r.closed >= r.goal
+                      ? { label: `Hit · +${money(r.closed - r.goal)}`, cls: "bg-emerald-100 text-emerald-800" }
+                      : { label: `Missed by ${money(r.goal - r.closed)}`, cls: "bg-amber-100 text-amber-800" }
+                    : r.status === "on"
+                      ? { label: "On pace", cls: "bg-emerald-100 text-emerald-800" }
+                      : r.status === "watch"
+                        ? { label: "Slightly behind", cls: "bg-amber-50 text-amber-800" }
+                        : { label: "Behind pace", cls: "bg-amber-100 text-amber-800" };
+                return (
+                  <tr key={r.id} className="border-b border-line last:border-0">
+                    <td className="px-4 py-2 font-medium">
+                      {nameFor(r.id, r.name)}
+                      <div className="text-[11px] font-normal text-muted">{[r.branch, r.goalStatus ? GOAL_STATUS[r.goalStatus] ?? null : null].filter(Boolean).join(" · ")}</div>
+                    </td>
+                    <td className="px-3 py-2 text-right tabular-nums">{r.goal > 0 ? money(r.goal) : "—"}</td>
+                    <td className="px-3 py-2 text-right tabular-nums font-medium">{r.closed ? money(r.closed) : "—"}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{pct != null ? `${Math.round(pct)}%` : "—"}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{r.annual ? money(r.annual) : "—"}</td>
+                    <td className="px-3 py-2 text-right tabular-nums text-muted">{pair(r.leads, r.leadsGoal)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums text-muted">{pair(r.proposals, r.propGoal)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums text-muted">{pair(r.deals, r.dealGoal)}</td>
+                    <td className="px-4 py-2 text-right"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${result.cls}`}>{result.label}</span></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+            {teamGoal > 0 ? (
+              <tfoot>
+                <tr className="border-t border-line bg-black/[0.02] text-sm">
+                  <td className="px-4 py-2 font-medium">Team</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{money(teamGoal)}</td>
+                  <td className="px-3 py-2 text-right tabular-nums font-medium">{money(teamClosed)}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{Math.round((teamClosed / teamGoal) * 100)}%</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{money(rows.reduce((s, r) => s + r.annual, 0))}</td>
+                  <td colSpan={4} />
+                </tr>
+              </tfoot>
+            ) : null}
+          </table>
+        </div>
+        <div className="border-t border-line px-4 py-2 text-[11px] text-muted">
+          Goal = the advisor&rsquo;s goal sheet for the month (leads / proposals / deals shown as actual / goal). Actuals are SmarterLaunch agreements signed that month — first-year revenue against the goal, annual (recurring) revenue beside it.
+        </div>
+      </Card>
+    </div>
   );
 }

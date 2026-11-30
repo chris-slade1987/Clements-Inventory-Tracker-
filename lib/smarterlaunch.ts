@@ -794,7 +794,8 @@ export type SmarterLaunchSyncResult = {
 /** Setting tracking the one-time history pull: { start, end, nextPage, done }. */
 export const SL_HISTORY_KEY = "smarterlaunch:history_pull";
 /** How far back the one-time history pull reaches (proposal created date). */
-const HISTORY_START = process.env.SMARTERLAUNCH_HISTORY_START || "2026-01-01";
+// SmarterLaunch went live in November 2026 (COO 2026-11-30) — nothing earlier to pull.
+const HISTORY_START = process.env.SMARTERLAUNCH_HISTORY_START || "2026-11-01";
 
 type PullStats = { pages: number; fetched: number; upserted: number; months: Set<string> };
 
@@ -867,7 +868,8 @@ export async function syncSmarterLaunchBackfill(opts: { maxPages?: number; lookb
     const hs = await prisma.setting.findUnique({ where: { key: SL_HISTORY_KEY } }).catch(() => null);
     let cursor: { start: string; end: string; nextPage: number; done: boolean } | null = null;
     try { cursor = hs?.value ? JSON.parse(hs.value) : null; } catch { cursor = null; }
-    if (!cursor) cursor = { start: HISTORY_START, end: today, nextPage: 1, done: false };
+    // (Re)start when there is no cursor, or an unfinished one began before the go-live date.
+    if (!cursor || (!cursor.done && cursor.start < HISTORY_START)) cursor = { start: HISTORY_START, end: today, nextPage: 1, done: false };
     if (!cursor.done && !stoppedReason) {
       const before = stats.pages;
       const h = await pullWindow(maps, { start: cursor.start, end: cursor.end, type: "created_at", firstPage: cursor.nextPage, maxPages: opts.historyPages ?? 8, pageSize }, stats);
