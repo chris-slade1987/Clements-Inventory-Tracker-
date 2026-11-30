@@ -890,6 +890,27 @@ export async function syncSmarterLaunchBackfill(opts: { maxPages?: number; lookb
     }
     historyDone = cursor.done;
 
+    // Leftovers from the pre-fix load (no status/seller) that the November pull didn't
+    // return: look each one up directly (≤25 per run, budget-aware). Found → re-mapped;
+    // gone in SmarterLaunch (404) → origin "smarterlaunch_removed", which no view reads.
+    if (cursor.done && !stoppedReason) {
+      const stale = await prisma.salesLead.findMany({ where: { origin: "smarterlaunch", proposalStatus: null }, select: { id: true, externalId: true }, take: 25 });
+      for (const r of stale) {
+        if (!r.externalId || !(await hasBudget())) break;
+        try {
+          const detail = await fetchProposal(r.externalId);
+          const norm = detail ? normalizeProposal(detail) : null;
+          if (norm) {
+            await upsertLead(norm, maps);
+            for (const d of [norm.createdAt, norm.sentAt, norm.wonAt, norm.sourceUpdatedAt]) if (d) stats.months.add(etMonthKey(d));
+          }
+        } catch (e) {
+          if (e instanceof SmarterLaunchRateLimitError) throw e;
+          if (e instanceof SmarterLaunchError && e.status === 404) await prisma.salesLead.update({ where: { id: r.id }, data: { origin: "smarterlaunch_removed" } });
+        }
+      }
+    }
+
     // 3. Monthly numbers for every month this run touched (and the current month).
     stats.months.add(etMonthKey(new Date()));
     const { rollupSmarterLaunch } = await import("@/lib/smarterlaunch-rollup");
