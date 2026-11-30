@@ -19,6 +19,17 @@ payroll journal's employees add up to its department and company totals. Re-uplo
 a month (QuickBooks) or a check date (payroll) replaces it. Have the bookkeeper
 accept/categorize the bank feed first — items still "For review" are in neither report.
 
+**Or send the files in chat.** The COO can hand the same files to Claude instead of
+uploading (COO 2026-11-30: "just input the data from here"). Claude parses and
+reconciles them, resolves each payroll employee's branch (employee profile; PestPac
+route number for technicians without a division), and commits the month as
+`prisma/data/expenses/<YYYY-MM>.json` — QuickBooks lines plus payroll **branch totals
+per payday × department only** (technicians 101+102 combined; no names, no per-person
+pay). `ensureExpensesSeed` (`lib/expenses-seed-ensure.ts`, run from the app layout)
+loads it on the next page view through Setting `expenses_seed_rev:<period>`; a bumped
+revision replaces only its own seeded uploads and it never overwrites a month or
+payday uploaded in the portal. November 2026 was loaded this way (rev 1).
+
 ## Standing rules (COO 2026-11-30)
 
 1. **Fuel always comes from Coast, never QuickBooks.** The fuel line is the Coast
@@ -73,4 +84,5 @@ accept/categorize the bank feed first — items still "For review" are in neithe
 
 Payroll lines store only name, department and gross pay (no addresses, SSNs or
 withholdings), visible to super admins only. Payroll files are uploaded in the portal,
-never committed to the repository.
+never committed to the repository. Data handed over in chat is committed only as
+branch × department totals (`PayrollLine.branch` set, `employeeName` a group label).

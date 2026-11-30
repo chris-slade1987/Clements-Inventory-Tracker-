@@ -4224,7 +4224,8 @@ model PayrollLine {
   periodEnd    String? @map("period_end")
   deptCode     String  @map("dept_code") // "101"
   dept         String // "101 PEST CONTROL"
-  employeeName String  @map("employee_name") // as printed by Paychex ("Last, First")
+  employeeName String  @map("employee_name") // as printed by Paychex ("Last, First"); a group label for pre-resolved totals
+  branch       String? // pre-resolved branch (data loaded as branch totals); null → resolve from the employee profile
   gross        Float
 
   upload ExpenseUpload @relation(fields: [uploadId], references: [id], onDelete: Cascade)

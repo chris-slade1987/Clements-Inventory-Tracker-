@@ -27,6 +27,7 @@ import { ensureGraceInspectionsRefiled, ensureInspectionTechnicianNames } from "
 import { ensureNovemberRoutingCredits } from "@/lib/routing-credit-ensure";
 import { ensureInspectionsRescored, ensureAdvisorInspectionsRescored } from "@/lib/inspection-rescore";
 import { ensureTechnicianRoster } from "@/lib/technician-roster-ensure";
+import { ensureExpensesSeed } from "@/lib/expenses-seed-ensure";
 
 // Layout for all authenticated app screens. Redirects to /login when there is
 // no valid manager session, and provides the persistent nav shell.
@@ -138,6 +139,10 @@ export default async function AppGroupLayout({
   // renames or moves), skips terminated employees; once (Setting marker), non-fatal.
   // See lib/technician-roster-ensure.ts.
   await ensureTechnicianRoster();
+  // Command Center → Expenses: November 2026 QuickBooks + Paychex the COO handed over
+  // in chat (payroll as branch totals only). Revisioned; never overwrites a portal
+  // upload; non-fatal. See lib/expenses-seed-ensure.ts.
+  await ensureExpensesSeed();
 
   // Forced default-password change. The pathname arrives as a request header set
   // by proxy.ts (the layout can't otherwise see the URL). Once a user who is still

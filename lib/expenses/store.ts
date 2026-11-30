@@ -143,10 +143,12 @@ export async function buildExpenseView(periodKey: string) {
   const branchOf = new Map<string, ExpBranch | null>();
   const key = (p: { employeeName: string; deptCode: string }) => `${p.employeeName}|${p.deptCode}`;
   const payIn = pay.map((p) => {
+    // Rows loaded as branch totals carry their branch already (see expenses-seed-ensure).
+    if (p.branch && (BRANCH_ORDER as readonly string[]).includes(p.branch)) return { checkDate: p.checkDate, deptCode: p.deptCode, branch: p.branch as ExpBranch, gross: p.gross };
     if (!branchOf.has(key(p))) branchOf.set(key(p), resolvePayrollBranch(p.employeeName, p.deptCode, empRefs, overrides));
     return { checkDate: p.checkDate, deptCode: p.deptCode, branch: branchOf.get(key(p)) ?? null, gross: p.gross };
   });
-  const unmatched = [...new Map(pay.filter((p) => !branchOf.get(key(p))).map((p) => [p.employeeName, { name: p.employeeName, dept: p.dept }])).values()]
+  const unmatched = [...new Map(pay.filter((p) => !p.branch && !branchOf.get(key(p))).map((p) => [p.employeeName, { name: p.employeeName, dept: p.dept }])).values()]
     .sort((a, b) => a.dept.localeCompare(b.dept) || a.name.localeCompare(b.name));
   // Gross pay by branch × group (technicians / sales / corporate & operations), all paydays this month.
   const payrollByBranch: Record<string, { technicians: number; sales: number; corporate: number; total: number }> = {};
