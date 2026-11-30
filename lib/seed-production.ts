@@ -16,7 +16,12 @@ import novSeed from "@/prisma/data/seed-production-2026-11.json";
 //
 // Months carried:
 //   2026-10 — full six-report ingest (real completion data).
-//   2026-11 — revision 6 = the same data as revision 5, re-issued with retry + error
+//   2026-11 — revision 7 (COO 11/30): month-to-date as of Mon 11/30 from the full six-report
+//             set run 11/30 ~4:45 PM — Appointment List, Technician Production detail,
+//             Gain & Loss, Uncommitted Orders and Call Back Report (11/01–11/30), with the
+//             11/23 Technician Schedule (11/01–11/30) still the baseline — through the live
+//             ingest (asOf 11/30). Manager-addressed jobs carry over (left-behind-carry).
+//   (prior) revision 6 = the same data as revision 5, re-issued with retry + error
 //             recording after rev 5 never showed in production (COO 11/23).
 //   (prior) revision 5 (COO 11/23): month-to-date as of Mon 11/23 from the FULL six-report
 //             set run 11/23 ~12:40 PM — Technician Schedule (11/01–11/30, the baseline),
