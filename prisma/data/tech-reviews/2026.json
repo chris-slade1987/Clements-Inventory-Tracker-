@@ -1,0 +1,5434 @@
+{
+ "rev": 1,
+ "year": 2026,
+ "periodLabel": "Jan 1 \u2013 Nov 30, 2026",
+ "dueDate": "2026-12-20",
+ "sources": "PestPac Technician Production detail, Gain & Loss, Uncommitted Orders, Service Setup List (cancels with reasons) and Call Back Report, Jan\u2013Nov 2026; Verizon Connect GPS daily reports Aug 4 \u2013 Nov 30 and speeding Aug 31 \u2013 Nov 30. Two-technician jobs split evenly.",
+ "benchmarks": {
+  "avgMonthPestLawn": 18231.5,
+  "growthPct": 13.5,
+  "annualCancelPct": 11.55,
+  "callbacksPct": 1.67,
+  "idlePct": 23.85,
+  "prodPerDay": 1045.5,
+  "severePer1k": 1.28,
+  "monthlyPestLawnMedian": [
+   18642.0,
+   18188.0,
+   17781.0,
+   19506.0,
+   18315.0,
+   20393.0,
+   19205.0,
+   19894.0,
+   19498.0,
+   22400.0,
+   20263.0
+  ],
+  "cancelReasonMix": [
+   {
+    "reason": "Moving (out of area)",
+    "group": "Life event",
+    "count": 270
+   },
+   {
+    "reason": "Other (CSR)",
+    "group": "Unclear",
+    "count": 149
+   },
+   {
+    "reason": "New vendor",
+    "group": "Service-related",
+    "count": 143
+   },
+   {
+    "reason": "Unhappy",
+    "group": "Service-related",
+    "count": 112
+   },
+   {
+    "reason": "Moving (within area)",
+    "group": "Life event",
+    "count": 101
+   },
+   {
+    "reason": "Financial",
+    "group": "Life event",
+    "count": 95
+   },
+   {
+    "reason": "No reason given",
+    "group": "Unclear",
+    "count": 85
+   },
+   {
+    "reason": "Doing it themselves",
+    "group": "Unclear",
+    "count": 44
+   },
+   {
+    "reason": "Switched to as-needed",
+    "group": "Unclear",
+    "count": 41
+   },
+   {
+    "reason": "Non-payment",
+    "group": "Life event",
+    "count": 31
+   },
+   {
+    "reason": "Passed away",
+    "group": "Life event",
+    "count": 27
+   },
+   {
+    "reason": "HOA",
+    "group": "Life event",
+    "count": 19
+   },
+   {
+    "reason": "Sold business",
+    "group": "Life event",
+    "count": 14
+   },
+   {
+    "reason": "Moved to assisted living",
+    "group": "Life event",
+    "count": 13
+   },
+   {
+    "reason": "Remodel",
+    "group": "Life event",
+    "count": 7
+   },
+   {
+    "reason": "Moving (lost)",
+    "group": "Life event",
+    "count": 7
+   },
+   {
+    "reason": "Non-renewal",
+    "group": "Unclear",
+    "count": 6
+   },
+   {
+    "reason": "Service revised",
+    "group": "Life event",
+    "count": 6
+   },
+   {
+    "reason": "Contract expired",
+    "group": "Life event",
+    "count": 1
+   },
+   {
+    "reason": "Sold home (out of area)",
+    "group": "Life event",
+    "count": 1
+   },
+   {
+    "reason": "One-time cleanup done",
+    "group": "Life event",
+    "count": 1
+   }
+  ]
+ },
+ "technicians": [
+  {
+   "route": "403",
+   "branch": "Naples",
+   "technician": "Jason Borden",
+   "routeType": "pest_lawn",
+   "status": "Active",
+   "monthsWorked": 11,
+   "production": {
+    "avgMonth": 17492.0,
+    "avgMonthFullCredit": 18314.0,
+    "months": [
+     14894.0,
+     14975.0,
+     16604.0,
+     19896.0,
+     10412.0,
+     16819.0,
+     11764.0,
+     24046.0,
+     19498.0,
+     23694.0,
+     19810.0
+    ],
+    "growthPct": 35.6,
+    "growthVsBranch": -22.2,
+    "branchGrowthMedian": 57.8
+   },
+   "accounts": {
+    "gains": 22,
+    "losses": 22,
+    "net": 0,
+    "netValue": 4431.0,
+    "activeEst": 333,
+    "openOrders": 7
+   },
+   "cancels": {
+    "annualPct": 7.2,
+    "all": 22,
+    "service": 6,
+    "life": 9,
+    "unclear": 7,
+    "servicePer100": 0.37,
+    "reasons": [
+     {
+      "reason": "Moving (out of area)",
+      "group": "Life event",
+      "count": 6
+     },
+     {
+      "reason": "New vendor",
+      "group": "Service-related",
+      "count": 6
+     },
+     {
+      "reason": "Other (CSR)",
+      "group": "Unclear",
+      "count": 4
+     },
+     {
+      "reason": "Financial",
+      "group": "Life event",
+      "count": 2
+     },
+     {
+      "reason": "No reason given",
+      "group": "Unclear",
+      "count": 2
+     },
+     {
+      "reason": "Non-payment",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "Switched to as-needed",
+      "group": "Unclear",
+      "count": 1
+     }
+    ]
+   },
+   "callbacks": {
+    "pctOfStops": 1.54,
+    "count": 25
+   },
+   "gps": {
+    "days": 77,
+    "start": "8:06",
+    "end": "15:45",
+    "spanHrs": 7.75,
+    "driveHrs": 3.18,
+    "idlePct": 26.8,
+    "idleMin": 70.0,
+    "milesPerDay": 71.8,
+    "stopsPerDay": 16.2,
+    "invoicesPerDay": 10.7,
+    "prodPerDay": 1115.0,
+    "prodPerDriveHr": 351.0,
+    "prodPerMile": 15.53,
+    "daysNoGps": 0,
+    "gpsNoProd": 0,
+    "afterHoursTrips": 0,
+    "weekendDays": 1,
+    "earlyEndPct": 9.0
+   },
+   "speeding": {
+    "miles": 4061,
+    "events": 4,
+    "severe": 2,
+    "max": 56,
+    "over80": 0,
+    "per1k": 0.99,
+    "severePer1k": 0.49,
+    "severeEvents": [
+     {
+      "date": "2026-10-13",
+      "time": "3:41 PM",
+      "limit": 25,
+      "speed": 56,
+      "where": "4412 Collier Blvd, Naples, FL"
+     },
+     {
+      "date": "2026-11-17",
+      "time": "9:05 AM",
+      "limit": 25,
+      "speed": 48,
+      "where": "6084 Huntington Woods Drive, Naples, FL"
+     }
+    ]
+   },
+   "flags": []
+  },
+  {
+   "route": "405",
+   "branch": "Naples",
+   "technician": "Tyler Etter",
+   "routeType": "pest_lawn",
+   "status": "Active",
+   "monthsWorked": 11,
+   "production": {
+    "avgMonth": 13127.0,
+    "avgMonthFullCredit": 15969.0,
+    "months": [
+     7904.0,
+     12059.0,
+     12626.0,
+     7531.0,
+     10168.0,
+     12319.0,
+     7006.0,
+     16102.0,
+     14431.0,
+     30866.0,
+     13382.0
+    ],
+    "growthPct": 80.1,
+    "growthVsBranch": 22.3,
+    "branchGrowthMedian": 57.8
+   },
+   "accounts": {
+    "gains": 51,
+    "losses": 30,
+    "net": 21,
+    "netValue": 13133.0,
+    "activeEst": 163,
+    "openOrders": 11
+   },
+   "cancels": {
+    "annualPct": 23.4,
+    "all": 35,
+    "service": 20,
+    "life": 5,
+    "unclear": 10,
+    "servicePer100": 1.74,
+    "reasons": [
+     {
+      "reason": "New vendor",
+      "group": "Service-related",
+      "count": 16
+     },
+     {
+      "reason": "No reason given",
+      "group": "Unclear",
+      "count": 10
+     },
+     {
+      "reason": "Unhappy",
+      "group": "Service-related",
+      "count": 4
+     },
+     {
+      "reason": "Moving (out of area)",
+      "group": "Life event",
+      "count": 2
+     },
+     {
+      "reason": "Remodel",
+      "group": "Life event",
+      "count": 2
+     },
+     {
+      "reason": "Non-payment",
+      "group": "Life event",
+      "count": 1
+     }
+    ]
+   },
+   "callbacks": {
+    "pctOfStops": 1.13,
+    "count": 13
+   },
+   "gps": {
+    "days": 44,
+    "start": "7:42",
+    "end": "14:03",
+    "spanHrs": 5.46,
+    "driveHrs": 1.98,
+    "idlePct": 41.2,
+    "idleMin": 83.0,
+    "milesPerDay": 46.2,
+    "stopsPerDay": 6.7,
+    "invoicesPerDay": 8.7,
+    "prodPerDay": 1427.0,
+    "prodPerDriveHr": 721.0,
+    "prodPerMile": 30.88,
+    "daysNoGps": 29,
+    "gpsNoProd": 4,
+    "afterHoursTrips": 0,
+    "weekendDays": 0,
+    "earlyEndPct": 100.0
+   },
+   "speeding": {
+    "miles": 1398,
+    "events": 2,
+    "severe": 2,
+    "max": 50,
+    "over80": 0,
+    "per1k": 1.43,
+    "severePer1k": 1.43,
+    "severeEvents": [
+     {
+      "date": "2026-09-30",
+      "time": "2:36 PM",
+      "limit": 25,
+      "speed": 50,
+      "where": "10455 FL-45, Naples, FL"
+     },
+     {
+      "date": "2026-09-08",
+      "time": "12:42 PM",
+      "limit": 25,
+      "speed": 47,
+      "where": "10455 US-41, Naples, FL"
+     }
+    ]
+   },
+   "flags": [
+    "18% of credited $ is shared two-tech work",
+    "29 production days with no GPS on their truck",
+    "Idling 41.2% of engine time",
+    "Day ends before 3 PM on 100% of days"
+   ]
+  },
+  {
+   "route": "301",
+   "branch": "Orlando",
+   "technician": "Steven Liberti",
+   "routeType": "pest_lawn",
+   "status": "Active",
+   "monthsWorked": 11,
+   "production": {
+    "avgMonth": 8813.0,
+    "avgMonthFullCredit": 10041.0,
+    "months": [
+     6056.0,
+     6179.0,
+     6960.0,
+     8190.0,
+     5293.0,
+     11591.0,
+     10735.0,
+     9537.0,
+     11253.0,
+     10990.0,
+     10154.0
+    ],
+    "growthPct": 68.8,
+    "growthVsBranch": 55.3,
+    "branchGrowthMedian": 13.5
+   },
+   "accounts": {
+    "gains": 26,
+    "losses": 24,
+    "net": 2,
+    "netValue": 4070.0,
+    "activeEst": 265,
+    "openOrders": 5
+   },
+   "cancels": {
+    "annualPct": 11.1,
+    "all": 27,
+    "service": 3,
+    "life": 6,
+    "unclear": 18,
+    "servicePer100": 0.24,
+    "reasons": [
+     {
+      "reason": "Other (CSR)",
+      "group": "Unclear",
+      "count": 8
+     },
+     {
+      "reason": "Switched to as-needed",
+      "group": "Unclear",
+      "count": 6
+     },
+     {
+      "reason": "Sold business",
+      "group": "Life event",
+      "count": 3
+     },
+     {
+      "reason": "Financial",
+      "group": "Life event",
+      "count": 2
+     },
+     {
+      "reason": "New vendor",
+      "group": "Service-related",
+      "count": 2
+     },
+     {
+      "reason": "Non-renewal",
+      "group": "Unclear",
+      "count": 2
+     },
+     {
+      "reason": "Doing it themselves",
+      "group": "Unclear",
+      "count": 1
+     },
+     {
+      "reason": "Moving (out of area)",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "No reason given",
+      "group": "Unclear",
+      "count": 1
+     },
+     {
+      "reason": "Unhappy",
+      "group": "Service-related",
+      "count": 1
+     }
+    ]
+   },
+   "callbacks": {
+    "pctOfStops": 5.89,
+    "count": 74
+   },
+   "gps": {
+    "days": 82,
+    "start": "7:53",
+    "end": "17:10",
+    "spanHrs": 9.34,
+    "driveHrs": 3.94,
+    "idlePct": 15.6,
+    "idleMin": 44.0,
+    "milesPerDay": 124.4,
+    "stopsPerDay": 11.4,
+    "invoicesPerDay": 5.9,
+    "prodPerDay": 488.0,
+    "prodPerDriveHr": 124.0,
+    "prodPerMile": 3.93,
+    "daysNoGps": 1,
+    "gpsNoProd": 2,
+    "afterHoursTrips": 0,
+    "weekendDays": 3,
+    "earlyEndPct": 1.0
+   },
+   "speeding": {
+    "miles": 8003,
+    "events": 47,
+    "severe": 19,
+    "max": 78,
+    "over80": 0,
+    "per1k": 5.87,
+    "severePer1k": 2.37,
+    "severeEvents": [
+     {
+      "date": "2026-10-02",
+      "time": "8:57 AM",
+      "limit": 55,
+      "speed": 78,
+      "where": "FL-417, Orlando, FL"
+     },
+     {
+      "date": "2026-10-27",
+      "time": "2:06 PM",
+      "limit": 55,
+      "speed": 78,
+      "where": "21092-21318 FL-25, Leesburg, FL"
+     },
+     {
+      "date": "2026-10-02",
+      "time": "8:57 AM",
+      "limit": 55,
+      "speed": 75,
+      "where": "9850 Curry Ford Rd, Orlando, FL"
+     },
+     {
+      "date": "2026-10-20",
+      "time": "4:28 PM",
+      "limit": 45,
+      "speed": 68,
+      "where": "2201 FL-528, Belle Isle, FL"
+     },
+     {
+      "date": "2026-10-20",
+      "time": "4:29 PM",
+      "limit": 45,
+      "speed": 67,
+      "where": "1543 W Landstreet Rd, Orlando, FL"
+     },
+     {
+      "date": "2026-09-09",
+      "time": "4:08 PM",
+      "limit": 45,
+      "speed": 66,
+      "where": "1260 La Quinta Dr, Orlando, FL"
+     },
+     {
+      "date": "2026-09-30",
+      "time": "8:59 AM",
+      "limit": 45,
+      "speed": 66,
+      "where": "1260 La Quinta Dr, Orlando, FL"
+     },
+     {
+      "date": "2026-09-30",
+      "time": "4:30 PM",
+      "limit": 45,
+      "speed": 66,
+      "where": "1505 W Landstreet Rd, Orlando, FL"
+     },
+     {
+      "date": "2026-11-10",
+      "time": "9:46 AM",
+      "limit": 45,
+      "speed": 66,
+      "where": "1575 W Landstreet Rd, Orlando, FL"
+     },
+     {
+      "date": "2026-09-01",
+      "time": "5:01 PM",
+      "limit": 45,
+      "speed": 65,
+      "where": "1461 W Landstreet Rd, Orlando, FL"
+     },
+     {
+      "date": "2026-09-17",
+      "time": "5:21 PM",
+      "limit": 45,
+      "speed": 65,
+      "where": "The Bee Line, Orlando, FL"
+     },
+     {
+      "date": "2026-09-25",
+      "time": "2:40 PM",
+      "limit": 45,
+      "speed": 65,
+      "where": "9088 US-17, Orlando, FL"
+     },
+     {
+      "date": "2026-09-29",
+      "time": "5:11 PM",
+      "limit": 45,
+      "speed": 65,
+      "where": "1875 W Landstreet Rd, Orlando, FL"
+     },
+     {
+      "date": "2026-09-30",
+      "time": "8:59 AM",
+      "limit": 45,
+      "speed": 65,
+      "where": "9088 US-17, Orlando, FL"
+     },
+     {
+      "date": "2026-11-05",
+      "time": "3:29 PM",
+      "limit": 45,
+      "speed": 65,
+      "where": "1575 W Landstreet Rd, Orlando, FL"
+     },
+     {
+      "date": "2026-11-24",
+      "time": "4:19 PM",
+      "limit": 45,
+      "speed": 65,
+      "where": "1543 W Landstreet Rd, Orlando, FL"
+     },
+     {
+      "date": "2026-09-30",
+      "time": "1:49 PM",
+      "limit": 15,
+      "speed": 52,
+      "where": "222 Sunfish Ct, Davenport, FL"
+     },
+     {
+      "date": "2026-10-30",
+      "time": "11:35 AM",
+      "limit": 30,
+      "speed": 52,
+      "where": "12305 County Rd 535, Orlando, FL"
+     },
+     {
+      "date": "2026-11-04",
+      "time": "3:31 PM",
+      "limit": 28,
+      "speed": 51,
+      "where": "34499 US-27, Haines City, FL"
+     }
+    ]
+   },
+   "flags": [
+    "12% of credited $ is shared two-tech work",
+    "High callback rate"
+   ]
+  },
+  {
+   "route": "303",
+   "branch": "Orlando",
+   "technician": "David Butler",
+   "routeType": "pest_lawn",
+   "status": "Active",
+   "monthsWorked": 11,
+   "production": {
+    "avgMonth": 19474.0,
+    "avgMonthFullCredit": 19571.0,
+    "months": [
+     19214.0,
+     17464.0,
+     16375.0,
+     18726.0,
+     18327.0,
+     22993.0,
+     20499.0,
+     21001.0,
+     18084.0,
+     22120.0,
+     19414.0
+    ],
+    "growthPct": 12.4,
+    "growthVsBranch": -1.1,
+    "branchGrowthMedian": 13.5
+   },
+   "accounts": {
+    "gains": 67,
+    "losses": 47,
+    "net": 20,
+    "netValue": 13341.0,
+    "activeEst": 547,
+    "openOrders": 9
+   },
+   "cancels": {
+    "annualPct": 9.8,
+    "all": 49,
+    "service": 8,
+    "life": 26,
+    "unclear": 15,
+    "servicePer100": 0.32,
+    "reasons": [
+     {
+      "reason": "Moving (out of area)",
+      "group": "Life event",
+      "count": 9
+     },
+     {
+      "reason": "Other (CSR)",
+      "group": "Unclear",
+      "count": 8
+     },
+     {
+      "reason": "Financial",
+      "group": "Life event",
+      "count": 7
+     },
+     {
+      "reason": "Doing it themselves",
+      "group": "Unclear",
+      "count": 4
+     },
+     {
+      "reason": "Moving (within area)",
+      "group": "Life event",
+      "count": 4
+     },
+     {
+      "reason": "New vendor",
+      "group": "Service-related",
+      "count": 4
+     },
+     {
+      "reason": "Unhappy",
+      "group": "Service-related",
+      "count": 4
+     },
+     {
+      "reason": "Switched to as-needed",
+      "group": "Unclear",
+      "count": 3
+     },
+     {
+      "reason": "Non-payment",
+      "group": "Life event",
+      "count": 2
+     },
+     {
+      "reason": "Sold business",
+      "group": "Life event",
+      "count": 2
+     },
+     {
+      "reason": "Moved to assisted living",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "Passed away",
+      "group": "Life event",
+      "count": 1
+     }
+    ]
+   },
+   "callbacks": {
+    "pctOfStops": 2.77,
+    "count": 69
+   },
+   "gps": {
+    "days": 75,
+    "start": "7:47",
+    "end": "17:34",
+    "spanHrs": 9.41,
+    "driveHrs": 4.48,
+    "idlePct": 10.1,
+    "idleMin": 30.0,
+    "milesPerDay": 139.0,
+    "stopsPerDay": 12.7,
+    "invoicesPerDay": 11.7,
+    "prodPerDay": 1038.0,
+    "prodPerDriveHr": 232.0,
+    "prodPerMile": 7.47,
+    "daysNoGps": 3,
+    "gpsNoProd": 2,
+    "afterHoursTrips": 2,
+    "weekendDays": 1,
+    "earlyEndPct": 7.0
+   },
+   "speeding": {
+    "miles": 7800,
+    "events": 20,
+    "severe": 9,
+    "max": 73,
+    "over80": 0,
+    "per1k": 2.56,
+    "severePer1k": 1.15,
+    "severeEvents": [
+     {
+      "date": "2026-11-25",
+      "time": "8:27 AM",
+      "limit": 45,
+      "speed": 73,
+      "where": "2731 W 25th St, Sanford, FL"
+     },
+     {
+      "date": "2026-09-18",
+      "time": "3:57 PM",
+      "limit": 45,
+      "speed": 70,
+      "where": "2255 Consulate Dr, Orlando, FL"
+     },
+     {
+      "date": "2026-09-18",
+      "time": "3:58 PM",
+      "limit": 45,
+      "speed": 66,
+      "where": "1575 W Landstreet Rd, Orlando, FL"
+     },
+     {
+      "date": "2026-11-09",
+      "time": "8:31 AM",
+      "limit": 45,
+      "speed": 66,
+      "where": "The Bee Line, Orlando, FL"
+     },
+     {
+      "date": "2026-11-09",
+      "time": "8:32 AM",
+      "limit": 45,
+      "speed": 66,
+      "where": "1461 W Landstreet Rd, Orlando, FL"
+     },
+     {
+      "date": "2026-10-01",
+      "time": "2:14 PM",
+      "limit": 30,
+      "speed": 65,
+      "where": "431 S Tampa Ave, Orlando, FL"
+     },
+     {
+      "date": "2026-10-05",
+      "time": "8:41 AM",
+      "limit": 30,
+      "speed": 65,
+      "where": "520 Callahan Dr, Orlando, FL"
+     },
+     {
+      "date": "2026-09-25",
+      "time": "5:59 PM",
+      "limit": 35,
+      "speed": 55,
+      "where": "4062 FL-15, Sanford, FL"
+     },
+     {
+      "date": "2026-09-04",
+      "time": "8:58 AM",
+      "limit": 25,
+      "speed": 46,
+      "where": "503 Eastbrook Blvd, Winter Park, FL"
+     }
+    ]
+   },
+   "flags": []
+  },
+  {
+   "route": "309",
+   "branch": "Orlando",
+   "technician": "Luis Ramos",
+   "routeType": "pest_lawn",
+   "status": "Active",
+   "monthsWorked": 11,
+   "production": {
+    "avgMonth": 16594.0,
+    "avgMonthFullCredit": 18440.0,
+    "months": [
+     14643.0,
+     17596.0,
+     13888.0,
+     17690.0,
+     14063.0,
+     18053.0,
+     15648.0,
+     18589.0,
+     15541.0,
+     19413.0,
+     17413.0
+    ],
+    "growthPct": 13.5,
+    "growthVsBranch": 0.0,
+    "branchGrowthMedian": 13.5
+   },
+   "accounts": {
+    "gains": 48,
+    "losses": 47,
+    "net": 1,
+    "netValue": 4400.0,
+    "activeEst": 457,
+    "openOrders": 6
+   },
+   "cancels": {
+    "annualPct": 11.7,
+    "all": 49,
+    "service": 7,
+    "life": 31,
+    "unclear": 11,
+    "servicePer100": 0.31,
+    "reasons": [
+     {
+      "reason": "Moving (out of area)",
+      "group": "Life event",
+      "count": 16
+     },
+     {
+      "reason": "Financial",
+      "group": "Life event",
+      "count": 7
+     },
+     {
+      "reason": "Unhappy",
+      "group": "Service-related",
+      "count": 6
+     },
+     {
+      "reason": "Other (CSR)",
+      "group": "Unclear",
+      "count": 4
+     },
+     {
+      "reason": "Moving (within area)",
+      "group": "Life event",
+      "count": 3
+     },
+     {
+      "reason": "No reason given",
+      "group": "Unclear",
+      "count": 3
+     },
+     {
+      "reason": "Non-payment",
+      "group": "Life event",
+      "count": 3
+     },
+     {
+      "reason": "Switched to as-needed",
+      "group": "Unclear",
+      "count": 3
+     },
+     {
+      "reason": "Doing it themselves",
+      "group": "Unclear",
+      "count": 1
+     },
+     {
+      "reason": "Moved to assisted living",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "New vendor",
+      "group": "Service-related",
+      "count": 1
+     },
+     {
+      "reason": "Passed away",
+      "group": "Life event",
+      "count": 1
+     }
+    ]
+   },
+   "callbacks": {
+    "pctOfStops": 0.84,
+    "count": 19
+   },
+   "gps": {
+    "days": 80,
+    "start": "7:05",
+    "end": "16:05",
+    "spanHrs": 9.17,
+    "driveHrs": 3.88,
+    "idlePct": 19.3,
+    "idleMin": 56.0,
+    "milesPerDay": 112.8,
+    "stopsPerDay": 12.8,
+    "invoicesPerDay": 10.4,
+    "prodPerDay": 866.0,
+    "prodPerDriveHr": 223.0,
+    "prodPerMile": 7.68,
+    "daysNoGps": 0,
+    "gpsNoProd": 0,
+    "afterHoursTrips": 0,
+    "weekendDays": 3,
+    "earlyEndPct": 19.0
+   },
+   "speeding": {
+    "miles": 7039,
+    "events": 21,
+    "severe": 11,
+    "max": 78,
+    "over80": 0,
+    "per1k": 2.98,
+    "severePer1k": 1.56,
+    "severeEvents": [
+     {
+      "date": "2026-11-05",
+      "time": "1:31 PM",
+      "limit": 55,
+      "speed": 78,
+      "where": "2750 White Isle Ln, Orlando, FL"
+     },
+     {
+      "date": "2026-09-03",
+      "time": "2:59 PM",
+      "limit": 55,
+      "speed": 76,
+      "where": "15 Pine Arbor Dr, Orlando, FL"
+     },
+     {
+      "date": "2026-09-03",
+      "time": "2:59 PM",
+      "limit": 55,
+      "speed": 75,
+      "where": "8726 Claiborne Ct, Orlando, FL"
+     },
+     {
+      "date": "2026-10-22",
+      "time": "8:17 AM",
+      "limit": 50,
+      "speed": 74,
+      "where": "Nova Rd, Christmas, FL"
+     },
+     {
+      "date": "2026-09-16",
+      "time": "8:59 AM",
+      "limit": 45,
+      "speed": 71,
+      "where": "The Bee Line, Orlando, FL"
+     },
+     {
+      "date": "2026-09-16",
+      "time": "8:59 AM",
+      "limit": 45,
+      "speed": 66,
+      "where": "1801 FL-528, Belle Isle, FL"
+     },
+     {
+      "date": "2026-09-02",
+      "time": "10:14 AM",
+      "limit": 45,
+      "speed": 65,
+      "where": "13313 Boggy Creek Rd, Orlando, FL"
+     },
+     {
+      "date": "2026-11-09",
+      "time": "12:34 PM",
+      "limit": 45,
+      "speed": 65,
+      "where": "4801 Cedar Bay Ter, Kissimmee, FL"
+     },
+     {
+      "date": "2026-09-21",
+      "time": "8:51 AM",
+      "limit": 40,
+      "speed": 63,
+      "where": "4295 W Sand Lake Rd, Orlando, FL"
+     },
+     {
+      "date": "2026-09-29",
+      "time": "7:31 AM",
+      "limit": 30,
+      "speed": 50,
+      "where": "14700 McCulloch Rd, Orlando, FL"
+     },
+     {
+      "date": "2026-10-27",
+      "time": "7:56 AM",
+      "limit": 25,
+      "speed": 50,
+      "where": "5200 US-17, Casselberry, FL"
+     }
+    ]
+   },
+   "flags": [
+    "10% of credited $ is shared two-tech work"
+   ]
+  },
+  {
+   "route": "310",
+   "branch": "Orlando",
+   "technician": "Sarah Hoyt",
+   "routeType": "pest_lawn",
+   "status": "Active",
+   "monthsWorked": 11,
+   "production": {
+    "avgMonth": 28932.0,
+    "avgMonthFullCredit": 29908.0,
+    "months": [
+     30127.0,
+     30740.0,
+     27553.0,
+     31838.0,
+     36200.0,
+     23541.0,
+     30291.0,
+     28690.0,
+     25621.0,
+     26154.0,
+     27494.0
+    ],
+    "growthPct": -10.3,
+    "growthVsBranch": -23.8,
+    "branchGrowthMedian": 13.5
+   },
+   "accounts": {
+    "gains": 83,
+    "losses": 16,
+    "net": 67,
+    "netValue": 44756.0,
+    "activeEst": 551,
+    "openOrders": 13
+   },
+   "cancels": {
+    "annualPct": 3.0,
+    "all": 15,
+    "service": 1,
+    "life": 10,
+    "unclear": 4,
+    "servicePer100": 0.05,
+    "reasons": [
+     {
+      "reason": "Moving (out of area)",
+      "group": "Life event",
+      "count": 8
+     },
+     {
+      "reason": "Non-renewal",
+      "group": "Unclear",
+      "count": 3
+     },
+     {
+      "reason": "Financial",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "Moving (within area)",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "Other (CSR)",
+      "group": "Unclear",
+      "count": 1
+     },
+     {
+      "reason": "Unhappy",
+      "group": "Service-related",
+      "count": 1
+     }
+    ]
+   },
+   "callbacks": {
+    "pctOfStops": 0.05,
+    "count": 1
+   },
+   "gps": {
+    "days": 76,
+    "start": "6:40",
+    "end": "15:05",
+    "spanHrs": 8.02,
+    "driveHrs": 2.15,
+    "idlePct": 22.4,
+    "idleMin": 37.0,
+    "milesPerDay": 55.8,
+    "stopsPerDay": 8.1,
+    "invoicesPerDay": 10.2,
+    "prodPerDay": 1433.0,
+    "prodPerDriveHr": 667.0,
+    "prodPerMile": 25.69,
+    "daysNoGps": 0,
+    "gpsNoProd": 4,
+    "afterHoursTrips": 0,
+    "weekendDays": 2,
+    "earlyEndPct": 49.0
+   },
+   "speeding": {
+    "miles": 3461,
+    "events": 13,
+    "severe": 6,
+    "max": 76,
+    "over80": 0,
+    "per1k": 3.76,
+    "severePer1k": 1.73,
+    "severeEvents": [
+     {
+      "date": "2026-09-18",
+      "time": "6:48 AM",
+      "limit": 55,
+      "speed": 76,
+      "where": "FL-417, Orlando, FL"
+     },
+     {
+      "date": "2026-10-16",
+      "time": "7:02 AM",
+      "limit": 55,
+      "speed": 76,
+      "where": "FL-417, Orlando, FL"
+     },
+     {
+      "date": "2026-10-26",
+      "time": "6:50 AM",
+      "limit": 55,
+      "speed": 76,
+      "where": "2750 White Isle Ln, Orlando, FL"
+     },
+     {
+      "date": "2026-09-02",
+      "time": "7:59 AM",
+      "limit": 55,
+      "speed": 75,
+      "where": "101 Grande Valencia Dr, Orlando, FL"
+     },
+     {
+      "date": "2026-11-23",
+      "time": "9:01 AM",
+      "limit": 45,
+      "speed": 69,
+      "where": "1543 W Landstreet Rd, Orlando, FL"
+     },
+     {
+      "date": "2026-09-28",
+      "time": "9:01 AM",
+      "limit": 45,
+      "speed": 66,
+      "where": "1801 FL-528, Belle Isle, FL"
+     }
+    ]
+   },
+   "flags": [
+    "Large net $ on few gains: likely transfers or one big commercial account"
+   ]
+  },
+  {
+   "route": "311",
+   "branch": "Orlando",
+   "technician": "Samuel Dixon",
+   "routeType": "pest_lawn",
+   "status": "Active",
+   "monthsWorked": 8,
+   "production": {
+    "avgMonth": 15369.0,
+    "avgMonthFullCredit": 15369.0,
+    "months": [
+     0,
+     0,
+     0,
+     2851.0,
+     17758.0,
+     591.0,
+     15406.0,
+     21598.0,
+     19938.0,
+     23480.0,
+     21330.0
+    ],
+    "growthPct": 91.8,
+    "growthVsBranch": 78.3,
+    "branchGrowthMedian": 13.5
+   },
+   "accounts": {
+    "gains": 54,
+    "losses": 60,
+    "net": -6,
+    "netValue": 4207.0,
+    "activeEst": 449,
+    "openOrders": 19
+   },
+   "cancels": {
+    "annualPct": 17.0,
+    "all": 70,
+    "service": 28,
+    "life": 14,
+    "unclear": 28,
+    "servicePer100": 2.02,
+    "reasons": [
+     {
+      "reason": "Unhappy",
+      "group": "Service-related",
+      "count": 20
+     },
+     {
+      "reason": "Other (CSR)",
+      "group": "Unclear",
+      "count": 12
+     },
+     {
+      "reason": "Moving (out of area)",
+      "group": "Life event",
+      "count": 9
+     },
+     {
+      "reason": "Doing it themselves",
+      "group": "Unclear",
+      "count": 8
+     },
+     {
+      "reason": "New vendor",
+      "group": "Service-related",
+      "count": 8
+     },
+     {
+      "reason": "No reason given",
+      "group": "Unclear",
+      "count": 8
+     },
+     {
+      "reason": "Financial",
+      "group": "Life event",
+      "count": 3
+     },
+     {
+      "reason": "Passed away",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "Remodel",
+      "group": "Life event",
+      "count": 1
+     }
+    ]
+   },
+   "callbacks": {
+    "pctOfStops": 2.23,
+    "count": 31
+   },
+   "gps": {
+    "days": 71,
+    "start": "7:43",
+    "end": "15:23",
+    "spanHrs": 7.17,
+    "driveHrs": 3.32,
+    "idlePct": 23.5,
+    "idleMin": 61.0,
+    "milesPerDay": 96.3,
+    "stopsPerDay": 13.8,
+    "invoicesPerDay": 12.1,
+    "prodPerDay": 1108.0,
+    "prodPerDriveHr": 334.0,
+    "prodPerMile": 11.51,
+    "daysNoGps": 7,
+    "gpsNoProd": 2,
+    "afterHoursTrips": 0,
+    "weekendDays": 0,
+    "earlyEndPct": 39.0
+   },
+   "speeding": {
+    "miles": 5188,
+    "events": 30,
+    "severe": 18,
+    "max": 74,
+    "over80": 0,
+    "per1k": 5.78,
+    "severePer1k": 3.47,
+    "severeEvents": [
+     {
+      "date": "2026-09-14",
+      "time": "1:41 PM",
+      "limit": 45,
+      "speed": 70,
+      "where": "1875 W Landstreet Rd, Orlando, FL"
+     },
+     {
+      "date": "2026-09-14",
+      "time": "1:40 PM",
+      "limit": 45,
+      "speed": 68,
+      "where": "The Bee Line, Orlando, FL"
+     },
+     {
+      "date": "2026-10-12",
+      "time": "8:05 AM",
+      "limit": 45,
+      "speed": 68,
+      "where": "1256 La Quinta Dr, Orlando, FL"
+     },
+     {
+      "date": "2026-09-14",
+      "time": "8:11 AM",
+      "limit": 45,
+      "speed": 66,
+      "where": "1260 La Quinta Dr, Orlando, FL"
+     },
+     {
+      "date": "2026-09-24",
+      "time": "7:49 AM",
+      "limit": 45,
+      "speed": 66,
+      "where": "The Bee Line, Orlando, FL"
+     },
+     {
+      "date": "2026-09-24",
+      "time": "7:50 AM",
+      "limit": 45,
+      "speed": 66,
+      "where": "1461 W Landstreet Rd, Orlando, FL"
+     },
+     {
+      "date": "2026-10-05",
+      "time": "2:18 PM",
+      "limit": 45,
+      "speed": 66,
+      "where": "The Bee Line, Orlando, FL"
+     },
+     {
+      "date": "2026-10-12",
+      "time": "8:04 AM",
+      "limit": 45,
+      "speed": 66,
+      "where": "9550 Parksouth Ct, Orlando, FL"
+     },
+     {
+      "date": "2026-10-23",
+      "time": "8:01 AM",
+      "limit": 45,
+      "speed": 66,
+      "where": "1505 W Landstreet Rd, Orlando, FL"
+     },
+     {
+      "date": "2026-11-13",
+      "time": "8:25 AM",
+      "limit": 45,
+      "speed": 66,
+      "where": "The Bee Line, Orlando, FL"
+     },
+     {
+      "date": "2026-09-14",
+      "time": "8:10 AM",
+      "limit": 45,
+      "speed": 65,
+      "where": "9090 US-17, Orlando, FL"
+     },
+     {
+      "date": "2026-09-23",
+      "time": "7:55 AM",
+      "limit": 45,
+      "speed": 65,
+      "where": "1875 W Landstreet Rd, Orlando, FL"
+     },
+     {
+      "date": "2026-10-09",
+      "time": "8:08 AM",
+      "limit": 45,
+      "speed": 65,
+      "where": "1461 W Landstreet Rd, Orlando, FL"
+     },
+     {
+      "date": "2026-10-12",
+      "time": "8:04 AM",
+      "limit": 45,
+      "speed": 65,
+      "where": "The Bee Line, Orlando, FL"
+     },
+     {
+      "date": "2026-10-23",
+      "time": "8:01 AM",
+      "limit": 45,
+      "speed": 65,
+      "where": "2201 FL-528, Belle Isle, FL"
+     },
+     {
+      "date": "2026-10-26",
+      "time": "8:52 AM",
+      "limit": 45,
+      "speed": 65,
+      "where": "The Bee Line, Orlando, FL"
+     },
+     {
+      "date": "2026-11-04",
+      "time": "7:40 AM",
+      "limit": 45,
+      "speed": 65,
+      "where": "1505 W Landstreet Rd, Orlando, FL"
+     },
+     {
+      "date": "2026-11-06",
+      "time": "9:50 AM",
+      "limit": 45,
+      "speed": 65,
+      "where": "1543 W Landstreet Rd, Orlando, FL"
+     }
+    ]
+   },
+   "flags": [
+    "Partial year (8 months)",
+    "7 production days with no GPS on their truck"
+   ]
+  },
+  {
+   "route": "314",
+   "branch": "Orlando",
+   "technician": "Olivia Leahy",
+   "routeType": "pest_lawn",
+   "status": "Active",
+   "monthsWorked": 3,
+   "production": {
+    "avgMonth": 6443.0,
+    "avgMonthFullCredit": 6555.0,
+    "months": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     7659.0,
+     6336.0,
+     5333.0
+    ],
+    "growthPct": null,
+    "growthVsBranch": null,
+    "branchGrowthMedian": 13.5
+   },
+   "accounts": {
+    "gains": 32,
+    "losses": 0,
+    "net": 32,
+    "netValue": 81749.0,
+    "activeEst": 32,
+    "openOrders": 4
+   },
+   "cancels": {
+    "annualPct": null,
+    "all": 6,
+    "service": 0,
+    "life": 1,
+    "unclear": 5,
+    "servicePer100": null,
+    "reasons": [
+     {
+      "reason": "Other (CSR)",
+      "group": "Unclear",
+      "count": 5
+     },
+     {
+      "reason": "Service revised",
+      "group": "Life event",
+      "count": 1
+     }
+    ]
+   },
+   "callbacks": {
+    "pctOfStops": null,
+    "count": 1
+   },
+   "gps": {
+    "days": 56,
+    "start": "7:57",
+    "end": "17:01",
+    "spanHrs": 8.69,
+    "driveHrs": 3.36,
+    "idlePct": 24.0,
+    "idleMin": 64.0,
+    "milesPerDay": 114.3,
+    "stopsPerDay": 14.1,
+    "invoicesPerDay": 4.6,
+    "prodPerDay": 332.0,
+    "prodPerDriveHr": 99.0,
+    "prodPerMile": 2.91,
+    "daysNoGps": 11,
+    "gpsNoProd": 8,
+    "afterHoursTrips": 13,
+    "weekendDays": 0,
+    "earlyEndPct": 9.0
+   },
+   "speeding": {
+    "miles": 6036,
+    "events": 231,
+    "severe": 188,
+    "max": 97,
+    "over80": 146,
+    "per1k": 38.27,
+    "severePer1k": 31.14,
+    "severeEvents": [
+     {
+      "date": "2026-10-23",
+      "time": "6:49 PM",
+      "limit": 65,
+      "speed": 97,
+      "where": "6899 Space Coast Pkwy, Melbourne, FL"
+     },
+     {
+      "date": "2026-10-23",
+      "time": "6:45 PM",
+      "limit": 65,
+      "speed": 94,
+      "where": "US-192, Melbourne, FL"
+     },
+     {
+      "date": "2026-10-23",
+      "time": "6:46 PM",
+      "limit": 65,
+      "speed": 94,
+      "where": "8049 US-192, Melbourne, FL"
+     },
+     {
+      "date": "2026-10-23",
+      "time": "6:47 PM",
+      "limit": 65,
+      "speed": 94,
+      "where": "5911 US-192, Florida"
+     },
+     {
+      "date": "2026-10-23",
+      "time": "6:49 PM",
+      "limit": 65,
+      "speed": 94,
+      "where": "7502 Space Coast Pkwy, Melbourne, FL"
+     },
+     {
+      "date": "2026-11-09",
+      "time": "4:36 PM",
+      "limit": 65,
+      "speed": 94,
+      "where": "US-192, Melbourne, FL"
+     },
+     {
+      "date": "2026-10-22",
+      "time": "7:34 AM",
+      "limit": 70,
+      "speed": 93,
+      "where": "224 Mm, Mims, FL"
+     },
+     {
+      "date": "2026-10-23",
+      "time": "6:46 PM",
+      "limit": 65,
+      "speed": 93,
+      "where": "6973 FL-500, Melbourne, FL"
+     },
+     {
+      "date": "2026-10-23",
+      "time": "6:48 PM",
+      "limit": 65,
+      "speed": 93,
+      "where": "2699 US-192, Melbourne, FL"
+     },
+     {
+      "date": "2026-10-22",
+      "time": "7:39 AM",
+      "limit": 70,
+      "speed": 92,
+      "where": "FL-9, Mims, FL"
+     },
+     {
+      "date": "2026-10-23",
+      "time": "6:42 PM",
+      "limit": 65,
+      "speed": 92,
+      "where": "12720 E Irlo Bronson Memorial Hwy, St Cloud, FL"
+     },
+     {
+      "date": "2026-10-23",
+      "time": "6:43 PM",
+      "limit": 65,
+      "speed": 92,
+      "where": "13005 US-192, St Cloud, FL"
+     },
+     {
+      "date": "2026-10-23",
+      "time": "6:44 PM",
+      "limit": 65,
+      "speed": 92,
+      "where": "13500 Space Coast Pkwy, St Cloud, FL"
+     },
+     {
+      "date": "2026-10-23",
+      "time": "6:50 PM",
+      "limit": 65,
+      "speed": 92,
+      "where": "6655 Space Coast Pkwy, Melbourne, FL"
+     },
+     {
+      "date": "2026-10-22",
+      "time": "7:25 AM",
+      "limit": 70,
+      "speed": 91,
+      "where": "FL-9, Cocoa, FL"
+     },
+     {
+      "date": "2026-10-22",
+      "time": "7:41 AM",
+      "limit": 70,
+      "speed": 91,
+      "where": "FL-9, Oak Hill, FL"
+     },
+     {
+      "date": "2026-10-23",
+      "time": "6:50 PM",
+      "limit": 65,
+      "speed": 91,
+      "where": "6409 US-192, Melbourne, FL"
+     },
+     {
+      "date": "2026-11-09",
+      "time": "4:37 PM",
+      "limit": 65,
+      "speed": 91,
+      "where": "6631 US-192, Florida"
+     },
+     {
+      "date": "2026-10-05",
+      "time": "6:48 PM",
+      "limit": 65,
+      "speed": 89,
+      "where": "11775 E Irlo Bronson Memorial Hwy, St Cloud, FL"
+     },
+     {
+      "date": "2026-10-15",
+      "time": "4:33 PM",
+      "limit": 65,
+      "speed": 89,
+      "where": "12244 E Irlo Bronson Memorial Hwy, St Cloud, FL"
+     },
+     {
+      "date": "2026-10-15",
+      "time": "4:34 PM",
+      "limit": 65,
+      "speed": 89,
+      "where": "12739 E Irlo Bronson Memorial Hwy, St Cloud, FL"
+     },
+     {
+      "date": "2026-10-15",
+      "time": "4:35 PM",
+      "limit": 65,
+      "speed": 89,
+      "where": "13504 Space Coast Pkwy, St Cloud, FL"
+     },
+     {
+      "date": "2026-10-15",
+      "time": "4:40 PM",
+      "limit": 65,
+      "speed": 89,
+      "where": "5003 US-192, Melbourne, FL"
+     },
+     {
+      "date": "2026-10-15",
+      "time": "4:41 PM",
+      "limit": 65,
+      "speed": 89,
+      "where": "1313 US-192, Melbourne, FL"
+     },
+     {
+      "date": "2026-10-21",
+      "time": "8:33 AM",
+      "limit": 70,
+      "speed": 89,
+      "where": "FL-9, Rockledge, FL"
+     },
+     {
+      "date": "2026-10-21",
+      "time": "8:34 AM",
+      "limit": 70,
+      "speed": 89,
+      "where": "FL-9, Cocoa, FL"
+     },
+     {
+      "date": "2026-10-22",
+      "time": "7:21 AM",
+      "limit": 70,
+      "speed": 89,
+      "where": "5864 Zamia Dr, Cocoa, FL"
+     },
+     {
+      "date": "2026-10-22",
+      "time": "7:30 AM",
+      "limit": 70,
+      "speed": 89,
+      "where": "2018 Alexander Dr, Titusville, FL"
+     },
+     {
+      "date": "2026-10-22",
+      "time": "7:31 AM",
+      "limit": 70,
+      "speed": 89,
+      "where": "FL-9, Titusville, FL"
+     },
+     {
+      "date": "2026-10-22",
+      "time": "7:33 AM",
+      "limit": 70,
+      "speed": 89,
+      "where": "1983 Longbow Cir, Titusville, FL"
+     },
+     {
+      "date": "2026-10-22",
+      "time": "7:34 AM",
+      "limit": 70,
+      "speed": 89,
+      "where": "2350 Holder Rd, Mims, FL"
+     },
+     {
+      "date": "2026-10-22",
+      "time": "7:42 AM",
+      "limit": 70,
+      "speed": 89,
+      "where": "FL-9, Oak Hill, FL"
+     },
+     {
+      "date": "2026-10-22",
+      "time": "7:55 AM",
+      "limit": 70,
+      "speed": 89,
+      "where": "FL-9, Port Orange, FL"
+     },
+     {
+      "date": "2026-10-23",
+      "time": "6:42 PM",
+      "limit": 65,
+      "speed": 89,
+      "where": "12478 E Irlo Bronson Memorial Hwy, St Cloud, FL"
+     },
+     {
+      "date": "2026-10-23",
+      "time": "6:43 PM",
+      "limit": 65,
+      "speed": 89,
+      "where": "13273 Space Coast Pkwy, St Cloud, FL"
+     },
+     {
+      "date": "2026-10-23",
+      "time": "6:44 PM",
+      "limit": 65,
+      "speed": 89,
+      "where": "13755 Space Coast Pkwy, St Cloud, FL"
+     },
+     {
+      "date": "2026-10-23",
+      "time": "6:48 PM",
+      "limit": 65,
+      "speed": 89,
+      "where": "3769 US-192, Melbourne, FL"
+     },
+     {
+      "date": "2026-10-27",
+      "time": "5:50 PM",
+      "limit": 70,
+      "speed": 89,
+      "where": "7903 Creshire Ct, Melbourne, FL"
+     },
+     {
+      "date": "2026-11-09",
+      "time": "4:35 PM",
+      "limit": 65,
+      "speed": 89,
+      "where": "13881 Space Coast Pkwy, St Cloud, FL"
+     },
+     {
+      "date": "2026-11-09",
+      "time": "4:37 PM",
+      "limit": 65,
+      "speed": 89,
+      "where": "7679 Space Coast Pkwy, Melbourne, FL"
+     }
+    ]
+   },
+   "flags": [
+    "Partial year (3 months)",
+    "Gains look like accounts transferred in, not new sales",
+    "11 production days with no GPS on their truck",
+    "198 trips without logging in",
+    "14.1 GPS stops a day vs 4.6 invoices",
+    "146 speeding events at 80+ mph (max 97)"
+   ]
+  },
+  {
+   "route": "315",
+   "branch": "Orlando",
+   "technician": "Renzo Rodriguez",
+   "routeType": "pest_lawn",
+   "status": "Active",
+   "monthsWorked": 2,
+   "production": {
+    "avgMonth": 6687.0,
+    "avgMonthFullCredit": 6761.0,
+    "months": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     7020.0,
+     6355.0
+    ],
+    "growthPct": null,
+    "growthVsBranch": null,
+    "branchGrowthMedian": 13.5
+   },
+   "accounts": {
+    "gains": 208,
+    "losses": 0,
+    "net": 208,
+    "netValue": 90294.0,
+    "activeEst": 107,
+    "openOrders": 21
+   },
+   "cancels": {
+    "annualPct": 20.4,
+    "all": 20,
+    "service": 4,
+    "life": 2,
+    "unclear": 14,
+    "servicePer100": null,
+    "reasons": [
+     {
+      "reason": "Other (CSR)",
+      "group": "Unclear",
+      "count": 10
+     },
+     {
+      "reason": "New vendor",
+      "group": "Service-related",
+      "count": 3
+     },
+     {
+      "reason": "Moving (out of area)",
+      "group": "Life event",
+      "count": 2
+     },
+     {
+      "reason": "Switched to as-needed",
+      "group": "Unclear",
+      "count": 2
+     },
+     {
+      "reason": "Doing it themselves",
+      "group": "Unclear",
+      "count": 1
+     },
+     {
+      "reason": "No reason given",
+      "group": "Unclear",
+      "count": 1
+     },
+     {
+      "reason": "Unhappy",
+      "group": "Service-related",
+      "count": 1
+     }
+    ]
+   },
+   "callbacks": {
+    "pctOfStops": null,
+    "count": 1
+   },
+   "gps": {
+    "days": 65,
+    "start": "7:16",
+    "end": "16:04",
+    "spanHrs": 8.51,
+    "driveHrs": 3.65,
+    "idlePct": 17.5,
+    "idleMin": 46.0,
+    "milesPerDay": 116.6,
+    "stopsPerDay": 10.4,
+    "invoicesPerDay": 5.6,
+    "prodPerDay": 461.0,
+    "prodPerDriveHr": 126.0,
+    "prodPerMile": 3.96,
+    "daysNoGps": 0,
+    "gpsNoProd": 36,
+    "afterHoursTrips": 7,
+    "weekendDays": 4,
+    "earlyEndPct": 22.0
+   },
+   "speeding": {
+    "miles": 6445,
+    "events": 5,
+    "severe": 0,
+    "max": 63,
+    "over80": 0,
+    "per1k": 0.78,
+    "severePer1k": 0.0,
+    "severeEvents": []
+   },
+   "flags": [
+    "Partial year (2 months)",
+    "Gains look like accounts transferred in, not new sales",
+    "36 GPS days with no production",
+    "923 trips without logging in"
+   ]
+  },
+  {
+   "route": "205",
+   "branch": "Stuart",
+   "technician": "Jesse Gonzalez",
+   "routeType": "pest_lawn",
+   "status": "Active",
+   "monthsWorked": 11,
+   "production": {
+    "avgMonth": 19610.0,
+    "avgMonthFullCredit": 19922.0,
+    "months": [
+     20102.0,
+     17004.0,
+     19048.0,
+     16982.0,
+     19802.0,
+     20935.0,
+     21855.0,
+     19041.0,
+     20238.0,
+     22800.0,
+     17901.0
+    ],
+    "growthPct": 8.5,
+    "growthVsBranch": 1.9,
+    "branchGrowthMedian": 6.6
+   },
+   "accounts": {
+    "gains": 72,
+    "losses": 54,
+    "net": 18,
+    "netValue": 6569.0,
+    "activeEst": 467,
+    "openOrders": 18
+   },
+   "cancels": {
+    "annualPct": 14.0,
+    "all": 60,
+    "service": 11,
+    "life": 37,
+    "unclear": 12,
+    "servicePer100": 0.37,
+    "reasons": [
+     {
+      "reason": "Moving (out of area)",
+      "group": "Life event",
+      "count": 18
+     },
+     {
+      "reason": "New vendor",
+      "group": "Service-related",
+      "count": 10
+     },
+     {
+      "reason": "Moving (within area)",
+      "group": "Life event",
+      "count": 7
+     },
+     {
+      "reason": "Other (CSR)",
+      "group": "Unclear",
+      "count": 6
+     },
+     {
+      "reason": "Financial",
+      "group": "Life event",
+      "count": 5
+     },
+     {
+      "reason": "No reason given",
+      "group": "Unclear",
+      "count": 5
+     },
+     {
+      "reason": "Non-payment",
+      "group": "Life event",
+      "count": 3
+     },
+     {
+      "reason": "Passed away",
+      "group": "Life event",
+      "count": 3
+     },
+     {
+      "reason": "Sold business",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "Switched to as-needed",
+      "group": "Unclear",
+      "count": 1
+     },
+     {
+      "reason": "Unhappy",
+      "group": "Service-related",
+      "count": 1
+     }
+    ]
+   },
+   "callbacks": {
+    "pctOfStops": 3.7,
+    "count": 109
+   },
+   "gps": {
+    "days": 5,
+    "start": "8:27",
+    "end": "15:27",
+    "spanHrs": 7.18,
+    "driveHrs": 3.13,
+    "idlePct": 30.6,
+    "idleMin": 83.0,
+    "milesPerDay": 72.1,
+    "stopsPerDay": 19.8,
+    "invoicesPerDay": 13.8,
+    "prodPerDay": 1037.0,
+    "prodPerDriveHr": 331.0,
+    "prodPerMile": 14.38,
+    "daysNoGps": 70,
+    "gpsNoProd": 0,
+    "afterHoursTrips": 0,
+    "weekendDays": 0,
+    "earlyEndPct": 0.0
+   },
+   "speeding": {
+    "miles": null,
+    "events": null,
+    "severe": null,
+    "max": null,
+    "over80": null,
+    "per1k": null,
+    "severePer1k": null,
+    "severeEvents": []
+   },
+   "flags": [
+    "Time-in/out not reliably recorded",
+    "70 production days with no GPS on their truck"
+   ]
+  },
+  {
+   "route": "208",
+   "branch": "Stuart",
+   "technician": "Maurice Campbell",
+   "routeType": "pest_lawn",
+   "status": "Active",
+   "monthsWorked": 11,
+   "production": {
+    "avgMonth": 24798.0,
+    "avgMonthFullCredit": 25797.0,
+    "months": [
+     22444.0,
+     24244.0,
+     34883.0,
+     26409.0,
+     20143.0,
+     22673.0,
+     23579.0,
+     24393.0,
+     24455.0,
+     26469.0,
+     23089.0
+    ],
+    "growthPct": -9.3,
+    "growthVsBranch": -15.9,
+    "branchGrowthMedian": 6.6
+   },
+   "accounts": {
+    "gains": 109,
+    "losses": 85,
+    "net": 24,
+    "netValue": -56854.0,
+    "activeEst": 231,
+    "openOrders": 50
+   },
+   "cancels": {
+    "annualPct": 41.6,
+    "all": 88,
+    "service": 43,
+    "life": 9,
+    "unclear": 36,
+    "servicePer100": 2.0,
+    "reasons": [
+     {
+      "reason": "New vendor",
+      "group": "Service-related",
+      "count": 23
+     },
+     {
+      "reason": "Other (CSR)",
+      "group": "Unclear",
+      "count": 20
+     },
+     {
+      "reason": "Unhappy",
+      "group": "Service-related",
+      "count": 20
+     },
+     {
+      "reason": "No reason given",
+      "group": "Unclear",
+      "count": 11
+     },
+     {
+      "reason": "Doing it themselves",
+      "group": "Unclear",
+      "count": 5
+     },
+     {
+      "reason": "HOA",
+      "group": "Life event",
+      "count": 3
+     },
+     {
+      "reason": "Moving (within area)",
+      "group": "Life event",
+      "count": 3
+     },
+     {
+      "reason": "Contract expired",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "Financial",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "Moving (out of area)",
+      "group": "Life event",
+      "count": 1
+     }
+    ]
+   },
+   "callbacks": {
+    "pctOfStops": 1.67,
+    "count": 36
+   },
+   "gps": {
+    "days": 72,
+    "start": "8:20",
+    "end": "16:05",
+    "spanHrs": 7.31,
+    "driveHrs": 2.78,
+    "idlePct": 13.6,
+    "idleMin": 26.0,
+    "milesPerDay": 80.3,
+    "stopsPerDay": 10.3,
+    "invoicesPerDay": 9.9,
+    "prodPerDay": 1144.0,
+    "prodPerDriveHr": 411.0,
+    "prodPerMile": 14.24,
+    "daysNoGps": 10,
+    "gpsNoProd": 2,
+    "afterHoursTrips": 0,
+    "weekendDays": 4,
+    "earlyEndPct": 11.0
+   },
+   "speeding": {
+    "miles": 4717,
+    "events": 4,
+    "severe": 1,
+    "max": 67,
+    "over80": 0,
+    "per1k": 0.85,
+    "severePer1k": 0.21,
+    "severeEvents": [
+     {
+      "date": "2026-09-08",
+      "time": "9:09 AM",
+      "limit": 45,
+      "speed": 67,
+      "where": "7555 SE Federal Hwy, Hobe Sound, FL"
+     }
+    ]
+   },
+   "flags": [
+    "Lost more $ than gained",
+    "Most open orders are from November (holiday backlog)",
+    "10 production days with no GPS on their truck"
+   ]
+  },
+  {
+   "route": "210",
+   "branch": "Stuart",
+   "technician": "Jason Renteria",
+   "routeType": "pest_lawn",
+   "status": "Active",
+   "monthsWorked": 11,
+   "production": {
+    "avgMonth": 17227.0,
+    "avgMonthFullCredit": 17668.0,
+    "months": [
+     15823.0,
+     16016.0,
+     16077.0,
+     15369.0,
+     16910.0,
+     15693.0,
+     19045.0,
+     16486.0,
+     17459.0,
+     22107.0,
+     18510.0
+    ],
+    "growthPct": 21.2,
+    "growthVsBranch": 14.6,
+    "branchGrowthMedian": 6.6
+   },
+   "accounts": {
+    "gains": 48,
+    "losses": 32,
+    "net": 16,
+    "netValue": 10672.0,
+    "activeEst": 369,
+    "openOrders": 18
+   },
+   "cancels": {
+    "annualPct": 11.8,
+    "all": 40,
+    "service": 6,
+    "life": 26,
+    "unclear": 8,
+    "servicePer100": 0.25,
+    "reasons": [
+     {
+      "reason": "Moving (out of area)",
+      "group": "Life event",
+      "count": 10
+     },
+     {
+      "reason": "Financial",
+      "group": "Life event",
+      "count": 5
+     },
+     {
+      "reason": "Moving (within area)",
+      "group": "Life event",
+      "count": 4
+     },
+     {
+      "reason": "New vendor",
+      "group": "Service-related",
+      "count": 4
+     },
+     {
+      "reason": "Non-payment",
+      "group": "Life event",
+      "count": 4
+     },
+     {
+      "reason": "Other (CSR)",
+      "group": "Unclear",
+      "count": 3
+     },
+     {
+      "reason": "Switched to as-needed",
+      "group": "Unclear",
+      "count": 3
+     },
+     {
+      "reason": "Doing it themselves",
+      "group": "Unclear",
+      "count": 2
+     },
+     {
+      "reason": "Unhappy",
+      "group": "Service-related",
+      "count": 2
+     },
+     {
+      "reason": "HOA",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "Service revised",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "Sold business",
+      "group": "Life event",
+      "count": 1
+     }
+    ]
+   },
+   "callbacks": {
+    "pctOfStops": 2.64,
+    "count": 64
+   },
+   "gps": {
+    "days": 80,
+    "start": "7:23",
+    "end": "15:18",
+    "spanHrs": 7.9,
+    "driveHrs": 3.43,
+    "idlePct": 23.7,
+    "idleMin": 64.0,
+    "milesPerDay": 97.7,
+    "stopsPerDay": 14.6,
+    "invoicesPerDay": 11.3,
+    "prodPerDay": 934.0,
+    "prodPerDriveHr": 272.0,
+    "prodPerMile": 9.56,
+    "daysNoGps": 1,
+    "gpsNoProd": 1,
+    "afterHoursTrips": 1,
+    "weekendDays": 1,
+    "earlyEndPct": 48.0
+   },
+   "speeding": {
+    "miles": 5986,
+    "events": 18,
+    "severe": 10,
+    "max": 87,
+    "over80": 3,
+    "per1k": 3.01,
+    "severePer1k": 1.67,
+    "severeEvents": [
+     {
+      "date": "2026-11-23",
+      "time": "12:27 PM",
+      "limit": 70,
+      "speed": 87,
+      "where": "375 Magnolia Dr, Jupiter, FL"
+     },
+     {
+      "date": "2026-10-07",
+      "time": "2:08 PM",
+      "limit": 65,
+      "speed": 85,
+      "where": "4022 69th St N, Riviera Beach, FL"
+     },
+     {
+      "date": "2026-11-23",
+      "time": "12:31 PM",
+      "limit": 65,
+      "speed": 83,
+      "where": "11501 N Military Trl, Palm Beach Gardens, FL"
+     },
+     {
+      "date": "2026-10-13",
+      "time": "2:09 PM",
+      "limit": 15,
+      "speed": 71,
+      "where": "9410 Florida's Tpke, West Palm Beach, FL"
+     },
+     {
+      "date": "2026-10-20",
+      "time": "2:03 PM",
+      "limit": 15,
+      "speed": 69,
+      "where": "9410 Florida's Tpke, West Palm Beach, FL"
+     },
+     {
+      "date": "2026-11-03",
+      "time": "11:28 AM",
+      "limit": 45,
+      "speed": 69,
+      "where": "SW Warfield Blvd, Indiantown, FL"
+     },
+     {
+      "date": "2026-11-02",
+      "time": "8:34 AM",
+      "limit": 40,
+      "speed": 66,
+      "where": "SW Warfield Blvd, Indiantown, FL"
+     },
+     {
+      "date": "2026-11-13",
+      "time": "10:08 AM",
+      "limit": 25,
+      "speed": 48,
+      "where": "SW Newfield Parkway, Palm City, FL"
+     },
+     {
+      "date": "2026-09-22",
+      "time": "1:47 PM",
+      "limit": 25,
+      "speed": 45,
+      "where": "610 Glades Rd, Boca Raton, FL"
+     },
+     {
+      "date": "2026-11-09",
+      "time": "4:10 PM",
+      "limit": 25,
+      "speed": 45,
+      "where": "8295 SE Bridge Rd, Hobe Sound, FL"
+     }
+    ]
+   },
+   "flags": []
+  },
+  {
+   "route": "211",
+   "branch": "Stuart",
+   "technician": "Michael Verderame",
+   "routeType": "pest_lawn",
+   "status": "Active",
+   "monthsWorked": 11,
+   "production": {
+    "avgMonth": 15765.0,
+    "avgMonthFullCredit": 16346.0,
+    "months": [
+     15942.0,
+     15711.0,
+     14180.0,
+     15140.0,
+     17286.0,
+     16254.0,
+     15335.0,
+     15590.0,
+     14825.0,
+     18526.0,
+     14630.0
+    ],
+    "growthPct": 4.7,
+    "growthVsBranch": -1.9,
+    "branchGrowthMedian": 6.6
+   },
+   "accounts": {
+    "gains": 61,
+    "losses": 53,
+    "net": 8,
+    "netValue": 4456.0,
+    "activeEst": 378,
+    "openOrders": 14
+   },
+   "cancels": {
+    "annualPct": 14.4,
+    "all": 50,
+    "service": 9,
+    "life": 26,
+    "unclear": 15,
+    "servicePer100": 0.38,
+    "reasons": [
+     {
+      "reason": "Moving (out of area)",
+      "group": "Life event",
+      "count": 11
+     },
+     {
+      "reason": "Financial",
+      "group": "Life event",
+      "count": 6
+     },
+     {
+      "reason": "No reason given",
+      "group": "Unclear",
+      "count": 6
+     },
+     {
+      "reason": "Other (CSR)",
+      "group": "Unclear",
+      "count": 5
+     },
+     {
+      "reason": "Unhappy",
+      "group": "Service-related",
+      "count": 5
+     },
+     {
+      "reason": "New vendor",
+      "group": "Service-related",
+      "count": 4
+     },
+     {
+      "reason": "Doing it themselves",
+      "group": "Unclear",
+      "count": 3
+     },
+     {
+      "reason": "Non-payment",
+      "group": "Life event",
+      "count": 3
+     },
+     {
+      "reason": "Moving (within area)",
+      "group": "Life event",
+      "count": 2
+     },
+     {
+      "reason": "Passed away",
+      "group": "Life event",
+      "count": 2
+     },
+     {
+      "reason": "Sold business",
+      "group": "Life event",
+      "count": 2
+     },
+     {
+      "reason": "Switched to as-needed",
+      "group": "Unclear",
+      "count": 1
+     }
+    ]
+   },
+   "callbacks": {
+    "pctOfStops": 3.27,
+    "count": 77
+   },
+   "gps": {
+    "days": 83,
+    "start": "8:02",
+    "end": "18:19",
+    "spanHrs": 10.39,
+    "driveHrs": 4.3,
+    "idlePct": 21.2,
+    "idleMin": 70.0,
+    "milesPerDay": 97.9,
+    "stopsPerDay": 15.7,
+    "invoicesPerDay": 10.2,
+    "prodPerDay": 768.0,
+    "prodPerDriveHr": 179.0,
+    "prodPerMile": 7.85,
+    "daysNoGps": 0,
+    "gpsNoProd": 1,
+    "afterHoursTrips": 104,
+    "weekendDays": 1,
+    "earlyEndPct": 5.0
+   },
+   "speeding": {
+    "miles": 6362,
+    "events": 1,
+    "severe": 0,
+    "max": 42,
+    "over80": 0,
+    "per1k": 0.16,
+    "severePer1k": 0.0,
+    "severeEvents": []
+   },
+   "flags": [
+    "104 trips after 7 PM"
+   ]
+  },
+  {
+   "route": "01",
+   "branch": "Vero Beach",
+   "technician": "Josh Main",
+   "routeType": "pest_lawn",
+   "status": "Active",
+   "monthsWorked": 11,
+   "production": {
+    "avgMonth": 20825.0,
+    "avgMonthFullCredit": 20825.0,
+    "months": [
+     21611.0,
+     21037.0,
+     20450.0,
+     21767.0,
+     19675.0,
+     21014.0,
+     21052.0,
+     20897.0,
+     20226.0,
+     21335.0,
+     20007.0
+    ],
+    "growthPct": -2.4,
+    "growthVsBranch": -12.0,
+    "branchGrowthMedian": 9.6
+   },
+   "accounts": {
+    "gains": 21,
+    "losses": 40,
+    "net": -19,
+    "netValue": -9175.0,
+    "activeEst": 441,
+    "openOrders": 24
+   },
+   "cancels": {
+    "annualPct": 11.4,
+    "all": 46,
+    "service": 3,
+    "life": 38,
+    "unclear": 5,
+    "servicePer100": 0.09,
+    "reasons": [
+     {
+      "reason": "Moving (out of area)",
+      "group": "Life event",
+      "count": 16
+     },
+     {
+      "reason": "Moving (within area)",
+      "group": "Life event",
+      "count": 10
+     },
+     {
+      "reason": "Financial",
+      "group": "Life event",
+      "count": 4
+     },
+     {
+      "reason": "Moved to assisted living",
+      "group": "Life event",
+      "count": 3
+     },
+     {
+      "reason": "No reason given",
+      "group": "Unclear",
+      "count": 3
+     },
+     {
+      "reason": "Unhappy",
+      "group": "Service-related",
+      "count": 2
+     },
+     {
+      "reason": "Moving (lost)",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "New vendor",
+      "group": "Service-related",
+      "count": 1
+     },
+     {
+      "reason": "Non-payment",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "Other (CSR)",
+      "group": "Unclear",
+      "count": 1
+     },
+     {
+      "reason": "Passed away",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "Service revised",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "Sold business",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "Switched to as-needed",
+      "group": "Unclear",
+      "count": 1
+     }
+    ]
+   },
+   "callbacks": {
+    "pctOfStops": 1.06,
+    "count": 34
+   },
+   "gps": {
+    "days": 76,
+    "start": "7:07",
+    "end": "14:34",
+    "spanHrs": 7.11,
+    "driveHrs": 2.05,
+    "idlePct": 35.5,
+    "idleMin": 68.0,
+    "milesPerDay": 42.7,
+    "stopsPerDay": 15.9,
+    "invoicesPerDay": 15.2,
+    "prodPerDay": 1095.0,
+    "prodPerDriveHr": 534.0,
+    "prodPerMile": 25.64,
+    "daysNoGps": 1,
+    "gpsNoProd": 2,
+    "afterHoursTrips": 0,
+    "weekendDays": 0,
+    "earlyEndPct": 91.0
+   },
+   "speeding": {
+    "miles": 2393,
+    "events": 7,
+    "severe": 1,
+    "max": 58,
+    "over80": 0,
+    "per1k": 2.92,
+    "severePer1k": 0.42,
+    "severeEvents": [
+     {
+      "date": "2026-11-03",
+      "time": "1:07 PM",
+      "limit": 35,
+      "speed": 58,
+      "where": "17th St, Vero Beach, FL"
+     }
+    ]
+   },
+   "flags": [
+    "Time-in/out not reliably recorded",
+    "Idling 35.5% of engine time",
+    "Day ends before 3 PM on 91% of days"
+   ]
+  },
+  {
+   "route": "02",
+   "branch": "Vero Beach",
+   "technician": "Rusty Stevens",
+   "routeType": "pest_lawn",
+   "status": "Active",
+   "monthsWorked": 11,
+   "production": {
+    "avgMonth": 21596.0,
+    "avgMonthFullCredit": 21596.0,
+    "months": [
+     20895.0,
+     19198.0,
+     22419.0,
+     19512.0,
+     20944.0,
+     23000.0,
+     21936.0,
+     21213.0,
+     22050.0,
+     24033.0,
+     22354.0
+    ],
+    "growthPct": 9.5,
+    "growthVsBranch": -0.1,
+    "branchGrowthMedian": 9.6
+   },
+   "accounts": {
+    "gains": 110,
+    "losses": 28,
+    "net": 82,
+    "netValue": 31257.0,
+    "activeEst": 461,
+    "openOrders": 11
+   },
+   "cancels": {
+    "annualPct": 5.9,
+    "all": 25,
+    "service": 2,
+    "life": 21,
+    "unclear": 2,
+    "servicePer100": 0.06,
+    "reasons": [
+     {
+      "reason": "Moving (out of area)",
+      "group": "Life event",
+      "count": 9
+     },
+     {
+      "reason": "Moving (within area)",
+      "group": "Life event",
+      "count": 5
+     },
+     {
+      "reason": "Passed away",
+      "group": "Life event",
+      "count": 3
+     },
+     {
+      "reason": "Moved to assisted living",
+      "group": "Life event",
+      "count": 2
+     },
+     {
+      "reason": "Financial",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "New vendor",
+      "group": "Service-related",
+      "count": 1
+     },
+     {
+      "reason": "No reason given",
+      "group": "Unclear",
+      "count": 1
+     },
+     {
+      "reason": "Other (CSR)",
+      "group": "Unclear",
+      "count": 1
+     },
+     {
+      "reason": "Sold home (out of area)",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "Unhappy",
+      "group": "Service-related",
+      "count": 1
+     }
+    ]
+   },
+   "callbacks": {
+    "pctOfStops": 2.35,
+    "count": 79
+   },
+   "gps": {
+    "days": 79,
+    "start": "7:22",
+    "end": "15:37",
+    "spanHrs": 8.26,
+    "driveHrs": 2.63,
+    "idlePct": 19.8,
+    "idleMin": 39.0,
+    "milesPerDay": 56.7,
+    "stopsPerDay": 15.8,
+    "invoicesPerDay": 15.8,
+    "prodPerDay": 1118.0,
+    "prodPerDriveHr": 425.0,
+    "prodPerMile": 19.72,
+    "daysNoGps": 0,
+    "gpsNoProd": 1,
+    "afterHoursTrips": 0,
+    "weekendDays": 2,
+    "earlyEndPct": 29.0
+   },
+   "speeding": {
+    "miles": 3423,
+    "events": 69,
+    "severe": 30,
+    "max": 65,
+    "over80": 0,
+    "per1k": 20.16,
+    "severePer1k": 8.76,
+    "severeEvents": [
+     {
+      "date": "2026-11-30",
+      "time": "2:24 PM",
+      "limit": 35,
+      "speed": 65,
+      "where": "7690 Co Rd 606, Vero Beach, FL"
+     },
+     {
+      "date": "2026-11-30",
+      "time": "2:25 PM",
+      "limit": 35,
+      "speed": 64,
+      "where": "7631 Co Rd 606, Vero Beach, FL"
+     },
+     {
+      "date": "2026-09-24",
+      "time": "2:04 PM",
+      "limit": 35,
+      "speed": 59,
+      "where": "925 74th Ave SW, Vero Beach, FL"
+     },
+     {
+      "date": "2026-09-28",
+      "time": "2:51 PM",
+      "limit": 35,
+      "speed": 59,
+      "where": "17th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-11-27",
+      "time": "10:55 AM",
+      "limit": 35,
+      "speed": 59,
+      "where": "6350 9th St SW, Vero Beach, FL"
+     },
+     {
+      "date": "2026-11-30",
+      "time": "1:26 PM",
+      "limit": 35,
+      "speed": 59,
+      "where": "9th St SW, Vero Beach, FL"
+     },
+     {
+      "date": "2026-09-24",
+      "time": "2:04 PM",
+      "limit": 35,
+      "speed": 58,
+      "where": "7696 Co Rd 606, Vero Beach, FL"
+     },
+     {
+      "date": "2026-10-22",
+      "time": "2:24 PM",
+      "limit": 35,
+      "speed": 57,
+      "where": "7985 9th St SW, Vero Beach, FL"
+     },
+     {
+      "date": "2026-10-22",
+      "time": "2:25 PM",
+      "limit": 35,
+      "speed": 57,
+      "where": "7650 9th St SW, Vero Beach, FL"
+     },
+     {
+      "date": "2026-09-17",
+      "time": "2:28 PM",
+      "limit": 35,
+      "speed": 56,
+      "where": "17th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-11-17",
+      "time": "2:48 PM",
+      "limit": 35,
+      "speed": 56,
+      "where": "17th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-10-01",
+      "time": "7:27 AM",
+      "limit": 35,
+      "speed": 55,
+      "where": "17th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-10-08",
+      "time": "1:49 PM",
+      "limit": 35,
+      "speed": 55,
+      "where": "501 E Causeway Blvd, Vero Beach, FL"
+     },
+     {
+      "date": "2026-10-12",
+      "time": "3:17 PM",
+      "limit": 35,
+      "speed": 55,
+      "where": "6047 Ridge Lake Cir, Vero Beach, FL"
+     },
+     {
+      "date": "2026-10-26",
+      "time": "5:45 PM",
+      "limit": 35,
+      "speed": 55,
+      "where": "17th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-11-03",
+      "time": "12:39 PM",
+      "limit": 35,
+      "speed": 55,
+      "where": "527 E Causeway Blvd, Vero Beach, FL"
+     },
+     {
+      "date": "2026-11-04",
+      "time": "4:01 PM",
+      "limit": 35,
+      "speed": 55,
+      "where": "100 17th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-11-05",
+      "time": "1:59 PM",
+      "limit": 35,
+      "speed": 55,
+      "where": "17th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-11-05",
+      "time": "2:00 PM",
+      "limit": 35,
+      "speed": 55,
+      "where": "17th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-11-17",
+      "time": "2:49 PM",
+      "limit": 35,
+      "speed": 55,
+      "where": "100 17th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-11-25",
+      "time": "12:06 PM",
+      "limit": 35,
+      "speed": 55,
+      "where": "7631 Co Rd 606, Vero Beach, FL"
+     },
+     {
+      "date": "2026-11-25",
+      "time": "12:08 PM",
+      "limit": 35,
+      "speed": 55,
+      "where": "6350 9th St SW, Vero Beach, FL"
+     },
+     {
+      "date": "2026-09-11",
+      "time": "1:43 PM",
+      "limit": 30,
+      "speed": 50,
+      "where": "310 20th Ave SW, Vero Beach, FL"
+     },
+     {
+      "date": "2026-10-12",
+      "time": "1:47 PM",
+      "limit": 30,
+      "speed": 50,
+      "where": "4895 33rd Ave, Vero Beach, FL"
+     },
+     {
+      "date": "2026-10-21",
+      "time": "1:41 PM",
+      "limit": 30,
+      "speed": 50,
+      "where": "20th Ave SW, Vero Beach, FL"
+     },
+     {
+      "date": "2026-11-18",
+      "time": "1:33 PM",
+      "limit": 30,
+      "speed": 50,
+      "where": "340 21st Ct SW, Vero Beach, FL"
+     },
+     {
+      "date": "2026-11-27",
+      "time": "12:33 PM",
+      "limit": 30,
+      "speed": 50,
+      "where": "4TH E Villa Cir, Vero Beach, FL"
+     },
+     {
+      "date": "2026-09-21",
+      "time": "9:08 AM",
+      "limit": 25,
+      "speed": 47,
+      "where": "8001 North Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-10-19",
+      "time": "8:39 AM",
+      "limit": 25,
+      "speed": 46,
+      "where": "6701 Indrio Rd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-11-16",
+      "time": "8:49 AM",
+      "limit": 25,
+      "speed": 45,
+      "where": "7075 Indrio Rd, Fort Pierce, FL"
+     }
+    ]
+   },
+   "flags": []
+  },
+  {
+   "route": "03",
+   "branch": "Vero Beach",
+   "technician": "Chad Koehler",
+   "routeType": "pest_lawn",
+   "status": "Active",
+   "monthsWorked": 11,
+   "production": {
+    "avgMonth": 18971.0,
+    "avgMonthFullCredit": 18971.0,
+    "months": [
+     17740.0,
+     19041.0,
+     17781.0,
+     20468.0,
+     17752.0,
+     20393.0,
+     18332.0,
+     19894.0,
+     19000.0,
+     19913.0,
+     18369.0
+    ],
+    "growthPct": 5.0,
+    "growthVsBranch": -4.6,
+    "branchGrowthMedian": 9.6
+   },
+   "accounts": {
+    "gains": 56,
+    "losses": 25,
+    "net": 31,
+    "netValue": 13196.0,
+    "activeEst": 447,
+    "openOrders": 24
+   },
+   "cancels": {
+    "annualPct": 7.1,
+    "all": 29,
+    "service": 6,
+    "life": 17,
+    "unclear": 6,
+    "servicePer100": 0.18,
+    "reasons": [
+     {
+      "reason": "Moving (out of area)",
+      "group": "Life event",
+      "count": 11
+     },
+     {
+      "reason": "New vendor",
+      "group": "Service-related",
+      "count": 5
+     },
+     {
+      "reason": "Moving (within area)",
+      "group": "Life event",
+      "count": 4
+     },
+     {
+      "reason": "Doing it themselves",
+      "group": "Unclear",
+      "count": 2
+     },
+     {
+      "reason": "No reason given",
+      "group": "Unclear",
+      "count": 2
+     },
+     {
+      "reason": "Non-payment",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "Other (CSR)",
+      "group": "Unclear",
+      "count": 1
+     },
+     {
+      "reason": "Passed away",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "Switched to as-needed",
+      "group": "Unclear",
+      "count": 1
+     },
+     {
+      "reason": "Unhappy",
+      "group": "Service-related",
+      "count": 1
+     }
+    ]
+   },
+   "callbacks": {
+    "pctOfStops": 1.99,
+    "count": 65
+   },
+   "gps": {
+    "days": 71,
+    "start": "7:53",
+    "end": "14:50",
+    "spanHrs": 6.72,
+    "driveHrs": 2.18,
+    "idlePct": 31.3,
+    "idleMin": 60.0,
+    "milesPerDay": 45.9,
+    "stopsPerDay": 16.4,
+    "invoicesPerDay": 16.0,
+    "prodPerDay": 1034.0,
+    "prodPerDriveHr": 474.0,
+    "prodPerMile": 22.53,
+    "daysNoGps": 3,
+    "gpsNoProd": 0,
+    "afterHoursTrips": 0,
+    "weekendDays": 0,
+    "earlyEndPct": 62.0
+   },
+   "speeding": {
+    "miles": 2547,
+    "events": 35,
+    "severe": 15,
+    "max": 63,
+    "over80": 0,
+    "per1k": 13.74,
+    "severePer1k": 5.89,
+    "severeEvents": [
+     {
+      "date": "2026-11-05",
+      "time": "2:29 PM",
+      "limit": 35,
+      "speed": 63,
+      "where": "17th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-11-04",
+      "time": "2:40 PM",
+      "limit": 35,
+      "speed": 62,
+      "where": "17th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-11-23",
+      "time": "1:05 PM",
+      "limit": 35,
+      "speed": 58,
+      "where": "435 12th Rd, Vero Beach, FL"
+     },
+     {
+      "date": "2026-09-02",
+      "time": "2:50 PM",
+      "limit": 35,
+      "speed": 57,
+      "where": "535 Point Ln, Vero Beach, FL"
+     },
+     {
+      "date": "2026-11-04",
+      "time": "2:39 PM",
+      "limit": 35,
+      "speed": 57,
+      "where": "17th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-10-19",
+      "time": "3:26 PM",
+      "limit": 35,
+      "speed": 56,
+      "where": "17th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-11-23",
+      "time": "2:24 PM",
+      "limit": 35,
+      "speed": 56,
+      "where": "5 45th Ave, Vero Beach, FL"
+     },
+     {
+      "date": "2026-10-06",
+      "time": "1:19 PM",
+      "limit": 35,
+      "speed": 55,
+      "where": "17th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-10-19",
+      "time": "3:15 PM",
+      "limit": 35,
+      "speed": 55,
+      "where": "17th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-11-11",
+      "time": "2:39 PM",
+      "limit": 35,
+      "speed": 55,
+      "where": "17th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-11-11",
+      "time": "2:40 PM",
+      "limit": 35,
+      "speed": 55,
+      "where": "17th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-11-19",
+      "time": "1:12 PM",
+      "limit": 35,
+      "speed": 55,
+      "where": "100 17th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-11-20",
+      "time": "9:14 AM",
+      "limit": 35,
+      "speed": 55,
+      "where": "8155 9th St SW, Vero Beach, FL"
+     },
+     {
+      "date": "2026-11-17",
+      "time": "11:19 AM",
+      "limit": 15,
+      "speed": 45,
+      "where": "6329 Caicos Ct, Vero Beach, FL"
+     },
+     {
+      "date": "2026-10-09",
+      "time": "12:11 PM",
+      "limit": 5,
+      "speed": 41,
+      "where": "5990 20th St, Vero Beach, FL"
+     }
+    ]
+   },
+   "flags": [
+    "Day ends before 3 PM on 62% of days"
+   ]
+  },
+  {
+   "route": "05",
+   "branch": "Vero Beach",
+   "technician": "Mike Mace",
+   "routeType": "pest_lawn",
+   "status": "Active",
+   "monthsWorked": 11,
+   "production": {
+    "avgMonth": 32332.0,
+    "avgMonthFullCredit": 32443.0,
+    "months": [
+     20024.0,
+     28293.0,
+     33726.0,
+     31768.0,
+     35243.0,
+     35710.0,
+     42396.0,
+     33140.0,
+     32257.0,
+     29783.0,
+     33313.0
+    ],
+    "growthPct": 16.2,
+    "growthVsBranch": 6.6,
+    "branchGrowthMedian": 9.6
+   },
+   "accounts": {
+    "gains": 137,
+    "losses": 76,
+    "net": 61,
+    "netValue": 24739.0,
+    "activeEst": 487,
+    "openOrders": 24
+   },
+   "cancels": {
+    "annualPct": 17.9,
+    "all": 80,
+    "service": 18,
+    "life": 47,
+    "unclear": 15,
+    "servicePer100": 0.53,
+    "reasons": [
+     {
+      "reason": "Moving (out of area)",
+      "group": "Life event",
+      "count": 24
+     },
+     {
+      "reason": "Financial",
+      "group": "Life event",
+      "count": 11
+     },
+     {
+      "reason": "Unhappy",
+      "group": "Service-related",
+      "count": 11
+     },
+     {
+      "reason": "Moving (within area)",
+      "group": "Life event",
+      "count": 9
+     },
+     {
+      "reason": "Other (CSR)",
+      "group": "Unclear",
+      "count": 9
+     },
+     {
+      "reason": "New vendor",
+      "group": "Service-related",
+      "count": 7
+     },
+     {
+      "reason": "Doing it themselves",
+      "group": "Unclear",
+      "count": 3
+     },
+     {
+      "reason": "HOA",
+      "group": "Life event",
+      "count": 2
+     },
+     {
+      "reason": "Switched to as-needed",
+      "group": "Unclear",
+      "count": 2
+     },
+     {
+      "reason": "Moving (lost)",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "No reason given",
+      "group": "Unclear",
+      "count": 1
+     }
+    ]
+   },
+   "callbacks": {
+    "pctOfStops": 4.96,
+    "count": 168
+   },
+   "gps": {
+    "days": 78,
+    "start": "6:17",
+    "end": "17:08",
+    "spanHrs": 9.79,
+    "driveHrs": 3.0,
+    "idlePct": 21.1,
+    "idleMin": 48.0,
+    "milesPerDay": 61.7,
+    "stopsPerDay": 18.1,
+    "invoicesPerDay": 14.3,
+    "prodPerDay": 1523.0,
+    "prodPerDriveHr": 508.0,
+    "prodPerMile": 24.69,
+    "daysNoGps": 1,
+    "gpsNoProd": 3,
+    "afterHoursTrips": 0,
+    "weekendDays": 9,
+    "earlyEndPct": 15.0
+   },
+   "speeding": {
+    "miles": 3914,
+    "events": 1,
+    "severe": 1,
+    "max": 45,
+    "over80": 0,
+    "per1k": 0.26,
+    "severePer1k": 0.26,
+    "severeEvents": [
+     {
+      "date": "2026-09-21",
+      "time": "11:27 AM",
+      "limit": 25,
+      "speed": 45,
+      "where": "634 Ocean Rd, Vero Beach, FL"
+     }
+    ]
+   },
+   "flags": [
+    "9 weekend days driving"
+   ]
+  },
+  {
+   "route": "07",
+   "branch": "Vero Beach",
+   "technician": "Steve Farless",
+   "routeType": "pest_lawn",
+   "status": "Active",
+   "monthsWorked": 11,
+   "production": {
+    "avgMonth": 21737.0,
+    "avgMonthFullCredit": 22428.0,
+    "months": [
+     19922.0,
+     20340.0,
+     21117.0,
+     21199.0,
+     22161.0,
+     21896.0,
+     22637.0,
+     22542.0,
+     22278.0,
+     22949.0,
+     22068.0
+    ],
+    "growthPct": 9.6,
+    "growthVsBranch": 0.0,
+    "branchGrowthMedian": 9.6
+   },
+   "accounts": {
+    "gains": 66,
+    "losses": 43,
+    "net": 23,
+    "netValue": 10557.0,
+    "activeEst": 479,
+    "openOrders": 20
+   },
+   "cancels": {
+    "annualPct": 10.0,
+    "all": 44,
+    "service": 3,
+    "life": 26,
+    "unclear": 15,
+    "servicePer100": 0.08,
+    "reasons": [
+     {
+      "reason": "Moving (out of area)",
+      "group": "Life event",
+      "count": 10
+     },
+     {
+      "reason": "Moving (within area)",
+      "group": "Life event",
+      "count": 10
+     },
+     {
+      "reason": "Other (CSR)",
+      "group": "Unclear",
+      "count": 10
+     },
+     {
+      "reason": "Financial",
+      "group": "Life event",
+      "count": 4
+     },
+     {
+      "reason": "Doing it themselves",
+      "group": "Unclear",
+      "count": 3
+     },
+     {
+      "reason": "Unhappy",
+      "group": "Service-related",
+      "count": 2
+     },
+     {
+      "reason": "New vendor",
+      "group": "Service-related",
+      "count": 1
+     },
+     {
+      "reason": "No reason given",
+      "group": "Unclear",
+      "count": 1
+     },
+     {
+      "reason": "Passed away",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "Service revised",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "Switched to as-needed",
+      "group": "Unclear",
+      "count": 1
+     }
+    ]
+   },
+   "callbacks": {
+    "pctOfStops": 1.46,
+    "count": 54
+   },
+   "gps": {
+    "days": 82,
+    "start": "7:04",
+    "end": "14:34",
+    "spanHrs": 7.3,
+    "driveHrs": 2.65,
+    "idlePct": 33.9,
+    "idleMin": 82.0,
+    "milesPerDay": 62.0,
+    "stopsPerDay": 18.1,
+    "invoicesPerDay": 16.6,
+    "prodPerDay": 1089.0,
+    "prodPerDriveHr": 411.0,
+    "prodPerMile": 17.56,
+    "daysNoGps": 0,
+    "gpsNoProd": 1,
+    "afterHoursTrips": 0,
+    "weekendDays": 2,
+    "earlyEndPct": 94.0
+   },
+   "speeding": {
+    "miles": 4046,
+    "events": 12,
+    "severe": 3,
+    "max": 65,
+    "over80": 0,
+    "per1k": 2.97,
+    "severePer1k": 0.74,
+    "severeEvents": [
+     {
+      "date": "2026-11-11",
+      "time": "12:37 PM",
+      "limit": 45,
+      "speed": 65,
+      "where": "6600 65th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-11-11",
+      "time": "2:48 PM",
+      "limit": 35,
+      "speed": 57,
+      "where": "7625 Oslo Rd, Vero Beach, FL"
+     },
+     {
+      "date": "2026-11-11",
+      "time": "2:48 PM",
+      "limit": 35,
+      "speed": 55,
+      "where": "7250 9th St SW, Vero Beach, FL"
+     }
+    ]
+   },
+   "flags": [
+    "Day ends before 3 PM on 94% of days"
+   ]
+  },
+  {
+   "route": "10",
+   "branch": "Vero Beach",
+   "technician": "Cote Lawrence",
+   "routeType": "pest_lawn",
+   "status": "Active",
+   "monthsWorked": 11,
+   "production": {
+    "avgMonth": 20529.0,
+    "avgMonthFullCredit": 20529.0,
+    "months": [
+     20825.0,
+     18099.0,
+     20853.0,
+     19933.0,
+     20753.0,
+     20658.0,
+     22310.0,
+     19545.0,
+     21496.0,
+     20179.0,
+     21173.0
+    ],
+    "growthPct": 5.1,
+    "growthVsBranch": -4.5,
+    "branchGrowthMedian": 9.6
+   },
+   "accounts": {
+    "gains": 79,
+    "losses": 80,
+    "net": -1,
+    "netValue": 4694.0,
+    "activeEst": 620,
+    "openOrders": 18
+   },
+   "cancels": {
+    "annualPct": 13.5,
+    "all": 77,
+    "service": 7,
+    "life": 55,
+    "unclear": 15,
+    "servicePer100": 0.19,
+    "reasons": [
+     {
+      "reason": "Moving (out of area)",
+      "group": "Life event",
+      "count": 26
+     },
+     {
+      "reason": "Non-payment",
+      "group": "Life event",
+      "count": 7
+     },
+     {
+      "reason": "Financial",
+      "group": "Life event",
+      "count": 6
+     },
+     {
+      "reason": "Passed away",
+      "group": "Life event",
+      "count": 6
+     },
+     {
+      "reason": "Moving (within area)",
+      "group": "Life event",
+      "count": 5
+     },
+     {
+      "reason": "No reason given",
+      "group": "Unclear",
+      "count": 5
+     },
+     {
+      "reason": "Other (CSR)",
+      "group": "Unclear",
+      "count": 5
+     },
+     {
+      "reason": "Unhappy",
+      "group": "Service-related",
+      "count": 5
+     },
+     {
+      "reason": "Moved to assisted living",
+      "group": "Life event",
+      "count": 3
+     },
+     {
+      "reason": "Switched to as-needed",
+      "group": "Unclear",
+      "count": 3
+     },
+     {
+      "reason": "Doing it themselves",
+      "group": "Unclear",
+      "count": 2
+     },
+     {
+      "reason": "New vendor",
+      "group": "Service-related",
+      "count": 2
+     },
+     {
+      "reason": "Sold business",
+      "group": "Life event",
+      "count": 2
+     }
+    ]
+   },
+   "callbacks": {
+    "pctOfStops": 1.46,
+    "count": 53
+   },
+   "gps": {
+    "days": 76,
+    "start": "8:13",
+    "end": "15:13",
+    "spanHrs": 6.96,
+    "driveHrs": 2.62,
+    "idlePct": 19.0,
+    "idleMin": 37.0,
+    "milesPerDay": 60.7,
+    "stopsPerDay": 18.1,
+    "invoicesPerDay": 16.7,
+    "prodPerDay": 1053.0,
+    "prodPerDriveHr": 402.0,
+    "prodPerMile": 17.35,
+    "daysNoGps": 2,
+    "gpsNoProd": 1,
+    "afterHoursTrips": 0,
+    "weekendDays": 1,
+    "earlyEndPct": 36.0
+   },
+   "speeding": {
+    "miles": 3542,
+    "events": 51,
+    "severe": 39,
+    "max": 62,
+    "over80": 0,
+    "per1k": 14.4,
+    "severePer1k": 11.01,
+    "severeEvents": [
+     {
+      "date": "2026-10-27",
+      "time": "9:20 AM",
+      "limit": 30,
+      "speed": 61,
+      "where": "3998 US-1, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-09-07",
+      "time": "12:32 PM",
+      "limit": 35,
+      "speed": 55,
+      "where": "17th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-09-08",
+      "time": "3:05 PM",
+      "limit": 20,
+      "speed": 50,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-10-02",
+      "time": "12:20 PM",
+      "limit": 20,
+      "speed": 49,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-09-08",
+      "time": "3:05 PM",
+      "limit": 20,
+      "speed": 48,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-09-23",
+      "time": "2:26 PM",
+      "limit": 20,
+      "speed": 48,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-09-25",
+      "time": "3:21 PM",
+      "limit": 20,
+      "speed": 48,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-09-30",
+      "time": "12:52 PM",
+      "limit": 20,
+      "speed": 48,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-10-09",
+      "time": "3:21 PM",
+      "limit": 20,
+      "speed": 48,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-09-11",
+      "time": "3:09 PM",
+      "limit": 20,
+      "speed": 47,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-09-14",
+      "time": "1:21 PM",
+      "limit": 20,
+      "speed": 47,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-09-15",
+      "time": "2:41 PM",
+      "limit": 20,
+      "speed": 47,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-10-02",
+      "time": "12:19 PM",
+      "limit": 20,
+      "speed": 47,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-10-05",
+      "time": "12:00 PM",
+      "limit": 20,
+      "speed": 47,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-10-12",
+      "time": "12:47 PM",
+      "limit": 20,
+      "speed": 47,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-10-19",
+      "time": "1:32 PM",
+      "limit": 20,
+      "speed": 47,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-11-04",
+      "time": "12:02 PM",
+      "limit": 20,
+      "speed": 47,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-11-06",
+      "time": "4:04 PM",
+      "limit": 20,
+      "speed": 47,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-11-20",
+      "time": "2:39 PM",
+      "limit": 20,
+      "speed": 47,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-11-27",
+      "time": "1:50 PM",
+      "limit": 20,
+      "speed": 47,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-09-03",
+      "time": "11:42 AM",
+      "limit": 20,
+      "speed": 46,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-09-07",
+      "time": "9:28 AM",
+      "limit": 20,
+      "speed": 46,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-09-03",
+      "time": "11:43 AM",
+      "limit": 20,
+      "speed": 45,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-09-04",
+      "time": "1:25 PM",
+      "limit": 20,
+      "speed": 45,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-09-15",
+      "time": "2:40 PM",
+      "limit": 20,
+      "speed": 45,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-10-09",
+      "time": "3:21 PM",
+      "limit": 20,
+      "speed": 45,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-10-26",
+      "time": "12:31 PM",
+      "limit": 20,
+      "speed": 45,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-10-23",
+      "time": "2:22 PM",
+      "limit": 20,
+      "speed": 44,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-09-11",
+      "time": "3:09 PM",
+      "limit": 20,
+      "speed": 43,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-10-12",
+      "time": "12:46 PM",
+      "limit": 20,
+      "speed": 43,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-10-23",
+      "time": "2:22 PM",
+      "limit": 20,
+      "speed": 43,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-10-26",
+      "time": "12:31 PM",
+      "limit": 20,
+      "speed": 43,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-09-14",
+      "time": "1:21 PM",
+      "limit": 20,
+      "speed": 42,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-10-16",
+      "time": "12:45 PM",
+      "limit": 20,
+      "speed": 42,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-09-04",
+      "time": "1:24 PM",
+      "limit": 20,
+      "speed": 41,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-10-16",
+      "time": "12:45 PM",
+      "limit": 20,
+      "speed": 41,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-09-23",
+      "time": "2:25 PM",
+      "limit": 20,
+      "speed": 40,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-09-30",
+      "time": "12:52 PM",
+      "limit": 20,
+      "speed": 40,
+      "where": "13900 Amarilis Ct, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-11-20",
+      "time": "2:39 PM",
+      "limit": 20,
+      "speed": 40,
+      "where": "13900 Amarilis Ct, Fort Pierce, FL"
+     }
+    ]
+   },
+   "flags": [
+    "Time-in/out not reliably recorded"
+   ]
+  },
+  {
+   "route": "12",
+   "branch": "Vero Beach",
+   "technician": "Matthew Potter",
+   "routeType": "service",
+   "status": "Active",
+   "monthsWorked": 9,
+   "production": {
+    "avgMonth": 17396.0,
+    "avgMonthFullCredit": 18806.0,
+    "months": [
+     0,
+     0,
+     1632.0,
+     13625.0,
+     13375.0,
+     18505.0,
+     26128.0,
+     23654.0,
+     19788.0,
+     22746.0,
+     17113.0
+    ],
+    "growthPct": 31.1,
+    "growthVsBranch": 21.5,
+    "branchGrowthMedian": 9.6
+   },
+   "accounts": {
+    "gains": 52,
+    "losses": 1,
+    "net": 51,
+    "netValue": 18784.0,
+    "activeEst": 165,
+    "openOrders": 7
+   },
+   "cancels": {
+    "annualPct": 5.3,
+    "all": 8,
+    "service": 1,
+    "life": 3,
+    "unclear": 4,
+    "servicePer100": 0.12,
+    "reasons": [
+     {
+      "reason": "Other (CSR)",
+      "group": "Unclear",
+      "count": 3
+     },
+     {
+      "reason": "Moving (out of area)",
+      "group": "Life event",
+      "count": 2
+     },
+     {
+      "reason": "Non-renewal",
+      "group": "Unclear",
+      "count": 1
+     },
+     {
+      "reason": "One-time cleanup done",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "Unhappy",
+      "group": "Service-related",
+      "count": 1
+     }
+    ]
+   },
+   "callbacks": {
+    "pctOfStops": 4.45,
+    "count": 37
+   },
+   "gps": {
+    "days": 80,
+    "start": "7:39",
+    "end": "17:13",
+    "spanHrs": 9.48,
+    "driveHrs": 3.75,
+    "idlePct": 18.3,
+    "idleMin": 50.0,
+    "milesPerDay": 111.0,
+    "stopsPerDay": 9.0,
+    "invoicesPerDay": 4.4,
+    "prodPerDay": 1076.0,
+    "prodPerDriveHr": 287.0,
+    "prodPerMile": 9.7,
+    "daysNoGps": 0,
+    "gpsNoProd": 3,
+    "afterHoursTrips": 8,
+    "weekendDays": 0,
+    "earlyEndPct": 4.0
+   },
+   "speeding": {
+    "miles": 6239,
+    "events": 14,
+    "severe": 8,
+    "max": 88,
+    "over80": 2,
+    "per1k": 2.24,
+    "severePer1k": 1.28,
+    "severeEvents": [
+     {
+      "date": "2026-11-17",
+      "time": "8:41 AM",
+      "limit": 70,
+      "speed": 88,
+      "where": "FL-9, Melbourne, FL"
+     },
+     {
+      "date": "2026-09-02",
+      "time": "4:26 PM",
+      "limit": 60,
+      "speed": 82,
+      "where": "25404 N Parrott Ave, Okeechobee, FL"
+     },
+     {
+      "date": "2026-11-17",
+      "time": "4:48 PM",
+      "limit": 35,
+      "speed": 57,
+      "where": "1671 US-1, Sebastian, FL"
+     },
+     {
+      "date": "2026-10-09",
+      "time": "10:01 AM",
+      "limit": 35,
+      "speed": 56,
+      "where": "8295 58th Ave, Vero Beach, FL"
+     },
+     {
+      "date": "2026-09-02",
+      "time": "1:01 PM",
+      "limit": 35,
+      "speed": 55,
+      "where": "601 E Causeway Blvd, Vero Beach, FL"
+     },
+     {
+      "date": "2026-09-25",
+      "time": "11:25 AM",
+      "limit": 30,
+      "speed": 53,
+      "where": "6595 41st St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-09-28",
+      "time": "10:45 AM",
+      "limit": 30,
+      "speed": 50,
+      "where": "5900 Glades Cut Off Rd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-10-20",
+      "time": "4:58 PM",
+      "limit": 15,
+      "speed": 38,
+      "where": "Jimmy Buffett Mem Hwy, Vero Beach, FL"
+     }
+    ]
+   },
+   "flags": [
+    "Partial year (9 months)",
+    "214 trips without logging in",
+    "9.0 GPS stops a day vs 4.4 invoices"
+   ]
+  },
+  {
+   "route": "15",
+   "branch": "Vero Beach",
+   "technician": "Christian Tejeda",
+   "routeType": "pest_lawn",
+   "status": "Active",
+   "monthsWorked": 11,
+   "production": {
+    "avgMonth": 19210.0,
+    "avgMonthFullCredit": 19880.0,
+    "months": [
+     18070.0,
+     18277.0,
+     17391.0,
+     19499.0,
+     18315.0,
+     19187.0,
+     19205.0,
+     19142.0,
+     19024.0,
+     22680.0,
+     20519.0
+    ],
+    "growthPct": 15.8,
+    "growthVsBranch": 6.2,
+    "branchGrowthMedian": 9.6
+   },
+   "accounts": {
+    "gains": 93,
+    "losses": 40,
+    "net": 53,
+    "netValue": 28139.0,
+    "activeEst": 484,
+    "openOrders": 14
+   },
+   "cancels": {
+    "annualPct": 10.8,
+    "all": 48,
+    "service": 7,
+    "life": 30,
+    "unclear": 11,
+    "servicePer100": 0.24,
+    "reasons": [
+     {
+      "reason": "Moving (out of area)",
+      "group": "Life event",
+      "count": 12
+     },
+     {
+      "reason": "Moving (within area)",
+      "group": "Life event",
+      "count": 5
+     },
+     {
+      "reason": "New vendor",
+      "group": "Service-related",
+      "count": 5
+     },
+     {
+      "reason": "Other (CSR)",
+      "group": "Unclear",
+      "count": 4
+     },
+     {
+      "reason": "Switched to as-needed",
+      "group": "Unclear",
+      "count": 4
+     },
+     {
+      "reason": "Financial",
+      "group": "Life event",
+      "count": 3
+     },
+     {
+      "reason": "Moving (lost)",
+      "group": "Life event",
+      "count": 2
+     },
+     {
+      "reason": "No reason given",
+      "group": "Unclear",
+      "count": 2
+     },
+     {
+      "reason": "Non-payment",
+      "group": "Life event",
+      "count": 2
+     },
+     {
+      "reason": "Passed away",
+      "group": "Life event",
+      "count": 2
+     },
+     {
+      "reason": "Remodel",
+      "group": "Life event",
+      "count": 2
+     },
+     {
+      "reason": "Sold business",
+      "group": "Life event",
+      "count": 2
+     },
+     {
+      "reason": "Unhappy",
+      "group": "Service-related",
+      "count": 2
+     },
+     {
+      "reason": "Doing it themselves",
+      "group": "Unclear",
+      "count": 1
+     }
+    ]
+   },
+   "callbacks": {
+    "pctOfStops": 1.21,
+    "count": 35
+   },
+   "gps": {
+    "days": 79,
+    "start": "8:05",
+    "end": "15:54",
+    "spanHrs": 7.64,
+    "driveHrs": 2.24,
+    "idlePct": 26.2,
+    "idleMin": 48.0,
+    "milesPerDay": 47.6,
+    "stopsPerDay": 15.1,
+    "invoicesPerDay": 13.6,
+    "prodPerDay": 1011.0,
+    "prodPerDriveHr": 451.0,
+    "prodPerMile": 21.23,
+    "daysNoGps": 0,
+    "gpsNoProd": 0,
+    "afterHoursTrips": 0,
+    "weekendDays": 0,
+    "earlyEndPct": 27.0
+   },
+   "speeding": {
+    "miles": 2885,
+    "events": 19,
+    "severe": 12,
+    "max": 82,
+    "over80": 1,
+    "per1k": 6.59,
+    "severePer1k": 4.16,
+    "severeEvents": [
+     {
+      "date": "2026-11-18",
+      "time": "12:05 PM",
+      "limit": 65,
+      "speed": 82,
+      "where": "22400 FL-60, Vero Beach, FL"
+     },
+     {
+      "date": "2026-10-13",
+      "time": "9:31 AM",
+      "limit": 35,
+      "speed": 60,
+      "where": "7393 Co Rd 606, Vero Beach, FL"
+     },
+     {
+      "date": "2026-10-02",
+      "time": "2:33 PM",
+      "limit": 35,
+      "speed": 58,
+      "where": "17th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-09-04",
+      "time": "3:58 PM",
+      "limit": 35,
+      "speed": 57,
+      "where": "17th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-11-25",
+      "time": "8:47 AM",
+      "limit": 35,
+      "speed": 57,
+      "where": "17th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-09-16",
+      "time": "9:27 AM",
+      "limit": 35,
+      "speed": 56,
+      "where": "17th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-09-24",
+      "time": "9:47 AM",
+      "limit": 35,
+      "speed": 56,
+      "where": "7650 9th St SW, Vero Beach, FL"
+     },
+     {
+      "date": "2026-10-13",
+      "time": "9:30 AM",
+      "limit": 35,
+      "speed": 56,
+      "where": "7664 Co Rd 606, Vero Beach, FL"
+     },
+     {
+      "date": "2026-09-28",
+      "time": "10:22 AM",
+      "limit": 35,
+      "speed": 55,
+      "where": "17th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-09-11",
+      "time": "11:50 AM",
+      "limit": 20,
+      "speed": 42,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-09-11",
+      "time": "11:51 AM",
+      "limit": 20,
+      "speed": 41,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-11-13",
+      "time": "11:22 AM",
+      "limit": 20,
+      "speed": 40,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     }
+    ]
+   },
+   "flags": []
+  },
+  {
+   "route": "16",
+   "branch": "Vero Beach",
+   "technician": "Jacob Johns",
+   "routeType": "pest_lawn",
+   "status": "Active",
+   "monthsWorked": 11,
+   "production": {
+    "avgMonth": 11908.0,
+    "avgMonthFullCredit": 20301.0,
+    "months": [
+     15096.0,
+     18644.0,
+     9500.0,
+     8052.0,
+     9085.0,
+     13685.0,
+     6326.0,
+     6890.0,
+     8390.0,
+     10625.0,
+     24694.0
+    ],
+    "growthPct": 1.1,
+    "growthVsBranch": -8.5,
+    "branchGrowthMedian": 9.6
+   },
+   "accounts": {
+    "gains": 22,
+    "losses": 20,
+    "net": 2,
+    "netValue": -8578.0,
+    "activeEst": 131,
+    "openOrders": 7
+   },
+   "cancels": {
+    "annualPct": 19.2,
+    "all": 23,
+    "service": 12,
+    "life": 6,
+    "unclear": 5,
+    "servicePer100": 1.17,
+    "reasons": [
+     {
+      "reason": "New vendor",
+      "group": "Service-related",
+      "count": 12
+     },
+     {
+      "reason": "No reason given",
+      "group": "Unclear",
+      "count": 3
+     },
+     {
+      "reason": "Financial",
+      "group": "Life event",
+      "count": 2
+     },
+     {
+      "reason": "Moving (out of area)",
+      "group": "Life event",
+      "count": 2
+     },
+     {
+      "reason": "Moving (within area)",
+      "group": "Life event",
+      "count": 2
+     },
+     {
+      "reason": "Other (CSR)",
+      "group": "Unclear",
+      "count": 1
+     },
+     {
+      "reason": "Switched to as-needed",
+      "group": "Unclear",
+      "count": 1
+     }
+    ]
+   },
+   "callbacks": {
+    "pctOfStops": 2.93,
+    "count": 30
+   },
+   "gps": {
+    "days": 77,
+    "start": "8:21",
+    "end": "16:03",
+    "spanHrs": 7.48,
+    "driveHrs": 1.81,
+    "idlePct": 36.1,
+    "idleMin": 61.0,
+    "milesPerDay": 38.3,
+    "stopsPerDay": 8.5,
+    "invoicesPerDay": 5.7,
+    "prodPerDay": 920.0,
+    "prodPerDriveHr": 508.0,
+    "prodPerMile": 24.02,
+    "daysNoGps": 0,
+    "gpsNoProd": 22,
+    "afterHoursTrips": 0,
+    "weekendDays": 1,
+    "earlyEndPct": 10.0
+   },
+   "speeding": {
+    "miles": 1991,
+    "events": 1,
+    "severe": 0,
+    "max": 52,
+    "over80": 0,
+    "per1k": 0.5,
+    "severePer1k": 0.0,
+    "severeEvents": []
+   },
+   "flags": [
+    "41% of credited $ is shared two-tech work",
+    "22 GPS days with no production",
+    "Idling 36.1% of engine time",
+    "170 trips without logging in"
+   ]
+  },
+  {
+   "route": "17",
+   "branch": "Vero Beach",
+   "technician": "Brian Krause",
+   "routeType": "pest_lawn",
+   "status": "Active",
+   "monthsWorked": 7,
+   "production": {
+    "avgMonth": 15278.0,
+    "avgMonthFullCredit": 17883.0,
+    "months": [
+     0,
+     0,
+     0,
+     0,
+     1448.0,
+     1418.0,
+     11437.0,
+     13715.0,
+     30414.0,
+     24930.0,
+     23585.0
+    ],
+    "growthPct": null,
+    "growthVsBranch": null,
+    "branchGrowthMedian": 9.6
+   },
+   "accounts": {
+    "gains": 44,
+    "losses": 24,
+    "net": 20,
+    "netValue": 7809.0,
+    "activeEst": 350,
+    "openOrders": 58
+   },
+   "cancels": {
+    "annualPct": 9.4,
+    "all": 30,
+    "service": 6,
+    "life": 13,
+    "unclear": 11,
+    "servicePer100": 0.47,
+    "reasons": [
+     {
+      "reason": "Moving (out of area)",
+      "group": "Life event",
+      "count": 8
+     },
+     {
+      "reason": "Other (CSR)",
+      "group": "Unclear",
+      "count": 8
+     },
+     {
+      "reason": "New vendor",
+      "group": "Service-related",
+      "count": 4
+     },
+     {
+      "reason": "No reason given",
+      "group": "Unclear",
+      "count": 3
+     },
+     {
+      "reason": "Moved to assisted living",
+      "group": "Life event",
+      "count": 2
+     },
+     {
+      "reason": "Unhappy",
+      "group": "Service-related",
+      "count": 2
+     },
+     {
+      "reason": "Financial",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "Moving (lost)",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "Remodel",
+      "group": "Life event",
+      "count": 1
+     }
+    ]
+   },
+   "callbacks": {
+    "pctOfStops": 1.09,
+    "count": 10
+   },
+   "gps": {
+    "days": 48,
+    "start": "7:37",
+    "end": "15:27",
+    "spanHrs": 7.78,
+    "driveHrs": 2.13,
+    "idlePct": 35.4,
+    "idleMin": 70.0,
+    "milesPerDay": 40.9,
+    "stopsPerDay": 11.5,
+    "invoicesPerDay": 13.9,
+    "prodPerDay": 1627.0,
+    "prodPerDriveHr": 764.0,
+    "prodPerMile": 39.79,
+    "daysNoGps": 19,
+    "gpsNoProd": 2,
+    "afterHoursTrips": 0,
+    "weekendDays": 0,
+    "earlyEndPct": 29.0
+   },
+   "speeding": {
+    "miles": 1965,
+    "events": 2,
+    "severe": 0,
+    "max": 53,
+    "over80": 0,
+    "per1k": 1.02,
+    "severePer1k": 0.0,
+    "severeEvents": []
+   },
+   "flags": [
+    "Partial year (on route 17 since May",
+    "May\u2013June at training level)",
+    "Route-level cancels and Gain & Loss include Jan\u2013Apr under the previous technician",
+    "19 production days with no GPS on their truck",
+    "Idling 35.4% of engine time"
+   ]
+  },
+  {
+   "route": "19",
+   "branch": "Vero Beach",
+   "technician": "Augustus Ludriecus",
+   "routeType": "pest_lawn",
+   "status": "Active",
+   "monthsWorked": 9,
+   "production": {
+    "avgMonth": 9775.0,
+    "avgMonthFullCredit": 19203.0,
+    "months": [
+     0,
+     0,
+     5700.0,
+     7067.0,
+     9021.0,
+     8743.0,
+     5891.0,
+     7871.0,
+     6907.0,
+     9885.0,
+     26891.0
+    ],
+    "growthPct": 100.5,
+    "growthVsBranch": 90.9,
+    "branchGrowthMedian": 9.6
+   },
+   "accounts": {
+    "gains": 23,
+    "losses": 9,
+    "net": 14,
+    "netValue": 75857.0,
+    "activeEst": 127,
+    "openOrders": 0
+   },
+   "cancels": {
+    "annualPct": 11.2,
+    "all": 13,
+    "service": 8,
+    "life": 0,
+    "unclear": 5,
+    "servicePer100": 1.2,
+    "reasons": [
+     {
+      "reason": "New vendor",
+      "group": "Service-related",
+      "count": 8
+     },
+     {
+      "reason": "Other (CSR)",
+      "group": "Unclear",
+      "count": 4
+     },
+     {
+      "reason": "No reason given",
+      "group": "Unclear",
+      "count": 1
+     }
+    ]
+   },
+   "callbacks": {
+    "pctOfStops": 1.05,
+    "count": 7
+   },
+   "gps": {
+    "days": 75,
+    "start": "8:21",
+    "end": "15:54",
+    "spanHrs": 7.35,
+    "driveHrs": 1.46,
+    "idlePct": 36.5,
+    "idleMin": 50.0,
+    "milesPerDay": 30.7,
+    "stopsPerDay": 6.3,
+    "invoicesPerDay": 5.3,
+    "prodPerDay": 882.0,
+    "prodPerDriveHr": 604.0,
+    "prodPerMile": 28.73,
+    "daysNoGps": 0,
+    "gpsNoProd": 18,
+    "afterHoursTrips": 0,
+    "weekendDays": 1,
+    "earlyEndPct": 13.0
+   },
+   "speeding": {
+    "miles": 1694,
+    "events": 1,
+    "severe": 0,
+    "max": 52,
+    "over80": 0,
+    "per1k": 0.59,
+    "severePer1k": 0.0,
+    "severeEvents": []
+   },
+   "flags": [
+    "Partial year (9 months)",
+    "Large net $ on few gains: likely transfers or one big commercial account",
+    "49% of credited $ is shared two-tech work",
+    "18 GPS days with no production",
+    "Idling 36.5% of engine time"
+   ]
+  },
+  {
+   "route": "25",
+   "branch": "Vero Beach",
+   "technician": "Logan Coffey",
+   "routeType": "pest_lawn",
+   "status": "Active",
+   "monthsWorked": 11,
+   "production": {
+    "avgMonth": 29507.0,
+    "avgMonthFullCredit": 29830.0,
+    "months": [
+     1479.0,
+     16811.0,
+     37744.0,
+     30991.0,
+     30397.0,
+     37079.0,
+     32956.0,
+     36415.0,
+     33826.0,
+     35632.0,
+     31247.0
+    ],
+    "growthPct": 17.7,
+    "growthVsBranch": 8.1,
+    "branchGrowthMedian": 9.6
+   },
+   "accounts": {
+    "gains": 144,
+    "losses": 57,
+    "net": 87,
+    "netValue": 35264.0,
+    "activeEst": 514,
+    "openOrders": 30
+   },
+   "cancels": {
+    "annualPct": 12.9,
+    "all": 61,
+    "service": 6,
+    "life": 38,
+    "unclear": 17,
+    "servicePer100": 0.19,
+    "reasons": [
+     {
+      "reason": "Moving (out of area)",
+      "group": "Life event",
+      "count": 15
+     },
+     {
+      "reason": "No reason given",
+      "group": "Unclear",
+      "count": 10
+     },
+     {
+      "reason": "Financial",
+      "group": "Life event",
+      "count": 9
+     },
+     {
+      "reason": "Moving (within area)",
+      "group": "Life event",
+      "count": 5
+     },
+     {
+      "reason": "HOA",
+      "group": "Life event",
+      "count": 4
+     },
+     {
+      "reason": "New vendor",
+      "group": "Service-related",
+      "count": 4
+     },
+     {
+      "reason": "Doing it themselves",
+      "group": "Unclear",
+      "count": 3
+     },
+     {
+      "reason": "Other (CSR)",
+      "group": "Unclear",
+      "count": 3
+     },
+     {
+      "reason": "Passed away",
+      "group": "Life event",
+      "count": 2
+     },
+     {
+      "reason": "Unhappy",
+      "group": "Service-related",
+      "count": 2
+     },
+     {
+      "reason": "Moved to assisted living",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "Moving (lost)",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "Non-payment",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "Switched to as-needed",
+      "group": "Unclear",
+      "count": 1
+     }
+    ]
+   },
+   "callbacks": {
+    "pctOfStops": 1.94,
+    "count": 60
+   },
+   "gps": {
+    "days": 72,
+    "start": "8:08",
+    "end": "16:23",
+    "spanHrs": 8.09,
+    "driveHrs": 1.78,
+    "idlePct": 41.1,
+    "idleMin": 75.0,
+    "milesPerDay": 32.0,
+    "stopsPerDay": 17.2,
+    "invoicesPerDay": 16.8,
+    "prodPerDay": 1835.0,
+    "prodPerDriveHr": 1031.0,
+    "prodPerMile": 57.33,
+    "daysNoGps": 0,
+    "gpsNoProd": 1,
+    "afterHoursTrips": 9,
+    "weekendDays": 3,
+    "earlyEndPct": 15.0
+   },
+   "speeding": {
+    "miles": 1820,
+    "events": 7,
+    "severe": 2,
+    "max": 52,
+    "over80": 0,
+    "per1k": 3.85,
+    "severePer1k": 1.1,
+    "severeEvents": [
+     {
+      "date": "2026-10-07",
+      "time": "10:51 AM",
+      "limit": 20,
+      "speed": 45,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     },
+     {
+      "date": "2026-10-07",
+      "time": "10:51 AM",
+      "limit": 20,
+      "speed": 41,
+      "where": "Spanish Lakes Blvd, Fort Pierce, FL"
+     }
+    ]
+   },
+   "flags": [
+    "Idling 41.1% of engine time"
+   ]
+  },
+  {
+   "route": "26",
+   "branch": "Vero Beach",
+   "technician": "Rob Segroves",
+   "routeType": "pest_lawn",
+   "status": "Active",
+   "monthsWorked": 11,
+   "production": {
+    "avgMonth": 50908.0,
+    "avgMonthFullCredit": 50908.0,
+    "months": [
+     32047.0,
+     39211.0,
+     56120.0,
+     59215.0,
+     54968.0,
+     53885.0,
+     46773.0,
+     44108.0,
+     63843.0,
+     54147.0,
+     55675.0
+    ],
+    "growthPct": 36.3,
+    "growthVsBranch": 26.7,
+    "branchGrowthMedian": 9.6
+   },
+   "accounts": {
+    "gains": 206,
+    "losses": 167,
+    "net": 39,
+    "netValue": 16498.0,
+    "activeEst": 631,
+    "openOrders": 61
+   },
+   "cancels": {
+    "annualPct": 27.3,
+    "all": 158,
+    "service": 30,
+    "life": 97,
+    "unclear": 31,
+    "servicePer100": 0.76,
+    "reasons": [
+     {
+      "reason": "Moving (out of area)",
+      "group": "Life event",
+      "count": 42
+     },
+     {
+      "reason": "Moving (within area)",
+      "group": "Life event",
+      "count": 22
+     },
+     {
+      "reason": "Unhappy",
+      "group": "Service-related",
+      "count": 18
+     },
+     {
+      "reason": "Financial",
+      "group": "Life event",
+      "count": 15
+     },
+     {
+      "reason": "Other (CSR)",
+      "group": "Unclear",
+      "count": 13
+     },
+     {
+      "reason": "New vendor",
+      "group": "Service-related",
+      "count": 12
+     },
+     {
+      "reason": "HOA",
+      "group": "Life event",
+      "count": 9
+     },
+     {
+      "reason": "Switched to as-needed",
+      "group": "Unclear",
+      "count": 7
+     },
+     {
+      "reason": "No reason given",
+      "group": "Unclear",
+      "count": 6
+     },
+     {
+      "reason": "Doing it themselves",
+      "group": "Unclear",
+      "count": 5
+     },
+     {
+      "reason": "Passed away",
+      "group": "Life event",
+      "count": 3
+     },
+     {
+      "reason": "Non-payment",
+      "group": "Life event",
+      "count": 2
+     },
+     {
+      "reason": "Service revised",
+      "group": "Life event",
+      "count": 2
+     },
+     {
+      "reason": "Moving (lost)",
+      "group": "Life event",
+      "count": 1
+     },
+     {
+      "reason": "Remodel",
+      "group": "Life event",
+      "count": 1
+     }
+    ]
+   },
+   "callbacks": {
+    "pctOfStops": 0.13,
+    "count": 5
+   },
+   "gps": {
+    "days": 76,
+    "start": "7:26",
+    "end": "17:07",
+    "spanHrs": 9.04,
+    "driveHrs": 1.71,
+    "idlePct": 44.2,
+    "idleMin": 82.0,
+    "milesPerDay": 34.2,
+    "stopsPerDay": 12.6,
+    "invoicesPerDay": 17.3,
+    "prodPerDay": 2655.0,
+    "prodPerDriveHr": 1553.0,
+    "prodPerMile": 77.64,
+    "daysNoGps": 0,
+    "gpsNoProd": 0,
+    "afterHoursTrips": 0,
+    "weekendDays": 6,
+    "earlyEndPct": 12.0
+   },
+   "speeding": {
+    "miles": 2062,
+    "events": 14,
+    "severe": 3,
+    "max": 63,
+    "over80": 0,
+    "per1k": 6.79,
+    "severePer1k": 1.45,
+    "severeEvents": [
+     {
+      "date": "2026-11-09",
+      "time": "8:12 AM",
+      "limit": 35,
+      "speed": 57,
+      "where": "100 17th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-10-10",
+      "time": "11:55 AM",
+      "limit": 35,
+      "speed": 56,
+      "where": "100 17th St, Vero Beach, FL"
+     },
+     {
+      "date": "2026-10-06",
+      "time": "1:41 PM",
+      "limit": 35,
+      "speed": 55,
+      "where": "17th St, Vero Beach, FL"
+     }
+    ]
+   },
+   "flags": [
+    "Most open orders are from November (holiday backlog)",
+    "Idling 44.2% of engine time"
+   ]
+  },
+  {
+   "route": "28",
+   "branch": "Vero Beach",
+   "technician": "Brian Lasneski",
+   "routeType": "pest_lawn",
+   "status": "Active",
+   "monthsWorked": 3,
+   "production": {
+    "avgMonth": 12225.0,
+    "avgMonthFullCredit": 12225.0,
+    "months": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     12445.0,
+     12554.0,
+     11677.0
+    ],
+    "growthPct": null,
+    "growthVsBranch": null,
+    "branchGrowthMedian": 9.6
+   },
+   "accounts": {
+    "gains": 38,
+    "losses": 0,
+    "net": 38,
+    "netValue": 140069.0,
+    "activeEst": 29,
+    "openOrders": 7
+   },
+   "cancels": {
+    "annualPct": null,
+    "all": 0,
+    "service": 0,
+    "life": 0,
+    "unclear": 0,
+    "servicePer100": 0.0,
+    "reasons": []
+   },
+   "callbacks": {
+    "pctOfStops": 0.0,
+    "count": 0
+   },
+   "gps": {
+    "days": 62,
+    "start": "6:48",
+    "end": "18:14",
+    "spanHrs": 11.08,
+    "driveHrs": 2.75,
+    "idlePct": 42.3,
+    "idleMin": 121.0,
+    "milesPerDay": 55.2,
+    "stopsPerDay": 29.1,
+    "invoicesPerDay": 7.1,
+    "prodPerDay": 594.0,
+    "prodPerDriveHr": 216.0,
+    "prodPerMile": 10.76,
+    "daysNoGps": 0,
+    "gpsNoProd": 1,
+    "afterHoursTrips": 12,
+    "weekendDays": 2,
+    "earlyEndPct": 6.0
+   },
+   "speeding": {
+    "miles": 3442,
+    "events": 2,
+    "severe": 0,
+    "max": 62,
+    "over80": 0,
+    "per1k": 0.58,
+    "severePer1k": 0.0,
+    "severeEvents": []
+   },
+   "flags": [
+    "Partial year (3 months)",
+    "Gains look like accounts transferred in, not new sales",
+    "Time-in/out not reliably recorded",
+    "Idling 42.3% of engine time",
+    "224 trips without logging in",
+    "29.1 GPS stops a day vs 7.1 invoices"
+   ]
+  },
+  {
+   "route": "29",
+   "branch": "Vero Beach",
+   "technician": "John Schultz",
+   "routeType": "service",
+   "status": "Active",
+   "monthsWorked": 3,
+   "production": {
+    "avgMonth": 4415.0,
+    "avgMonthFullCredit": 6319.0,
+    "months": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     547.0,
+     4700.0,
+     7999.0
+    ],
+    "growthPct": null,
+    "growthVsBranch": null,
+    "branchGrowthMedian": 9.6
+   },
+   "accounts": {
+    "gains": 26,
+    "losses": 0,
+    "net": 26,
+    "netValue": 13224.0,
+    "activeEst": 77,
+    "openOrders": 4
+   },
+   "cancels": {
+    "annualPct": 0.0,
+    "all": 0,
+    "service": 0,
+    "life": 0,
+    "unclear": 0,
+    "servicePer100": null,
+    "reasons": []
+   },
+   "callbacks": {
+    "pctOfStops": null,
+    "count": 11
+   },
+   "gps": {
+    "days": 33,
+    "start": "7:59",
+    "end": "15:04",
+    "spanHrs": 7.14,
+    "driveHrs": 3.02,
+    "idlePct": 14.9,
+    "idleMin": 32.0,
+    "milesPerDay": 89.4,
+    "stopsPerDay": 9.6,
+    "invoicesPerDay": 4.2,
+    "prodPerDay": 471.0,
+    "prodPerDriveHr": 156.0,
+    "prodPerMile": 5.27,
+    "daysNoGps": 8,
+    "gpsNoProd": 9,
+    "afterHoursTrips": 2,
+    "weekendDays": 1,
+    "earlyEndPct": 48.0
+   },
+   "speeding": {
+    "miles": 2959,
+    "events": 11,
+    "severe": 5,
+    "max": 110,
+    "over80": 1,
+    "per1k": 3.72,
+    "severePer1k": 1.69,
+    "severeEvents": [
+     {
+      "date": "2026-11-12",
+      "time": "11:51 AM",
+      "limit": 45,
+      "speed": 110,
+      "where": "4007 Jimmy Buffett Mem Hwy, Vero Beach, FL"
+     },
+     {
+      "date": "2026-10-16",
+      "time": "2:32 PM",
+      "limit": 35,
+      "speed": 62,
+      "where": "8155 9th St SW, Vero Beach, FL"
+     },
+     {
+      "date": "2026-10-15",
+      "time": "3:15 PM",
+      "limit": 35,
+      "speed": 61,
+      "where": "699 74th Ave SW, Vero Beach, FL"
+     },
+     {
+      "date": "2026-10-15",
+      "time": "3:15 PM",
+      "limit": 35,
+      "speed": 57,
+      "where": "7875 9th St SW, Vero Beach, FL"
+     },
+     {
+      "date": "2026-11-30",
+      "time": "1:01 PM",
+      "limit": 35,
+      "speed": 56,
+      "where": "535 Point Ln, Vero Beach, FL"
+     }
+    ]
+   },
+   "flags": [
+    "Partial year (3 months)",
+    "Gains look like accounts transferred in, not new sales",
+    "30% of credited $ is shared two-tech work",
+    "High callback rate",
+    "8 production days with no GPS on their truck",
+    "9.6 GPS stops a day vs 4.2 invoices",
+    "Max speed 110 mph: check for a GPS error",
+    "110 mph reading looks like a GPS error: verify"
+   ]
+  }
+ ]
+}

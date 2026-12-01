@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ProfileReviewCard from "@/components/tech-review/ProfileReviewCard";
 import { notFound, redirect } from "next/navigation";
 import { Card, PageHeader } from "@/components/ui";
 import { requireUser, branchLocked } from "@/lib/auth";
@@ -349,6 +350,7 @@ export default async function TeamMemberPage({ params }: { params: Promise<{ id:
         )}
       </Card>
 
+      <ProfileReviewCard employeeId={e.id} user={user} />
       {/* New-hire 30 / 60-day reviews */}
       <Card className="p-0 overflow-hidden mt-5">
         <div className="px-4 py-3 border-b border-line text-sm font-medium text-ink">New-hire reviews</div>

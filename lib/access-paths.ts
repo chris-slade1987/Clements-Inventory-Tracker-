@@ -79,6 +79,9 @@ const RULES: [RegExp, string][] = [
   [/^\/management\/people\/pto(\/|$)/, "pto-calendar"],
   [/^\/management\/people\/callouts(\/|$)/, "callouts"],
   [/^\/management\/people\/reviews(\/|$)/, "reviews"],
+  // Annual technician reviews: only the LIST is grant-gated. `/reviews/technician/[id]`
+  // is left unmapped (self-guarded) so the technician can open their own review.
+  [/^\/reviews\/technician\/?$/, "tech-reviews"],
   [/^\/management\/people\/jobs(\/|$)/, "hiring"],
   [/^\/management\/people\/candidates(\/|$)/, "candidates"],
   [/^\/management\/people\/hiring-templates(\/|$)/, "hiring-templates"],

@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { Card, PageHeader, EmptyState } from "@/components/ui";
 import { Gauge } from "@/components/motivation";
 import { getTechRouteView } from "@/lib/branch-production-ingest";
+import MyReviewBanner from "@/components/tech-review/MyReviewBanner";
 
 // Technician route/tech home — a field tech's own route completion, production and the
 // accounts they still owe this month. Mobile-first (techs are on phones). Matched to the
@@ -23,6 +24,7 @@ export default async function MyRoutePage() {
     return (
       <div className="space-y-5">
         <PageHeader title="Your route" subtitle={user.name?.split(" ")[0] ? `Hi, ${user.name.split(" ")[0]}` : undefined} />
+        <MyReviewBanner user={user} />
         <EmptyState
           title="No route linked yet"
           hint="We couldn't match your login to a route in this month's loaded reports. Ask your branch manager to link your route — then your stops, completion and accounts to catch up will show here."
@@ -40,6 +42,7 @@ export default async function MyRoutePage() {
         title="Your route"
         subtitle={`Route ${view.route} · ${monthLabel(view.periodKey)}`}
       />
+      <MyReviewBanner user={user} />
 
       {/* Completion hero */}
       <Card className="p-5">

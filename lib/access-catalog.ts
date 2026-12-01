@@ -40,7 +40,7 @@ export const MODULES: AccessModule[] = [
   { id: "mybranch", name: "My Branch", sub: "Branch operations", items: [
     { id: "my-branch", name: "Branch Dashboard" }, { id: "team", name: "My Team", ve: true }, { id: "inspections", name: "Vehicle Inspections" },
     { id: "warehouse", name: "Warehouse Inspection", ve: true }, { id: "qc", name: "Quality Control", ve: true }, { id: "branch-hub", name: "Branch Hub / Documents" },
-    { id: "scorecard", name: "My Scorecard", ve: true, note: "Edit = sign" }, { id: "branch-training", name: "Team Training" }, { id: "branch-pto", name: "Branch PTO" },
+    { id: "scorecard", name: "My Scorecard", ve: true, note: "Edit = sign" }, { id: "tech-reviews", name: "Annual Technician Reviews", ve: true, note: "`/reviews/technician` (list + branch progress) and `/reviews/technician/[id]` (the interactive review form). COO 2026-12-01. KPIs come from the PestPac + Verizon review data file and are never editable; Edit = set/reset targets (with a reason), mark a number as a data problem, confirm/overturn speeding, the four 3-2-1 ratings, comments, and approve (manager certification). Edit = super admins/admins, the branch manager of the tech's branch, and the tech's org-chart supervisor; View = HR (April) and senior leadership. On approval HR and the technician are notified; the technician sees and signs their own review (self-guarded, not grant-gated). Also shown on the employee profile and the manager home to-do list (due Dec 20)." }, { id: "tech-review-comp", name: "Technician Reviews · Compensation upload", note: "Super admins and HR load each technician's year-to-date pay (Paychex stubs) for the reviews (`POST /api/tech-reviews/compensation`, self-guarded). Each person's pay appears ONLY on their own review — to the technician, their reviewing manager, super admins and HR — never on a shared or grouped view." }, { id: "branch-training", name: "Team Training" }, { id: "branch-pto", name: "Branch PTO" },
     { id: "branch-command", name: "Branch Command", ve: true, note: "Weekly branch cockpit — fed scoreboard + AI forced-feedback + attested weekly sign-off. Edit = respond / sign." }, { id: "expenses", name: "Command Center · Expenses", ve: true, note: "`/branch-command/expenses` — super admins only (COO 2026-11-30). Month-to-date QuickBooks expenses by branch + category, payroll split by branch from the Paychex journals, benchmarked against Command Center production and MBR budget ratios. Edit = upload the weekly QuickBooks exports + payroll PDFs, assign payroll names to branches. Self-guards on isSuperAdmin; the toggle tab only shows to super admins." },
     { id: "routing-approval", name: "Routes", ve: true, note: "Monthly routing review (\"Routes\", `/routing-approval`) — map + per-tech sign-off + scoped optimizer (stop / day order / week / month) with before→after efficiency + PestPac change-set export. Edit = approve / sign. Upload is admin-only." },
     { id: "cancellations", name: "Cancellation Center", ve: true, note: "`/management/cancellations`, in the Company center nav (COO 2026-11-16: super admins, admins and branch managers; 2026-11-21: + service advisors, view, pinned to their branch). PestPac Gain & Loss Report (one month, sorted by Branch, Route) broken out by branch, division, service type, route/technician, city and account value, with an MBR cancellations variance check. View = dashboard (branch managers pinned to their branch); Edit = upload a month (admin role only; the API also requires role admin)." },
@@ -132,23 +132,23 @@ export const DEFAULT_GRANTS: Record<string, Grants> = {
   // pages self-guard with canManageAccessRights (Chris, Julie, April). Catalog
   // editing (products, stock-import, confirm/Catalog Review, product-requests) is
   // ALSO super-admin-only now — excluded here and self-guarded with isSuperAdmin.
-  admin: allAccess(["access-rights", "connections", "copilot-insights", "product-requests", "products", "stock-import", "confirm", "scan-intel", "expenses", "sl-seller-match"]),
-  field_ops: allAccess(["connections", "copilot-insights", "product-requests", "products", "stock-import", "confirm", "scan-intel", "sl-seller-match"]),
+  admin: allAccess(["access-rights", "connections", "copilot-insights", "product-requests", "products", "stock-import", "confirm", "scan-intel", "expenses", "sl-seller-match", "tech-review-comp"]),
+  field_ops: allAccess(["connections", "copilot-insights", "product-requests", "products", "stock-import", "confirm", "scan-intel", "sl-seller-match", "tech-review-comp"]),
   manager: {
     "my-branch": true, team: "edit", inspections: true, warehouse: "edit", qc: "edit", "branch-hub": true,
-    scorecard: "edit", "branch-training": true, "branch-pto": true, "branch-command": "edit", "routing-approval": "edit", checklists: "edit", sops: "edit",
+    scorecard: "edit", "tech-reviews": "edit", "branch-training": true, "branch-pto": true, "branch-command": "edit", "routing-approval": "edit", checklists: "edit", sops: "edit",
     dashboard: true, "check-in": true, "check-out": true, stock: true, "stock-count": true, history: true, reconcile: true, reports: true, "photo-catalog": true, "product-profile": true,
     fleet: true, "fleet-detail": true, "fleet-inspect": true, "fleet-assign": true, "fleet-fuel": true, "fleet-retired": true,
     management: "view", cancellations: "view", scorecards: "view", audits: "view", people: "view", "sales-team": "view", "sales-other": true, weather: true, ...SELF_BASIC,
   },
   senior: {
     board: "view", management: "view", executive: "view", benchmarking: true, insights: true, "sales-attrition": "view", compliance: "view", "system-map": true,
-    "checklist-oversight": true, "branch-command-oversight": true, "routing-oversight": true, scorecards: "view", audits: "view", insurance: "view", documents: "view", "field-ops": true,
+    "checklist-oversight": true, "branch-command-oversight": true, "routing-oversight": true, scorecards: "view", "tech-reviews": "view", audits: "view", insurance: "view", documents: "view", "field-ops": true,
     "sop-library": "edit", sops: "view", weather: true,
     people: "view", org: true, ...SELF_BASIC,
   },
   hr: {
-    "hr-home": true, people: "edit", "people-profile": "edit", "pto-calendar": true, callouts: true, reviews: true, hiring: true,
+    "hr-home": true, people: "edit", "people-profile": "edit", "pto-calendar": true, callouts: true, reviews: true, "tech-reviews": "view", "tech-review-comp": true, hiring: true,
     candidates: true, "hiring-templates": true, prehires: true, former: true, org: true, "handbook-acks": true,
     // Catalog Review ("confirm") was removed from HR — catalog editing is now
     // super-admin-only.

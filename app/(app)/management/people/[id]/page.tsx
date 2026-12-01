@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ProfileReviewCard from "@/components/tech-review/ProfileReviewCard";
 import { notFound, redirect } from "next/navigation";
 import { Card, PageHeader } from "@/components/ui";
 import PrintButton from "@/components/PrintButton";
@@ -480,6 +481,7 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
       </Card>
 
       {/* New-hire 30 / 60-day reviews */}
+      <ProfileReviewCard employeeId={e.id} user={user} />
       <Card className="p-0 overflow-hidden mb-5">
         <div className="px-4 py-3 border-b border-line flex items-center justify-between">
           <div className="text-sm font-medium text-ink">New-hire reviews</div>

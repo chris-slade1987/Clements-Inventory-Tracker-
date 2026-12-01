@@ -1,0 +1,747 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { btn } from "@/components/ui";
+import {
+  METRICS, RATING_ITEMS, COMMENT_PROMPTS, TIERS, BAND_LABEL, TARGET_REASONS, SPEED_LABEL,
+  scoreReview, speedStatusFromData, tierWithoutOverrides, callbackBand, speedOutcome, daysUntilDue,
+  type Inputs, type MetricKey, type TargetOverride, type MetricResult, type Band,
+} from "@/lib/tech-review-score";
+import type { CompEstimate } from "@/lib/tech-review-comp";
+import { ScoreDial, MonthlyBars, Bullet, Donut, StackBar, DayTimeline, CompareBars, WeightRow, LineChart, money, pct, C } from "./Viz";
+
+// ── Types handed down from the server page ───────────────────────────────────
+export type ReviewTech = {
+  route: string; branch: string; technician: string; routeType: "pest_lawn" | "service"; monthsWorked: number | null;
+  production: { avgMonth: number | null; avgMonthFullCredit: number | null; months: number[]; growthPct: number | null; growthVsBranch: number | null; branchGrowthMedian: number | null };
+  accounts: { gains: number | null; losses: number | null; net: number | null; netValue: number | null; activeEst: number | null; openOrders: number | null };
+  cancels: { annualPct: number | null; all: number | null; service: number | null; life: number | null; unclear: number | null; servicePer100: number | null; reasons: { reason: string; group: string; count: number }[] };
+  callbacks: { pctOfStops: number | null; count: number | null };
+  gps: null | { days: number | null; start: string; end: string; spanHrs: number | null; driveHrs: number | null; idlePct: number | null; milesPerDay: number | null; invoicesPerDay: number | null; prodPerDay: number | null; daysNoGps: number | null; afterHoursTrips: number | null; weekendDays: number | null; earlyEndPct: number | null };
+  speeding: { miles: number | null; events: number | null; severe: number | null; max: number | null; over80: number | null; per1k: number | null; severePer1k: number | null; severeEvents: { date: string; time: string; limit: number; speed: number; where: string }[] };
+  flags: string[];
+};
+export type ReviewBench = { avgMonthPestLawn: number | null; growthPct: number | null; annualCancelPct: number | null; callbacksPct: number | null; idlePct: number | null; prodPerDay: number | null; severePer1k: number | null; monthlyPestLawnMedian: number[] };
+export type ReviewInspection = { id: string; month: number; date: string; grade: string; score: number; maxScore: number; scorePct: number; ratings: Record<string, number>; ratingIssues: Record<string, string>; checks: Record<string, boolean>; notes: string | null; inspectorName: string | null; vehicle: { name: string } | null; photos: { id: string; kind: string; photoUrl: string }[] };
+export type ReviewState = {
+  id: string; year: number; status: string; technicianName: string;
+  targets: Partial<Record<MetricKey, TargetOverride>>; nextYear: Record<string, { target?: number | null; by?: string; note?: string }>;
+  exclusions: Partial<Record<MetricKey, { reason: string }>>; speedingDecision: "confirmed" | "overturned" | null; speedingNote: string | null;
+  ratings: Record<string, { score?: number | null; note?: string }>; comments: Record<string, string>;
+  overrideLog: { at: string; by: string; field: string; before: unknown; after: unknown; reason?: string }[];
+  approvedAt: string | null; approvedByName: string | null; acknowledgedAt: string | null; acknowledgedName: string | null;
+};
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"];
+const GROUP_COLOR: Record<string, string> = { "Service-related": "#0b3d20", "Life event": "#74a96e", Unclear: "#c3dac9" };
+const fmtMetric = (k: MetricKey, v: number | null) => (v == null ? "—" : k === "production" ? money(v) : k === "growth" ? `${v > 0 ? "+" : ""}${v.toFixed(1)}%` : pct(v));
+const fmtTarget = (k: MetricKey, v: number | null) => (v == null ? "—" : k === "production" ? money(v) : `${v}%`);
+
+function Section({ id, eyebrow, title, sub, children, aside }: { id: string; eyebrow: string; title: string; sub?: ReactNode; children: ReactNode; aside?: ReactNode }) {
+  return (
+    <section id={id} className="scroll-mt-24">
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <div className="text-[11px] uppercase tracking-[0.18em] text-muted">{eyebrow}</div>
+          <h2 className="text-xl font-light tracking-tight text-ink">{title}</h2>
+          {sub ? <p className="mt-0.5 max-w-3xl text-sm text-muted">{sub}</p> : null}
+        </div>
+        {aside}
+      </div>
+      {children}
+    </section>
+  );
+}
+function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`surface-light rounded-2xl border border-line bg-white p-4 text-ink shadow-sm sm:p-5 ${className}`}>{children}</div>;
+}
+function BandBadge({ band, state }: { band: Band | null; state?: MetricResult["state"] }) {
+  if (state === "excluded") return <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">Left out · data problem</span>;
+  if (state === "no_data") return <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">Not enough history</span>;
+  if (state === "needs_target") return <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">Needs a target</span>;
+  if (band == null) return null;
+  const cls = band === 3 ? "bg-emerald-600 text-white" : band === 2 ? "bg-brand-100 text-brand-800" : "bg-amber-100 text-amber-800";
+  return <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${cls}`}>{BAND_LABEL[band]}</span>;
+}
+
+export default function TechReviewForm(props: {
+  review: ReviewState; tech: ReviewTech; bench: ReviewBench; periodLabel: string; dueDate: string;
+  inspections: ReviewInspection[]; comp: { estimate: CompEstimate; paydaysYtd: number; paydaysFullYear: number; hireDate?: string; commissionRate?: string } | null;
+  canEdit: boolean; isTech: boolean; canReopen: boolean; canSeePay: boolean; viewerName: string; supervisorName: string | null; approverView: boolean;
+}) {
+  const { tech, bench, canEdit, isTech } = props;
+  const router = useRouter();
+  const [rv, setRv] = useState<ReviewState>(props.review);
+  const locked = rv.status === "approved" || rv.status === "acknowledged";
+  const editable = canEdit && !locked;
+  const [saving, setSaving] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [err, setErr] = useState<string | null>(null);
+
+  const inputs: Inputs = useMemo(() => ({
+    routeType: tech.routeType,
+    values: { production: tech.production.avgMonth, growth: tech.production.growthPct, cancels: tech.cancels.annualPct, idle: tech.gps?.idlePct ?? null },
+    targets: rv.targets, exclusions: rv.exclusions, ratings: rv.ratings,
+    speedStatus: speedStatusFromData(tech.speeding), speedingDecision: rv.speedingDecision,
+  }), [tech, rv.targets, rv.exclusions, rv.ratings, rv.speedingDecision]);
+  const res = useMemo(() => scoreReview(inputs), [inputs]);
+  const plainTier = useMemo(() => tierWithoutOverrides(inputs), [inputs]);
+  const speed = speedOutcome(inputs.speedStatus, rv.speedingDecision);
+
+  async function send(body: unknown): Promise<boolean> {
+    setSaving("saving"); setErr(null);
+    const r = await fetch(`/api/tech-reviews/${rv.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); setErr(j.error ?? "Couldn't save"); setSaving("error"); return false; }
+    setSaving("saved"); return true;
+  }
+  async function save(patch: Record<string, unknown>, local: Partial<ReviewState>, logField?: { field: string; before: unknown; after: unknown; reason?: string }) {
+    const ok = await send({ action: "save", patch });
+    if (ok) setRv((s) => ({ ...s, ...local, status: s.status === "not_started" ? "in_progress" : s.status, overrideLog: logField ? [...s.overrideLog, { at: new Date().toISOString(), by: props.viewerName, ...logField }] : s.overrideLog }));
+    return ok;
+  }
+  // Debounced saves for typing (ratings notes, comments).
+  const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  function debounced(key: string, fn: () => void) { clearTimeout(timers.current[key]); timers.current[key] = setTimeout(fn, 700); }
+
+  const daysLeft = daysUntilDue(props.dueDate);
+  const ready = res.ratingsComplete || locked;
+  const shownScore = ready ? res.score : null;
+  const tierLabel = ready && res.tier ? TIERS[res.tier].label : "In progress";
+  const tierSub = ready && res.increasePct != null ? (res.increasePct > 0 ? `+${res.increasePct.toFixed(1)}% commission` : "No increase") : "Score shows once rated";
+  const overrides = [
+    ...METRICS.filter((m) => rv.targets[m.key]).map((m) => ({ k: `t-${m.key}`, text: `${m.label} target set to ${fmtTarget(m.key, rv.targets[m.key]!.meets)}${rv.targets[m.key]!.exceeds != null ? ` (goal ${fmtTarget(m.key, rv.targets[m.key]!.exceeds ?? null)})` : ""}`, reason: rv.targets[m.key]!.reason })),
+    ...METRICS.filter((m) => rv.exclusions[m.key]).map((m) => ({ k: `x-${m.key}`, text: `${m.label} left out as a data problem`, reason: rv.exclusions[m.key]!.reason })),
+    ...(rv.speedingDecision === "overturned" ? [{ k: "sp", text: `Speeding ${SPEED_LABEL[inputs.speedStatus]} overturned`, reason: rv.speedingNote ?? undefined }] : []),
+  ];
+  const tierChanged = !!res.tier && !!plainTier && res.tier !== plainTier && overrides.length > 0;
+
+  return (
+    <div className="space-y-8 pb-24">
+      {/* ── Hero ── */}
+      <div className="overflow-hidden rounded-3xl bg-forest-grad text-[#eef4f0] shadow-lg">
+        <div className="flex flex-col gap-6 p-5 sm:p-7 lg:flex-row lg:items-center">
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] uppercase tracking-[0.18em] text-[#a7bdb0]">{props.review.year} annual technician review · {props.periodLabel}</div>
+            <h1 className="mt-1 text-3xl font-light tracking-tight sm:text-4xl">{tech.technician}</h1>
+            <div className="mt-2 flex flex-wrap gap-2 text-xs">
+              {[`Route ${tech.route}`, tech.branch, tech.routeType === "service" ? "Service route" : "Pest & lawn route", tech.monthsWorked ? `${tech.monthsWorked} months on route` : null, props.supervisorName ? `Manager: ${props.supervisorName}` : null]
+                .filter(Boolean).map((t) => <span key={t as string} className="rounded-full border border-white/15 bg-white/5 px-2.5 py-1">{t}</span>)}
+            </div>
+            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                { l: "Avg monthly production", v: money(tech.production.avgMonth) },
+                { l: "Route growth", v: fmtMetric("growth", tech.production.growthPct) },
+                { l: "Driving safety", v: SPEED_LABEL[speed.effective] + (speed.pending ? " · to check" : "") },
+                { l: "Status", v: rv.status === "acknowledged" ? "Signed by both" : rv.status === "approved" ? "Approved" : rv.status === "in_progress" ? "In progress" : "Not started" },
+              ].map((x) => (
+                <div key={x.l} className="rounded-xl border border-white/10 bg-white/[.04] px-3 py-2.5">
+                  <div className="text-[10.5px] uppercase tracking-wider text-[#a7bdb0]">{x.l}</div>
+                  <div className="mt-0.5 text-lg font-light tabular-nums">{x.v}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="flex shrink-0 flex-col items-center gap-1">
+            <ScoreDial score={shownScore} label={tierLabel} sub={tierSub} />
+            {!locked && !isTech ? <div className="text-xs text-[#a7bdb0]">{daysLeft >= 0 ? `Due Dec 20 · ${daysLeft} day${daysLeft === 1 ? "" : "s"} left` : "Past the Dec 20 due date"}</div> : null}
+          </div>
+        </div>
+        <nav className="flex gap-1 overflow-x-auto border-t border-white/10 px-3 py-2 text-xs sm:px-5">
+          {[["safety", "Safety"], ["performance", "Performance"], ["discussion", "Discussion"], ["ratings", "Ratings & comments"], ...(props.canSeePay ? [["pay", "Compensation"]] : []), ["summary", "Score"], ["signoff", "Sign-off"]].map(([id, l]) => (
+            <a key={id} href={`#${id}`} className="shrink-0 rounded-full px-3 py-1.5 text-[#cfe0d6] hover:bg-white/10 hover:text-white">{l}</a>
+          ))}
+        </nav>
+      </div>
+
+      {/* ── Save state / errors / approver view ── */}
+      {err ? <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">{err}</div> : null}
+      {editable ? <div className="sticky top-2 z-30 -mt-4 flex justify-end"><span className="surface-light rounded-full border border-line px-3 py-1 text-xs text-muted shadow-sm">{saving === "saving" ? "Saving…" : saving === "saved" ? "All changes saved" : saving === "error" ? "Not saved" : "Changes save automatically"}</span></div> : null}
+      {!isTech && overrides.length ? (
+        <Panel className={tierChanged ? "border-amber-300 bg-amber-50/60" : ""}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-medium text-ink">Manager overrides on this review ({overrides.length})</h3>
+            {tierChanged ? <span className="rounded-full bg-amber-200 px-2.5 py-0.5 text-xs font-medium text-amber-900">Changed the result: {TIERS[plainTier!].label} → {TIERS[res.tier!].label}</span> : <span className="text-xs text-muted">Result unchanged by overrides</span>}
+          </div>
+          <ul className="mt-2 space-y-1 text-sm">{overrides.map((o) => <li key={o.k} className="text-ink">{o.text}{o.reason ? <span className="text-muted"> — {o.reason}</span> : null}</li>)}</ul>
+        </Panel>
+      ) : null}
+
+      {/* ── 1. Driving safety (gate) ── */}
+      <Section id="safety" eyebrow="1 · High priority" title="Driving safety" sub="Verizon Connect speeding events, Aug 31 – Nov 30, per 1,000 miles driven. Severe means 20+ mph over the limit or 80+ mph. This isn't averaged into the score; it decides the most the result can be.">
+        <SafetyPanel tech={tech} bench={bench} rv={rv} editable={editable} isTech={isTech}
+          onDecide={async (d, note) => save({ speedingDecision: d, speedingNote: note }, { speedingDecision: d, speedingNote: note }, { field: "speeding", before: rv.speedingDecision ?? "pending", after: d ?? "pending", reason: note })} />
+      </Section>
+
+      {/* ── 2. Scored performance ── */}
+      <Section id="performance" eyebrow="2 · Scored" title="Route performance" sub="Each item is Exceeds (3), Met (2) or Below (1) against its target, then weighted. A manager can change a target or leave out a number with a data problem; both need a reason and are logged.">
+        <div className="space-y-4">
+          <ProductionPanel tech={tech} bench={bench} result={res.metrics[0]} rv={rv} editable={editable} isTech={isTech}
+            onTarget={(o) => setTarget("production", o)}
+            onExclude={(x) => exclude("production", x)}
+            onNextYear={(n) => save({ nextYear: { production: n } }, { nextYear: { ...rv.nextYear, production: n } })} />
+          <div className="grid gap-4 lg:grid-cols-3">
+            {(["growth", "cancels", "idle"] as MetricKey[]).map((k) => (
+              <MetricCard key={k} k={k} tech={tech} bench={bench} result={res.metrics.find((m) => m.key === k)!} rv={rv} editable={editable} isTech={isTech}
+                onTarget={(o) => setTarget(k, o)} onExclude={(x) => exclude(k, x)} />
+            ))}
+          </div>
+        </div>
+      </Section>
+
+      {/* ── 3. Discussion only ── */}
+      <Section id="discussion" eyebrow="3 · Discussion only — not scored" title="Patterns to talk through" sub="These help the conversation. None of them changes the score this year.">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <CallbacksPanel tech={tech} bench={bench} />
+          <CancelReasonsPanel tech={tech} />
+          <DayPanel tech={tech} bench={bench} />
+          <AccountsPanel tech={tech} />
+        </div>
+        <div className="mt-4"><InspectionsPanel items={props.inspections} /></div>
+        {!isTech && tech.flags.length ? (
+          <Panel className="mt-4">
+            <h3 className="text-sm font-medium text-ink">Data notes for the manager</h3>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">{tech.flags.map((f) => <li key={f}>{f}</li>)}</ul>
+          </Panel>
+        ) : null}
+      </Section>
+
+      {/* ── 4. Ratings + comments ── */}
+      <Section id="ratings" eyebrow="4 · Manager-rated · 30% of the score" title="Technician performance" sub="3 = exceeded expectations, 2 = met expectations, 1 = improvement needed.">
+        <Panel>
+          <div className="divide-y divide-line">
+            {RATING_ITEMS.map((it) => {
+              const cur = rv.ratings[it.key] ?? {};
+              return (
+                <div key={it.key} className="grid gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                  <div className="text-sm text-ink">{it.label}</div>
+                  <div className="flex gap-1.5" role="radiogroup" aria-label={it.label}>
+                    {[3, 2, 1].map((s) => {
+                      const on = cur.score === s;
+                      return (
+                        <button key={s} type="button" role="radio" aria-checked={on} disabled={!editable}
+                          onClick={() => { const v = { ...cur, score: s }; setRv((x) => ({ ...x, ratings: { ...x.ratings, [it.key]: v } })); send({ action: "save", patch: { ratings: { [it.key]: v } } }); }}
+                          className={`h-11 min-w-[88px] rounded-xl border px-3 text-sm transition-colors ${on ? (s === 3 ? "border-emerald-700 bg-emerald-700 text-white" : s === 2 ? "border-brand-700 bg-brand-700 text-white" : "border-amber-500 bg-amber-100 text-amber-900") : "border-line bg-white text-ink hover:bg-brand-50"} disabled:cursor-default`}>
+                          {s} · {s === 3 ? "Exceeded" : s === 2 ? "Met" : "Improve"}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {editable || cur.note ? (
+                    <input className="sm:col-span-2 w-full rounded-lg border border-line px-3 py-2 text-sm text-ink placeholder:text-muted" placeholder="Notes (optional)" defaultValue={cur.note ?? ""} readOnly={!editable}
+                      onChange={(e) => { const v = { ...cur, note: e.target.value }; setRv((x) => ({ ...x, ratings: { ...x.ratings, [it.key]: { ...x.ratings[it.key], note: v.note } } })); debounced(`r-${it.key}`, () => send({ action: "save", patch: { ratings: { [it.key]: { ...rv.ratings[it.key], ...v } } } })); }} />
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        </Panel>
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          {COMMENT_PROMPTS.map((p, i) => (
+            <Panel key={p.key} className={i === COMMENT_PROMPTS.length - 1 ? "lg:col-span-2" : ""}>
+              <label className="block">
+                <span className="text-sm font-medium text-ink">{p.label}</span>
+                <span className="block text-xs text-muted">{p.hint}</span>
+                {editable ? (
+                  <textarea rows={3} className="mt-2 w-full rounded-lg border border-line px-3 py-2 text-sm text-ink" defaultValue={rv.comments[p.key] ?? ""}
+                    onChange={(e) => { const v = e.target.value; setRv((x) => ({ ...x, comments: { ...x.comments, [p.key]: v } })); debounced(`c-${p.key}`, () => send({ action: "save", patch: { comments: { [p.key]: v } } })); }} />
+                ) : <p className="mt-2 whitespace-pre-wrap text-sm text-ink">{rv.comments[p.key] || <span className="text-muted">—</span>}</p>}
+              </label>
+            </Panel>
+          ))}
+        </div>
+      </Section>
+
+      {/* ── 5. Compensation ── */}
+      {props.canSeePay ? (
+        <Section id="pay" eyebrow="5 · Your total compensation" title="What you earn — annualized estimate"
+          sub={props.comp ? `An estimate, not a pay statement: ${props.comp.paydaysYtd} of ${props.comp.paydaysFullYear} paydays so far this year (through the Nov 27 pay stub)${props.comp.paydaysYtd < props.comp.paydaysFullYear ? `, scaled to a full year of ${props.comp.paydaysFullYear} paydays` : ""}. Benefits use your current enrollment.` : undefined}>
+          {props.comp ? <PayPanel comp={props.comp} /> : <Panel><p className="text-sm text-muted">Compensation hasn&rsquo;t been loaded for this review yet. A super admin or HR uploads it from the reviews overview.</p></Panel>}
+        </Section>
+      ) : null}
+
+      {/* ── 6. Score summary ── */}
+      <Section id="summary" eyebrow="6 · Result" title="How the score adds up">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <Panel>
+            {res.metrics.map((m) => <WeightRow key={m.key} label={`${m.label} · ${m.state === "scored" ? BAND_LABEL[m.band as Band] : "—"}`} weight={ready ? m.effectiveWeight : m.weight} band={m.band} state={m.state} />)}
+            <WeightRow label={`Manager ratings · ${res.ratingsComplete ? `avg ${res.ratingsAvg!.toFixed(2)}` : "not finished"}`} weight={ready ? res.ratingsEffectiveWeight : 30} band={res.ratingsComplete ? res.ratingsAvg : null} state={res.ratingsComplete ? "scored" : "needs"} />
+            {!ready ? <p className="mt-2 text-xs text-muted">Weights shown before re-weighting. Items with no data or left out drop out and the rest scale up once the review is complete.</p> : null}
+            <div className="mt-3 grid gap-1 border-t border-line pt-3 text-xs text-muted">
+              <div>Callbacks · 0% — never counted against a technician.</div>
+              <div>Vehicle inspections · 0% this year — scored from the 2027 review.</div>
+            </div>
+          </Panel>
+          <Panel className="flex flex-col items-center justify-center text-center">
+            <ScoreDial score={shownScore} label={tierLabel} sub="out of 3.00" onForest={false} />
+            <div className="mt-2 text-sm text-ink">{!ready ? "Finish the four ratings to see the result" : res.increasePct == null ? "—" : res.increasePct > 0 ? `Qualifies for a +${res.increasePct.toFixed(1)}% commission increase` : "No commission increase this year"}</div>
+            {ready && res.capped ? <div className="mt-2 rounded-lg bg-amber-50 px-3 py-1.5 text-xs text-amber-900">Capped by the confirmed speeding {res.capped === "fail" ? "Fail" : "Caution"} (would have been {TIERS[res.rawTier!].label})</div> : null}
+            <div className="mt-3 text-[11px] text-muted">Exceptional 2.60+ · +1.0% &nbsp;·&nbsp; Strong 2.00+ · +0.5% &nbsp;·&nbsp; Developing · none</div>
+          </Panel>
+        </div>
+      </Section>
+
+      {/* ── 7. Sign-off ── */}
+      <Section id="signoff" eyebrow="7 · Sign-off" title="Certification and acknowledgment">
+        <SignOff rv={rv} blockers={res.blockers} editable={editable} canEdit={canEdit} isTech={isTech} canReopen={props.canReopen} viewerName={props.viewerName}
+          onApprove={async (name) => { if (await send({ action: "approve", signedName: name })) router.refresh(); }}
+          onAck={async (name) => { if (await send({ action: "acknowledge", signedName: name })) router.refresh(); }}
+          onReopen={async (reason) => { if (await send({ action: "reopen", reason })) router.refresh(); }} />
+      </Section>
+
+      {!isTech && rv.overrideLog.length ? (
+        <details className="surface-light rounded-2xl border border-line p-4 text-sm">
+          <summary className="cursor-pointer text-ink">Change log ({rv.overrideLog.length})</summary>
+          <ul className="mt-3 space-y-1.5 text-xs">
+            {[...rv.overrideLog].reverse().map((l, i) => (
+              <li key={i} className="text-muted"><span className="text-ink">{new Date(l.at).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · {l.by}</span> — {l.field}: {JSON.stringify(l.before)} → {JSON.stringify(l.after)}{l.reason ? ` (${l.reason})` : ""}</li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </div>
+  );
+
+  function setTarget(k: MetricKey, o: TargetOverride | null) {
+    return save({ targets: { [k]: o } }, {}, { field: `target.${k}`, before: rv.targets[k] ?? "company target", after: o ?? "company target", reason: o?.reason ?? "Reset to the company target" })
+      .then((ok) => { if (ok) setRv((s) => { const t = { ...s.targets }; if (o) t[k] = o; else delete t[k]; return { ...s, targets: t }; }); return ok; });
+  }
+  function exclude(k: MetricKey, x: { reason: string } | null) {
+    return save({ exclusions: { [k]: x } }, {}, { field: `exclude.${k}`, before: rv.exclusions[k] ? "excluded" : "scored", after: x ? "excluded" : "scored", reason: x?.reason ?? "Put back into the score" })
+      .then((ok) => { if (ok) setRv((s) => { const e = { ...s.exclusions }; if (x) e[k] = x; else delete e[k]; return { ...s, exclusions: e }; }); return ok; });
+  }
+}
+
+// ── Target + data-problem controls shared by every scored card ───────────────
+function TargetControls({ k, result, rv, editable, isTech, onTarget, onExclude }: {
+  k: MetricKey; result: MetricResult; rv: ReviewState; editable: boolean; isTech: boolean;
+  onTarget: (o: TargetOverride | null) => Promise<boolean>; onExclude: (x: { reason: string } | null) => Promise<boolean>;
+}) {
+  const def = METRICS.find((m) => m.key === k)!;
+  const o = rv.targets[k];
+  const [mode, setMode] = useState<null | "target" | "exclude">(null);
+  const [meets, setMeets] = useState<string>(result.meets != null ? String(result.meets) : "");
+  const [exceeds, setExceeds] = useState<string>(result.exceeds != null ? String(result.exceeds) : "");
+  const [touchedGoal, setTouchedGoal] = useState(false);
+  const [code, setCode] = useState<string>(o?.reasonCode ?? "");
+  const [reason, setReason] = useState<string>(o?.reason ?? "");
+  const [xReason, setXReason] = useState<string>(rv.exclusions[k]?.reason ?? "");
+  const unit = k === "production" ? "$" : "%";
+  const autoGoal = (m: number) => (k === "production" ? Math.round((m * 19000) / 17500 / 50) * 50 : k === "growth" ? m + 7 : k === "cancels" ? Math.max(0, m - 4) : Math.max(0, m - 5));
+  return (
+    <div className="mt-3 space-y-2">
+      <div className="text-xs text-muted">
+        {result.meets == null ? "No company target for this route type — the manager sets it." : (
+          <>Target {def.better === "lower" ? "at or under" : "at or above"} <b className="font-medium text-ink">{fmtTarget(k, result.meets)}</b>{result.exceeds != null ? <> · Exceeds {def.better === "lower" ? (def.strict ? "under" : "at or under") : "at"} <b className="font-medium text-ink">{fmtTarget(k, result.exceeds)}</b></> : null}
+            {o ? <span className="ml-1 rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-800">{isTech ? "Set by your manager" : "Set by manager"}</span> : <span className="ml-1 text-[11px]">(company)</span>}</>
+        )}
+        {o?.reason ? <div className="mt-0.5">Reason: {o.reason}</div> : null}
+        {rv.exclusions[k] ? <div className="mt-0.5">Left out: {rv.exclusions[k]!.reason}</div> : null}
+      </div>
+      {editable && mode == null ? (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="rounded-lg border border-line px-2.5 py-1.5 text-xs text-ink hover:bg-brand-50" onClick={() => setMode("target")}>{o ? "Edit target" : "Change target"}</button>
+          {o ? <button type="button" className="rounded-lg border border-line px-2.5 py-1.5 text-xs text-ink hover:bg-brand-50" onClick={() => onTarget(null)}>Use company target</button> : null}
+          {rv.exclusions[k]
+            ? <button type="button" className="rounded-lg border border-line px-2.5 py-1.5 text-xs text-ink hover:bg-brand-50" onClick={() => onExclude(null)}>Put back in the score</button>
+            : result.value != null ? <button type="button" className="rounded-lg border border-line px-2.5 py-1.5 text-xs text-muted hover:bg-brand-50" onClick={() => setMode("exclude")}>Mark as a data problem</button> : null}
+        </div>
+      ) : null}
+      {editable && mode === "target" ? (
+        <div className="space-y-2 rounded-xl border border-brand-200 bg-brand-50/50 p-3">
+          <div className="grid grid-cols-2 gap-2">
+            <label className="text-xs text-muted">Target ({def.better === "lower" ? "at or under" : "at or above"} = Met)
+              <div className="mt-1 flex items-center rounded-lg border border-line bg-white px-2"><span className="text-muted">{unit === "$" ? "$" : ""}</span>
+                <input inputMode="decimal" className="w-full bg-transparent px-1 py-2 text-sm text-ink outline-none" value={meets} onChange={(e) => { setMeets(e.target.value); const n = Number(e.target.value); if (!touchedGoal && Number.isFinite(n) && e.target.value) setExceeds(String(autoGoal(n))); }} />
+                <span className="text-muted">{unit === "%" ? "%" : ""}</span></div>
+            </label>
+            <label className="text-xs text-muted">Stretch goal (= Exceeds)
+              <div className="mt-1 flex items-center rounded-lg border border-line bg-white px-2"><span className="text-muted">{unit === "$" ? "$" : ""}</span>
+                <input inputMode="decimal" className="w-full bg-transparent px-1 py-2 text-sm text-ink outline-none" value={exceeds} onChange={(e) => { setExceeds(e.target.value); setTouchedGoal(true); }} />
+                <span className="text-muted">{unit === "%" ? "%" : ""}</span></div>
+            </label>
+          </div>
+          <select className="w-full rounded-lg border border-line bg-white px-2 py-2 text-sm text-ink" value={code} onChange={(e) => setCode(e.target.value)}>
+            <option value="">Why? Choose a reason…</option>
+            {TARGET_REASONS.map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}
+          </select>
+          <input className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink" placeholder="In a sentence (shown to the approver and on the technician's copy)" value={reason} onChange={(e) => setReason(e.target.value)} />
+          <div className="flex gap-2">
+            <button type="button" className={btn.primary + " !py-2"} disabled={!meets || !code || !reason.trim()}
+              onClick={async () => { const label = TARGET_REASONS.find((r) => r.code === code)?.label ?? ""; const ok = await onTarget({ meets: Number(meets), exceeds: exceeds === "" ? null : Number(exceeds), reasonCode: code, reason: `${label}: ${reason.trim()}` }); if (ok) setMode(null); }}>Save target</button>
+            <button type="button" className={btn.secondary + " !py-2"} onClick={() => setMode(null)}>Cancel</button>
+          </div>
+        </div>
+      ) : null}
+      {editable && mode === "exclude" ? (
+        <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <p className="text-xs text-muted">This number drops out of the score and the other weights scale up. It does not count as Met.</p>
+          <input className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink" placeholder="What's wrong with the data? (e.g. accounts transferred in from route 14)" value={xReason} onChange={(e) => setXReason(e.target.value)} />
+          <div className="flex gap-2">
+            <button type="button" className={btn.primary + " !py-2"} disabled={!xReason.trim()} onClick={async () => { if (await onExclude({ reason: xReason.trim() })) setMode(null); }}>Leave it out</button>
+            <button type="button" className={btn.secondary + " !py-2"} onClick={() => setMode(null)}>Cancel</button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ProductionPanel({ tech, bench, result, rv, editable, isTech, onTarget, onExclude, onNextYear }: {
+  tech: ReviewTech; bench: ReviewBench; result: MetricResult; rv: ReviewState; editable: boolean; isTech: boolean;
+  onTarget: (o: TargetOverride | null) => Promise<boolean>; onExclude: (x: { reason: string } | null) => Promise<boolean>;
+  onNextYear: (n: { target?: number | null; by?: string; note?: string }) => Promise<boolean>;
+}) {
+  const months = tech.production.months;
+  const first = months.findIndex((v) => v > 0);
+  const labels = MONTHS.slice(first < 0 ? 0 : first);
+  const vals = months.slice(first < 0 ? 0 : first);
+  const med = bench.monthlyPestLawnMedian.slice(first < 0 ? 0 : first);
+  const cum = vals.map((_, i) => vals.slice(0, i + 1).reduce((a, b) => a + b, 0));
+  const pace = result.meets != null ? vals.map((_, i) => result.meets! * (i + 1)) : null;
+  const ny = rv.nextYear.production ?? {};
+  return (
+    <Panel>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2"><h3 className="text-base font-medium text-ink">Monthly production</h3><span className="text-xs text-muted">30% of the score</span></div>
+          <div className="mt-1 flex items-baseline gap-3">
+            <span className="text-4xl font-light tabular-nums text-ink">{money(tech.production.avgMonth)}</span>
+            <span className="text-sm text-muted">average a month · company median {money(bench.avgMonthPestLawn)}</span>
+          </div>
+        </div>
+        <BandBadge band={result.band} state={result.state} />
+      </div>
+      <div className="mt-4 grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div>
+          <div className="mb-1 text-xs text-muted">Production by month · lighter bars are below target · dotted line = company pest &amp; lawn median</div>
+          <MonthlyBars values={vals} labels={labels} target={result.meets} goal={result.exceeds} median={med} />
+        </div>
+        <div>
+          <div className="mb-1 text-xs text-muted">Year to date against the pace your target sets</div>
+          <LineChart labels={labels} series={[
+            { key: "ytd", label: "Your production, year to date", values: cum, color: C.bar },
+            ...(pace ? [{ key: "pace", label: "Target pace", values: pace, color: C.target, dashed: true }] : []),
+          ]} />
+        </div>
+      </div>
+      <Bullet value={tech.production.avgMonth} meets={result.meets} exceeds={result.exceeds} better="higher" max={Math.max(30000, (tech.production.avgMonth ?? 0) * 1.1)} format={money} median={bench.avgMonthPestLawn} />
+      <TargetControls k="production" result={result} rv={rv} editable={editable} isTech={isTech} onTarget={onTarget} onExclude={onExclude} />
+      <NextYear ny={ny} editable={editable} onSave={onNextYear} />
+      {tech.production.avgMonthFullCredit && tech.production.avgMonth && tech.production.avgMonthFullCredit - tech.production.avgMonth > 50 ? (
+        <p className="mt-3 text-xs text-muted">Two-technician jobs are split evenly. With full credit for every shared job the average would be {money(tech.production.avgMonthFullCredit)}.</p>
+      ) : null}
+    </Panel>
+  );
+}
+
+function NextYear({ ny, editable, onSave }: { ny: { target?: number | null; by?: string; note?: string }; editable: boolean; onSave: (n: { target?: number | null; by?: string; note?: string }) => Promise<boolean> }) {
+  const [t, setT] = useState(ny.target != null ? String(ny.target) : "");
+  const [by, setBy] = useState(ny.by ?? "");
+  const [note, setNote] = useState(ny.note ?? "");
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  const push = (n: { target?: number | null; by?: string; note?: string }) => { if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => onSave(n), 700); };
+  if (!editable && ny.target == null && !ny.note) return null;
+  return (
+    <div className="mt-4 rounded-xl border border-dashed border-brand-300 bg-brand-50/40 p-3">
+      <div className="text-xs font-medium uppercase tracking-wider text-brand-800">Next year&rsquo;s production target</div>
+      {editable ? (
+        <div className="mt-2 grid gap-2 sm:grid-cols-[160px_180px_minmax(0,1fr)]">
+          <div className="flex items-center rounded-lg border border-line bg-white px-2"><span className="text-muted">$</span><input inputMode="decimal" className="w-full bg-transparent px-1 py-2 text-sm text-ink outline-none" placeholder="15,000" value={t} onChange={(e) => { setT(e.target.value); push({ target: e.target.value ? Number(e.target.value.replace(/,/g, "")) : null, by, note }); }} /></div>
+          <input className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink" placeholder="By when (e.g. July 31, 2027)" value={by} onChange={(e) => { setBy(e.target.value); push({ target: t ? Number(t.replace(/,/g, "")) : null, by: e.target.value, note }); }} />
+          <input className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink" placeholder="Note (e.g. as the route grows into the acquired accounts)" value={note} onChange={(e) => { setNote(e.target.value); push({ target: t ? Number(t.replace(/,/g, "")) : null, by, note: e.target.value }); }} />
+        </div>
+      ) : (
+        <p className="mt-1 text-sm text-ink">{ny.target != null ? `${money(ny.target)} a month` : ""}{ny.by ? ` by ${ny.by}` : ""}{ny.note ? <span className="text-muted"> — {ny.note}</span> : null}</p>
+      )}
+      <p className="mt-1 text-[11px] text-muted">Carries forward as the starting target on the next review.</p>
+    </div>
+  );
+}
+
+function MetricCard({ k, tech, bench, result, rv, editable, isTech, onTarget, onExclude }: {
+  k: MetricKey; tech: ReviewTech; bench: ReviewBench; result: MetricResult; rv: ReviewState; editable: boolean; isTech: boolean;
+  onTarget: (o: TargetOverride | null) => Promise<boolean>; onExclude: (x: { reason: string } | null) => Promise<boolean>;
+}) {
+  const def = METRICS.find((m) => m.key === k)!;
+  const median = k === "growth" ? bench.growthPct : k === "cancels" ? bench.annualCancelPct : bench.idlePct;
+  const max = k === "growth" ? Math.max(40, (result.value ?? 0) * 1.1) : k === "cancels" ? Math.max(30, (result.value ?? 0) * 1.1) : Math.max(50, (result.value ?? 0) * 1.1);
+  return (
+    <Panel>
+      <div className="flex items-start justify-between gap-2">
+        <div><h3 className="text-base font-medium text-ink">{def.label}</h3><div className="text-xs text-muted">{def.weight}% of the score</div></div>
+        <BandBadge band={result.band} state={result.state} />
+      </div>
+      <div className="mt-2 text-3xl font-light tabular-nums text-ink">{fmtMetric(k, result.value)}</div>
+      <div className="text-xs text-muted">Company median {fmtMetric(k, median ?? null)}</div>
+      <Bullet value={k === "growth" ? (result.value == null ? null : Math.max(0, result.value)) : result.value} meets={result.meets} exceeds={result.exceeds} better={def.better} max={max} format={(n) => fmtMetric(k, n)} median={median != null && k === "growth" ? Math.max(0, median) : median} />
+      <p className="mt-2 text-xs text-muted">{def.blurb}{k === "growth" && tech.production.branchGrowthMedian != null ? ` Branch median ${fmtMetric("growth", tech.production.branchGrowthMedian)}.` : ""}</p>
+      <TargetControls k={k} result={result} rv={rv} editable={editable} isTech={isTech} onTarget={onTarget} onExclude={onExclude} />
+    </Panel>
+  );
+}
+
+function SafetyPanel({ tech, bench, rv, editable, isTech, onDecide }: {
+  tech: ReviewTech; bench: ReviewBench; rv: ReviewState; editable: boolean; isTech: boolean;
+  onDecide: (d: "confirmed" | "overturned" | null, note: string) => Promise<boolean>;
+}) {
+  const sp = tech.speeding;
+  const status = speedStatusFromData(sp);
+  const out = speedOutcome(status, rv.speedingDecision);
+  const [note, setNote] = useState(rv.speedingNote ?? "");
+  const [showAll, setShowAll] = useState(false);
+  const tone = out.effective === "fail" ? "bg-red-600 text-white" : out.effective === "caution" ? "bg-amber-400 text-amber-950" : out.effective === "pass" ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-700";
+  const events = showAll ? sp.severeEvents : sp.severeEvents.slice(0, 6);
+  return (
+    <Panel>
+      <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
+        <div>
+          <div className={`inline-flex items-center rounded-2xl px-4 py-3 text-2xl font-light ${tone}`}>{SPEED_LABEL[out.effective]}</div>
+          {out.pending ? <div className="mt-2 text-xs font-medium text-amber-800">Pending the manager&rsquo;s check</div> : rv.speedingDecision ? <div className="mt-2 text-xs text-muted">{rv.speedingDecision === "confirmed" ? "Confirmed" : `Overturned (data said ${SPEED_LABEL[status]})`} by the manager{rv.speedingNote ? `: ${rv.speedingNote}` : ""}</div> : null}
+          <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+            {[{ l: "Miles", v: sp.miles?.toLocaleString() ?? "—" }, { l: "Severe", v: sp.severe ?? 0 }, { l: "80+ mph", v: sp.over80 ?? 0 }].map((x) => (
+              <div key={x.l} className="rounded-xl bg-canvas px-2 py-2"><div className="text-lg font-light tabular-nums text-ink">{x.v}</div><div className="text-[10.5px] uppercase tracking-wider text-muted">{x.l}</div></div>
+            ))}
+          </div>
+          <p className="mt-3 text-[11px] leading-relaxed text-muted">Pass: 1.0 or fewer severe events per 1,000 miles and no 80+ mph. Caution: 1.0–2.5, or one 80+ mph event (caps the result at Strong). Fail: over 2.5, or three or more 80+ mph events (no increase).</p>
+        </div>
+        <div className="min-w-0">
+          <div className="mb-1 text-xs text-muted">Severe events per 1,000 miles</div>
+          <CompareBars format={(n) => n.toFixed(2)} items={[
+            { label: "This technician", value: sp.severePer1k, color: out.effective === "fail" ? "#dc2626" : out.effective === "caution" ? "#e3b23c" : C.bar },
+            { label: "Company median", value: bench.severePer1k, color: "#a7bdb0" },
+            { label: "Pass line", value: 1.0, color: "#d9deda" },
+          ]} />
+          {sp.severeEvents.length ? (
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full min-w-[480px] text-sm">
+                <thead><tr className="border-b border-line text-left text-xs text-muted"><th className="py-1.5 font-medium">When</th><th className="py-1.5 text-right font-medium">Speed</th><th className="py-1.5 text-right font-medium">Limit</th><th className="py-1.5 pl-4 font-medium">Where</th></tr></thead>
+                <tbody>
+                  {events.map((e, i) => (
+                    <tr key={i} className="border-b border-line last:border-0">
+                      <td className="py-1.5 tabular-nums text-muted">{new Date(e.date + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })} · {e.time}</td>
+                      <td className={`py-1.5 text-right tabular-nums font-medium ${e.speed >= 80 ? "text-red-700" : "text-ink"}`}>{e.speed}</td>
+                      <td className="py-1.5 text-right tabular-nums text-muted">{e.limit}</td>
+                      <td className="max-w-[280px] truncate py-1.5 pl-4 text-muted">{e.where}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {sp.severeEvents.length > 6 ? <button type="button" className="mt-2 text-xs text-brand-700 underline" onClick={() => setShowAll((v) => !v)}>{showAll ? "Show fewer" : (sp.severe ?? 0) > sp.severeEvents.length ? `Show the ${sp.severeEvents.length} fastest of ${sp.severe} severe events` : `Show all ${sp.severeEvents.length} severe events`}</button> : null}
+            </div>
+          ) : <p className="mt-4 text-sm text-muted">No severe speeding events in the period.</p>}
+          {editable && (status === "caution" || status === "fail") ? (
+            <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 p-3">
+              <div className="text-sm font-medium text-ink">Check the events, then confirm or overturn</div>
+              <p className="text-xs text-muted">Overturn only for a GPS error or a wrong driver on the truck. Say what you checked.</p>
+              <input className="mt-2 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink" placeholder="What you checked (required)" value={note} onChange={(e) => setNote(e.target.value)} />
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button type="button" className={btn.primary + " !py-2"} disabled={!note.trim()} onClick={() => onDecide("confirmed", note.trim())}>Confirm {SPEED_LABEL[status]}</button>
+                <button type="button" className={btn.secondary + " !py-2"} disabled={!note.trim()} onClick={() => onDecide("overturned", note.trim())}>Overturn (data error)</button>
+                {rv.speedingDecision ? <button type="button" className="text-xs text-muted underline" onClick={() => onDecide(null, "Reset to pending")}>Reset</button> : null}
+              </div>
+            </div>
+          ) : null}
+          {isTech && out.effective !== "pass" && out.effective !== "none" ? <p className="mt-3 text-xs text-muted">Safe driving protects you, our customers and everyone on the road. Talk with your manager about a plan.</p> : null}
+        </div>
+      </div>
+    </Panel>
+  );
+}
+
+function CallbacksPanel({ tech, bench }: { tech: ReviewTech; bench: ReviewBench }) {
+  const p = tech.callbacks.pctOfStops; const b = callbackBand(p);
+  return (
+    <Panel>
+      <div className="flex items-start justify-between gap-2"><h3 className="text-base font-medium text-ink">Callbacks</h3>{b ? <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${b.tone === "good" ? "bg-emerald-50 text-emerald-800" : b.tone === "discuss" ? "bg-amber-50 text-amber-900" : "bg-slate-100 text-slate-700"}`}>{b.label}</span> : null}</div>
+      <p className="mt-2 rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-900"><b className="font-medium">Callbacks never count against a technician.</b> They&rsquo;re here only so you and your manager can look for patterns together and find where the company can help.</p>
+      <div className="mt-3 flex items-baseline gap-3"><span className="text-3xl font-light tabular-nums text-ink">{pct(p)}</span><span className="text-sm text-muted">of stops · {tech.callbacks.count ?? 0} callbacks · company median {pct(bench.callbacksPct)}</span></div>
+      <div className="relative mt-3 h-3 overflow-hidden rounded-full">
+        <div className="absolute inset-y-0 left-0 bg-[#c9e3d1]" style={{ width: "25%" }} /><div className="absolute inset-y-0 bg-[#e3eee6]" style={{ left: "25%", width: "25%" }} /><div className="absolute inset-y-0 right-0 bg-[#f6ebcf]" style={{ left: "50%" }} />
+        {p != null ? <div className="absolute top-0 h-3 w-1.5 -translate-x-1/2 rounded-full bg-ink ring-2 ring-white" style={{ left: `${Math.min(100, (p / 8) * 100)}%` }} /> : null}
+      </div>
+      <div className="mt-1 flex justify-between text-[10.5px] text-muted"><span>0%</span><span>2%</span><span>4%</span><span>8%+</span></div>
+    </Panel>
+  );
+}
+
+function CancelReasonsPanel({ tech }: { tech: ReviewTech }) {
+  const slices = tech.cancels.reasons.map((r) => ({ key: r.reason, label: r.reason, value: r.count, color: GROUP_COLOR[r.group] ?? "#d9deda", group: r.group }))
+    .sort((a, b) => ["Service-related", "Life event", "Unclear"].indexOf(a.group!) - ["Service-related", "Life event", "Unclear"].indexOf(b.group!) || b.value - a.value);
+  const total = slices.reduce((s, x) => s + x.value, 0);
+  const svc = tech.cancels.service ?? 0;
+  return (
+    <Panel>
+      <h3 className="text-base font-medium text-ink">Why customers cancelled</h3>
+      <p className="mb-3 text-xs text-muted">Jan–Nov, by cancel reason. Only service-related reasons (Unhappy, New vendor) say anything about the service; moves, finances and unclear reasons are context.</p>
+      <Donut slices={slices} center={total ? `${Math.round((svc / total) * 100)}%` : "0"} centerSub="service-related" />
+      <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-muted">{Object.entries(GROUP_COLOR).map(([g, c]) => <span key={g} className="inline-flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: c }} />{g}</span>)}</div>
+    </Panel>
+  );
+}
+
+function DayPanel({ tech, bench }: { tech: ReviewTech; bench: ReviewBench }) {
+  const g = tech.gps;
+  return (
+    <Panel>
+      <h3 className="text-base font-medium text-ink">A typical day on the route</h3>
+      <p className="mb-3 text-xs text-muted">Weekday medians from GPS, Aug 4 – Nov 30.</p>
+      {g ? (
+        <>
+          <DayTimeline start={g.start} end={g.end} driveHrs={g.driveHrs} idlePct={g.idlePct} />
+          <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+            {[{ l: "$ per day", v: money(g.prodPerDay), s: `median ${money(bench.prodPerDay)}` }, { l: "Invoices / day", v: g.invoicesPerDay?.toFixed(1) ?? "—" }, { l: "Miles / day", v: g.milesPerDay?.toFixed(0) ?? "—" }].map((x) => (
+              <div key={x.l} className="rounded-xl bg-canvas px-2 py-2"><div className="text-lg font-light tabular-nums text-ink">{x.v}</div><div className="text-[10.5px] uppercase tracking-wider text-muted">{x.l}</div>{x.s ? <div className="text-[10px] text-muted">{x.s}</div> : null}</div>
+            ))}
+          </div>
+          {(g.afterHoursTrips ?? 0) >= 15 || (g.weekendDays ?? 0) >= 8 || (g.daysNoGps ?? 0) >= 5 ? (
+            <ul className="mt-3 space-y-0.5 text-xs text-muted">
+              {(g.afterHoursTrips ?? 0) >= 15 ? <li>{g.afterHoursTrips} trips started after 7 PM</li> : null}
+              {(g.weekendDays ?? 0) >= 8 ? <li>{g.weekendDays} weekend days driving</li> : null}
+              {(g.daysNoGps ?? 0) >= 5 ? <li>{g.daysNoGps} production days with no GPS on the truck (likely a spare)</li> : null}
+            </ul>
+          ) : null}
+        </>
+      ) : <p className="text-sm text-muted">No GPS data for this technician&rsquo;s truck in the period.</p>}
+    </Panel>
+  );
+}
+
+function AccountsPanel({ tech }: { tech: ReviewTech }) {
+  const a = tech.accounts;
+  return (
+    <Panel>
+      <h3 className="text-base font-medium text-ink">Accounts on the route</h3>
+      <p className="mb-3 text-xs text-muted">From PestPac Gain &amp; Loss. Route transfers show up as gains and losses, so read this as context.</p>
+      <CompareBars format={(n) => n.toLocaleString()} items={[{ label: "Gained", value: a.gains, color: C.bar }, { label: "Lost", value: a.losses, color: "#a7bdb0" }, { label: "Open orders", value: a.openOrders, color: "#d9deda" }]} />
+      <div className="mt-2 text-sm text-muted">Net {a.net != null ? (a.net > 0 ? `+${a.net}` : a.net) : "—"} accounts · {a.netValue != null ? `${a.netValue >= 0 ? "+" : "−"}${money(Math.abs(a.netValue))} a year` : ""}</div>
+    </Panel>
+  );
+}
+
+function InspectionsPanel({ items }: { items: ReviewInspection[] }) {
+  const LABEL: Record<string, string> = { outside: "Outside", inside: "Inside", toolbox: "Toolbox", truckbed: "Truck bed" };
+  return (
+    <Panel>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div><h3 className="text-base font-medium text-ink">Vehicle inspections</h3><p className="text-xs text-muted">For discussion this year. Vehicle inspections will be scored starting with the 2027 review.</p></div>
+        {items.length ? <span className="text-xs text-muted">{items.length} on file · average {Math.round(items.reduce((s, i) => s + i.scorePct, 0) / items.length)}%</span> : null}
+      </div>
+      {items.length ? (
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          {items.map((i) => {
+            const failed = Object.entries(i.checks).filter(([, v]) => v === false).map(([k]) => k.replace(/_/g, " "));
+            return (
+              <div key={i.id} className="rounded-xl border border-line p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-sm text-ink">{new Date(i.date).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })}{i.vehicle ? <span className="text-muted"> · {i.vehicle.name}</span> : null}</div>
+                  <span className={`inline-grid h-8 min-w-8 place-items-center rounded-full px-2 text-sm font-medium ${i.grade === "A" || i.grade === "B" ? "bg-emerald-100 text-emerald-800" : i.grade === "C" ? "bg-amber-100 text-amber-800" : "bg-red-100 text-red-700"}`}>{i.grade || "—"}</span>
+                </div>
+                <div className="mt-1 text-xs text-muted">{i.score}/{i.maxScore} points ({Math.round(i.scorePct)}%){i.inspectorName ? ` · by ${i.inspectorName}` : ""}</div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {Object.entries(i.ratings).map(([k, v]) => <span key={k} className="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-ink" title={i.ratingIssues[k] || ""}>{LABEL[k] ?? k} {v}/3</span>)}
+                </div>
+                {failed.length ? <div className="mt-2 text-xs text-amber-800">Missed: {failed.join(", ")}</div> : null}
+                {Object.values(i.ratingIssues).some(Boolean) ? <div className="mt-1 text-xs text-muted">{Object.values(i.ratingIssues).filter(Boolean).join(" · ")}</div> : null}
+                {i.photos.length ? <div className="mt-2 flex gap-1.5">{i.photos.slice(0, 4).map((p) => <a key={p.id} href={p.photoUrl} target="_blank" rel="noreferrer"><img src={p.photoUrl} alt={p.kind.replace(/_/g, " ")} className="h-14 w-14 rounded-lg object-cover" /></a>)}</div> : null}
+              </div>
+            );
+          })}
+        </div>
+      ) : <p className="mt-3 text-sm text-muted">No vehicle inspections on file for this technician yet this year.</p>}
+    </Panel>
+  );
+}
+
+function PayPanel({ comp }: { comp: { estimate: CompEstimate; paydaysYtd: number; paydaysFullYear: number; hireDate?: string; commissionRate?: string } }) {
+  const e = comp.estimate;
+  const EARN: Record<string, string> = { base: "#74a96e", commissions: "#1f5836", bonus: "#2a78d6", vacation: "#a7bdb0" };
+  const SIDE: Record<string, string> = { takeHome: "#1f5836", taxes: "#a7bdb0", benefits: "#74a96e", k401: "#2a78d6", other: "#d9deda" };
+  const CO: Record<string, string> = { benefits: "#4f8a5f", k401: "#2a78d6", taxes: "#a7bdb0" };
+  return (
+    <div className="space-y-4">
+      <div className="surface-light overflow-hidden rounded-2xl border border-line shadow-sm">
+        <div className="grid gap-px bg-line sm:grid-cols-3">
+          {[
+            { l: "Estimated total compensation", v: money(e.totalComp), s: "Gross pay plus what the company pays on top" },
+            { l: "Estimated gross pay", v: money(e.gross), s: comp.commissionRate ? `Commission rate ${(Number(comp.commissionRate) * 100).toFixed(0)}%` : "Before taxes and deductions" },
+            { l: "Estimated take-home pay", v: money(e.takeHome), s: "After taxes, benefits and savings" },
+          ].map((x, i) => (
+            <div key={x.l} className={`px-5 py-4 ${i === 0 ? "bg-forest-grad text-[#eef4f0]" : "bg-white"}`}>
+              <div className={`text-[11px] uppercase tracking-wider ${i === 0 ? "text-[#a7bdb0]" : "text-muted"}`}>{x.l}</div>
+              <div className="mt-1 text-3xl font-light tabular-nums">{x.v}</div>
+              <div className={`text-xs ${i === 0 ? "text-[#a7bdb0]" : "text-muted"}`}>{x.s}</div>
+            </div>
+          ))}
+        </div>
+        <div className="border-t border-line px-5 py-2 text-[11px] text-muted">Annualized estimate{e.annualized ? ` (× ${e.factor.toFixed(2)} from ${comp.paydaysYtd} paydays)` : ""} — not a pay statement. Employer payroll taxes are estimated at 7.65% of gross.</div>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel>
+          <h3 className="text-base font-medium text-ink">What makes up your gross pay</h3>
+          <div className="mt-3"><Donut slices={e.earnings.map((x) => ({ key: x.key, label: x.label, value: Math.round(x.value), color: EARN[x.key] ?? "#d9deda" }))} center={money(e.gross)} centerSub="gross pay" format={money} /></div>
+        </Panel>
+        <Panel>
+          <h3 className="text-base font-medium text-ink">Where your gross pay goes</h3>
+          <p className="mb-3 text-xs text-muted">From your pay stubs, scaled to a year.</p>
+          <StackBar parts={e.employeeSide.map((x) => ({ ...x, color: SIDE[x.key] ?? "#d9deda" }))} />
+        </Panel>
+      </div>
+      <Panel>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="text-base font-medium text-ink">What the company pays on top of your pay</h3>
+          <span className="text-sm tabular-nums text-ink">{money(e.companyTotal)} a year</span>
+        </div>
+        <div className="mt-3"><StackBar parts={e.companyPaid.map((x) => ({ ...x, color: CO[x.key] ?? "#d9deda" }))} /></div>
+        <div className="mt-4">
+          <div className="mb-1 text-xs text-muted">Your total compensation</div>
+          <StackBar height={14} parts={[{ key: "gross", label: "Gross pay", value: e.gross, color: "#1f5836" }, { key: "co", label: "Company-paid benefits, 401(k) match and payroll taxes", value: e.companyTotal, color: "#74a96e" }]} />
+        </div>
+        {e.benefitPlans.length ? <p className="mt-3 text-xs text-muted">Enrolled: {e.benefitPlans.join(" · ")}</p> : <p className="mt-3 text-xs text-muted">Not currently enrolled in company health benefits.</p>}
+      </Panel>
+    </div>
+  );
+}
+
+function SignOff({ rv, blockers, editable, canEdit, isTech, canReopen, viewerName, onApprove, onAck, onReopen }: {
+  rv: ReviewState; blockers: string[]; editable: boolean; canEdit: boolean; isTech: boolean; canReopen: boolean; viewerName: string;
+  onApprove: (n: string) => void; onAck: (n: string) => void; onReopen: (r: string) => void;
+}) {
+  const [name, setName] = useState(viewerName);
+  const [reason, setReason] = useState("");
+  const fmt = (s: string | null) => (s ? new Date(s).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "long", day: "numeric", year: "numeric" }) : "");
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <Panel>
+        <h3 className="text-sm font-medium text-ink">Manager certification</h3>
+        <p className="mt-1 text-xs text-muted">By signing, I confirm that the evaluation has been conducted thoroughly and fairly, and the information provided accurately reflects the employee&rsquo;s performance over the review period.</p>
+        {rv.approvedAt ? (
+          <div className="mt-3 text-sm text-ink">Signed <span className="font-medium">{rv.approvedByName}</span> · {fmt(rv.approvedAt)}</div>
+        ) : editable ? (
+          <div className="mt-3 space-y-2">
+            {blockers.length ? <ul className="space-y-0.5 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">{blockers.map((b) => <li key={b}>· {b}</li>)}</ul> : null}
+            <input className="w-full rounded-lg border border-line px-3 py-2 text-sm text-ink" value={name} onChange={(e) => setName(e.target.value)} aria-label="Type your name to sign" />
+            <button type="button" className={btn.primary + " w-full"} disabled={!!blockers.length || !name.trim()} onClick={() => onApprove(name.trim())}>Approve and send to HR and the technician</button>
+          </div>
+        ) : <div className="mt-3 text-sm text-muted">Waiting for the manager.</div>}
+        {canReopen && rv.approvedAt ? (
+          <details className="mt-3 text-xs"><summary className="cursor-pointer text-muted">Reopen (super admin)</summary>
+            <div className="mt-2 flex gap-2"><input className="flex-1 rounded-lg border border-line px-2 py-1.5 text-sm" placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} /><button type="button" className={btn.secondary + " !py-1.5"} disabled={!reason.trim()} onClick={() => onReopen(reason.trim())}>Reopen</button></div>
+          </details>
+        ) : null}
+      </Panel>
+      <Panel>
+        <h3 className="text-sm font-medium text-ink">Technician acknowledgment</h3>
+        <p className="mt-1 text-xs text-muted">By signing, I confirm that I have reviewed and discussed the contents of this evaluation with my manager.</p>
+        {rv.acknowledgedAt ? (
+          <div className="mt-3 text-sm text-ink">Signed <span className="font-medium">{rv.acknowledgedName}</span> · {fmt(rv.acknowledgedAt)}</div>
+        ) : isTech && rv.status === "approved" ? (
+          <div className="mt-3 space-y-2">
+            <input className="w-full rounded-lg border border-line px-3 py-2 text-sm text-ink" value={name} onChange={(e) => setName(e.target.value)} aria-label="Type your name to sign" />
+            <button type="button" className={btn.primary + " w-full"} disabled={!name.trim()} onClick={() => onAck(name.trim())}>Sign my review</button>
+          </div>
+        ) : <div className="mt-3 text-sm text-muted">{rv.status === "approved" ? "Waiting for the technician to sign." : canEdit ? "The technician signs after you approve." : "Not yet."}</div>}
+      </Panel>
+    </div>
+  );
+}

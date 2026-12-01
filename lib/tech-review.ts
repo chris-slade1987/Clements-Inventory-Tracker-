@@ -1,0 +1,293 @@
+import "server-only";
+import { prisma } from "@/lib/prisma";
+import { isSuperAdmin, type SessionUser } from "@/lib/auth";
+import { matchEmployeeByName } from "@/lib/people";
+import { postSystemThread, employeeRecipient, hrRecipients } from "@/lib/threads";
+import {
+  METRICS, RATING_ITEMS, COMMENT_PROMPTS, TIERS, scoreReview, speedStatusFromData, tierWithoutOverrides,
+  type Inputs, type MetricKey, type TargetOverride,
+} from "@/lib/tech-review-score";
+import { estimateComp, type CompYtd } from "@/lib/tech-review-comp";
+
+// Annual technician review — server side (COO 2026-12-01). The KPI numbers come
+// from the committed data file prisma/data/tech-reviews/<year>.json (built from
+// the PestPac + Verizon Connect exports; technicians only; two-tech jobs split
+// 50/50) and are never editable. Pay comes from TechCompensation (super-admin
+// upload, never committed). Who may do what:
+//   • edit + approve: super admins / admins, the branch manager of the tech's
+//     branch, and the tech's supervisor on the org chart (e.g. a manager who
+//     supervises a tech on another branch's route);
+//   • view: the above, HR (April), and — once approved — the technician;
+//   • pay is visible to exactly those viewers (it's their own review).
+
+export const REVIEW_YEAR = 2026;
+const BRANCH_SLUG: Record<string, string> = { "Vero Beach": "vero", Stuart: "stuart", Orlando: "orlando", Naples: "naples" };
+
+export type TechData = {
+  route: string; branch: string; technician: string; routeType: "pest_lawn" | "service"; status: string; monthsWorked: number | null;
+  production: { avgMonth: number | null; avgMonthFullCredit: number | null; months: number[]; growthPct: number | null; growthVsBranch: number | null; branchGrowthMedian: number | null };
+  accounts: { gains: number | null; losses: number | null; net: number | null; netValue: number | null; activeEst: number | null; openOrders: number | null };
+  cancels: { annualPct: number | null; all: number | null; service: number | null; life: number | null; unclear: number | null; servicePer100: number | null; reasons: { reason: string; group: string; count: number }[] };
+  callbacks: { pctOfStops: number | null; count: number | null };
+  gps: null | { days: number | null; start: string; end: string; spanHrs: number | null; driveHrs: number | null; idlePct: number | null; idleMin: number | null; milesPerDay: number | null; stopsPerDay: number | null; invoicesPerDay: number | null; prodPerDay: number | null; prodPerDriveHr: number | null; prodPerMile: number | null; daysNoGps: number | null; gpsNoProd: number | null; afterHoursTrips: number | null; weekendDays: number | null; earlyEndPct: number | null };
+  speeding: { miles: number | null; events: number | null; severe: number | null; max: number | null; over80: number | null; per1k: number | null; severePer1k: number | null; severeEvents: { date: string; time: string; limit: number; speed: number; where: string }[] };
+  flags: string[];
+};
+export type Benchmarks = {
+  avgMonthPestLawn: number | null; growthPct: number | null; annualCancelPct: number | null; callbacksPct: number | null; idlePct: number | null;
+  prodPerDay: number | null; severePer1k: number | null; monthlyPestLawnMedian: number[]; cancelReasonMix: { reason: string; group: string; count: number }[];
+};
+export type ReviewDataFile = { rev: number; year: number; periodLabel: string; dueDate: string; sources: string; benchmarks: Benchmarks; technicians: TechData[] };
+
+export async function loadReviewData(year = REVIEW_YEAR): Promise<ReviewDataFile | null> {
+  if (year !== 2026) return null;
+  return (await import("@/prisma/data/tech-reviews/2026.json")).default as unknown as ReviewDataFile;
+}
+
+export const parse = <T,>(s: string | null | undefined, fallback: T): T => { try { return s ? (JSON.parse(s) as T) : fallback; } catch { return fallback; } };
+
+// ── Healer: one review row per technician in the data file ────────────────────
+let _inflight: Promise<void> | null = null;
+export function ensureTechReviews(): Promise<void> {
+  if (!_inflight) _inflight = run().catch((e) => { console.error("ensureTechReviews failed (non-fatal):", e); }).finally(() => { setTimeout(() => { _inflight = null; }, 60_000); });
+  return _inflight;
+}
+async function run() {
+  const data = await loadReviewData();
+  if (!data) return;
+  const key = `tech_reviews_rev:${data.year}`;
+  const marker = await prisma.setting.findUnique({ where: { key } });
+  const unmatched = await prisma.techReview.count({ where: { year: data.year, employeeId: null } });
+  if (marker?.value === String(data.rev) && unmatched === 0) return;
+  const emps = await prisma.employee.findMany({ where: { status: "active" }, select: { id: true, name: true, nickname: true, role: true, division: true, branch: true, routeNumber: true } });
+  for (const t of data.technicians) {
+    const byRoute = emps.filter((e) => e.routeNumber && e.routeNumber.replace(/^0+/, "") === t.route.replace(/^0+/, ""));
+    const employeeId = (byRoute.length === 1 ? byRoute[0].id : null) ?? matchEmployeeByName(t.technician, emps);
+    const branch = BRANCH_SLUG[t.branch] ?? null;
+    const existing = await prisma.techReview.findUnique({ where: { year_technicianName: { year: data.year, technicianName: t.technician } } });
+    if (!existing) await prisma.techReview.create({ data: { year: data.year, technicianName: t.technician, route: t.route, branch, employeeId } });
+    else if (existing.status === "not_started" || existing.status === "in_progress") {
+      await prisma.techReview.update({ where: { id: existing.id }, data: { route: t.route, branch, ...(existing.employeeId ? {} : { employeeId }) } });
+    } else if (!existing.employeeId && employeeId) await prisma.techReview.update({ where: { id: existing.id }, data: { employeeId } });
+  }
+  await prisma.setting.upsert({ where: { key }, update: { value: String(data.rev) }, create: { key, value: String(data.rev) } });
+}
+
+// ── Access ─────────────────────────────────────────────────────────────────────
+type ReviewLite = { branch: string | null; employeeId: string | null; status: string };
+async function supervisorOf(employeeId: string | null): Promise<{ id: string; name: string } | null> {
+  if (!employeeId) return null;
+  const e = await prisma.employee.findUnique({ where: { id: employeeId }, select: { reportsTo: { select: { id: true, name: true } } } });
+  return e?.reportsTo ?? null;
+}
+export async function canEditReview(user: SessionUser, r: ReviewLite): Promise<boolean> {
+  if (user.role === "admin") return true;
+  if (user.role === "manager" && user.branch && user.branch === r.branch) return true;
+  const sup = await supervisorOf(r.employeeId);
+  return !!sup && !!user.employeeId && sup.id === user.employeeId;
+}
+export async function canViewReview(user: SessionUser, r: ReviewLite): Promise<boolean> {
+  if (await canEditReview(user, r)) return true;
+  if (user.hrAccess || user.seniorLeadership) return true;
+  return !!user.employeeId && user.employeeId === r.employeeId && (r.status === "approved" || r.status === "acknowledged");
+}
+
+/** Reviews this user should complete (or monitor, for admins). */
+export async function reviewsForUser(user: SessionUser, year = REVIEW_YEAR) {
+  await ensureTechReviews();
+  const all = await prisma.techReview.findMany({ where: { year }, orderBy: [{ branch: "asc" }, { technicianName: "asc" }] });
+  if (user.role === "admin" || user.hrAccess || user.seniorLeadership) return all;
+  const supervised = user.employeeId
+    ? new Set((await prisma.employee.findMany({ where: { reportsToId: user.employeeId }, select: { id: true } })).map((e) => e.id))
+    : new Set<string>();
+  return all.filter((r) => (user.role === "manager" && user.branch && r.branch === user.branch) || (r.employeeId && supervised.has(r.employeeId)));
+}
+
+export async function reviewForEmployee(employeeId: string, year = REVIEW_YEAR) {
+  await ensureTechReviews();
+  return prisma.techReview.findFirst({ where: { year, employeeId } });
+}
+
+// ── The bundle a review page renders ─────────────────────────────────────────
+export function inputsFor(t: TechData, r: { targets: string; exclusions: string; ratings: string; speedingDecision: string | null }): Inputs {
+  return {
+    routeType: t.routeType,
+    values: { production: t.production.avgMonth, growth: t.production.growthPct, cancels: t.cancels.annualPct, idle: t.gps?.idlePct ?? null },
+    targets: parse(r.targets, {}),
+    exclusions: parse(r.exclusions, {}),
+    ratings: parse(r.ratings, {}),
+    speedStatus: speedStatusFromData(t.speeding),
+    speedingDecision: (r.speedingDecision as "confirmed" | "overturned" | null) ?? null,
+  };
+}
+
+export async function compFor(year: number, technicianName: string) {
+  const row = await prisma.techCompensation.findUnique({ where: { year_technicianName: { year, technicianName } } });
+  if (!row) return null;
+  const ytd = parse<CompYtd | null>(row.data, null);
+  return ytd ? { ytd, estimate: estimateComp(ytd), uploadedAt: row.uploadedAt.toISOString() } : null;
+}
+
+export async function inspectionsFor(employeeId: string | null, technicianName: string, year: number) {
+  const where = employeeId ? { year, OR: [{ employeeId }, { technicianName }] } : { year, technicianName };
+  const rows = await prisma.vehicleInspection.findMany({
+    where, orderBy: [{ year: "asc" }, { month: "asc" }],
+    select: { id: true, month: true, date: true, grade: true, score: true, maxScore: true, scorePct: true, ratings: true, ratingIssues: true, checks: true, notes: true, inspectorName: true,
+      vehicle: { select: { name: true } }, photos: { select: { id: true, kind: true, photoUrl: true } } },
+  });
+  return rows.map((r) => ({ ...r, date: r.date.toISOString(), ratings: parse<Record<string, number>>(r.ratings, {}), ratingIssues: parse<Record<string, string>>(r.ratingIssues, {}), checks: parse<Record<string, boolean>>(r.checks, {}) }));
+}
+
+// ── Saving (every change is logged; numbers are never editable) ────────────────
+export type SavePatch = {
+  targets?: Partial<Record<MetricKey, TargetOverride | null>>;
+  nextYear?: Record<string, { target?: number | null; by?: string; note?: string }>;
+  exclusions?: Partial<Record<MetricKey, { reason: string } | null>>;
+  speedingDecision?: "confirmed" | "overturned" | null;
+  speedingNote?: string;
+  ratings?: Record<string, { score?: number | null; note?: string }>;
+  comments?: Record<string, string>;
+};
+type LogEntry = { at: string; by: string; field: string; before: unknown; after: unknown; reason?: string };
+
+export async function saveReview(id: string, user: SessionUser, patch: SavePatch): Promise<{ ok: true } | { ok: false; error: string }> {
+  const r = await prisma.techReview.findUnique({ where: { id } });
+  if (!r) return { ok: false, error: "Review not found" };
+  if (!(await canEditReview(user, r))) return { ok: false, error: "You can't edit this review" };
+  if (r.status === "approved" || r.status === "acknowledged") return { ok: false, error: "This review is approved and locked. A super admin can reopen it." };
+  const log = parse<LogEntry[]>(r.overrideLog, []);
+  const at = new Date().toISOString(); const by = user.name;
+  const data: Record<string, unknown> = {};
+
+  if (patch.targets) {
+    const cur = parse<Record<string, TargetOverride>>(r.targets, {});
+    for (const [k, v] of Object.entries(patch.targets)) {
+      if (!METRICS.some((m) => m.key === k)) continue;
+      if (v && (v.meets == null || !Number.isFinite(v.meets))) return { ok: false, error: "A target needs a number" };
+      if (v && !(v.reason ?? "").trim()) return { ok: false, error: "Give a reason for the target change" };
+      const before = cur[k] ?? null;
+      if (v) cur[k] = { meets: v.meets, exceeds: v.exceeds ?? null, reasonCode: v.reasonCode, reason: v.reason!.trim() }; else delete cur[k];
+      log.push({ at, by, field: `target.${k}`, before: before ? { meets: before.meets, exceeds: before.exceeds } : "company target", after: v ? { meets: v.meets, exceeds: v.exceeds ?? null } : "company target", reason: v?.reason ?? "Reset to the company target" });
+    }
+    data.targets = JSON.stringify(cur);
+  }
+  if (patch.exclusions) {
+    const cur = parse<Record<string, { reason: string }>>(r.exclusions, {});
+    for (const [k, v] of Object.entries(patch.exclusions)) {
+      if (!METRICS.some((m) => m.key === k)) continue;
+      if (v && !(v.reason ?? "").trim()) return { ok: false, error: "Say what the data problem is" };
+      const before = cur[k] ? "excluded" : "scored";
+      if (v) cur[k] = { reason: v.reason.trim() }; else delete cur[k];
+      log.push({ at, by, field: `exclude.${k}`, before, after: v ? "excluded (data problem)" : "scored", reason: v?.reason ?? "Put back into the score" });
+    }
+    data.exclusions = JSON.stringify(cur);
+  }
+  if (patch.speedingDecision !== undefined) {
+    if (patch.speedingDecision && !(patch.speedingNote ?? "").trim()) return { ok: false, error: "Add a note on what you checked" };
+    log.push({ at, by, field: "speeding", before: r.speedingDecision ?? "pending", after: patch.speedingDecision ?? "pending", reason: patch.speedingNote });
+    data.speedingDecision = patch.speedingDecision; data.speedingNote = patch.speedingNote?.trim() || null;
+  }
+  if (patch.nextYear) {
+    const cur = parse<Record<string, unknown>>(r.nextYear, {});
+    for (const [k, v] of Object.entries(patch.nextYear)) cur[k] = { target: v.target ?? null, by: (v.by ?? "").slice(0, 40), note: (v.note ?? "").slice(0, 1000) };
+    data.nextYear = JSON.stringify(cur);
+  }
+  if (patch.ratings) {
+    const cur = parse<Record<string, { score?: number | null; note?: string }>>(r.ratings, {});
+    for (const [k, v] of Object.entries(patch.ratings)) {
+      if (!RATING_ITEMS.some((x) => x.key === k)) continue;
+      const s = v.score == null ? null : Number(v.score);
+      if (s != null && ![1, 2, 3].includes(s)) return { ok: false, error: "Ratings are 1, 2 or 3" };
+      cur[k] = { score: s, note: (v.note ?? "").slice(0, 1000) };
+    }
+    data.ratings = JSON.stringify(cur);
+  }
+  if (patch.comments) {
+    const cur = parse<Record<string, string>>(r.comments, {});
+    for (const [k, v] of Object.entries(patch.comments)) if (COMMENT_PROMPTS.some((p) => p.key === k)) cur[k] = String(v ?? "").slice(0, 4000);
+    data.comments = JSON.stringify(cur);
+  }
+  data.overrideLog = JSON.stringify(log.slice(-300));
+  if (r.status === "not_started") { data.status = "in_progress"; data.startedAt = new Date(); }
+  await prisma.techReview.update({ where: { id }, data });
+  return { ok: true };
+}
+
+export async function approveReview(id: string, user: SessionUser, signedName: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const r = await prisma.techReview.findUnique({ where: { id } });
+  if (!r) return { ok: false, error: "Review not found" };
+  if (!(await canEditReview(user, r))) return { ok: false, error: "You can't approve this review" };
+  if (r.status === "approved" || r.status === "acknowledged") return { ok: false, error: "Already approved" };
+  if (!signedName.trim()) return { ok: false, error: "Type your name to sign" };
+  const data = await loadReviewData(r.year);
+  const t = data?.technicians.find((x) => x.technician === r.technicianName);
+  if (!t) return { ok: false, error: "No data for this technician" };
+  const inputs = inputsFor(t, r);
+  const res = scoreReview(inputs);
+  if (res.blockers.length) return { ok: false, error: `Before approving: ${res.blockers.join("; ")}` };
+  const comp = await compFor(r.year, r.technicianName);
+  const snapshot = { approvedAt: new Date().toISOString(), data: t, benchmarks: data!.benchmarks, periodLabel: data!.periodLabel, score: res, tierWithoutOverrides: tierWithoutOverrides(inputs), comp };
+  await prisma.techReview.update({
+    where: { id },
+    data: { status: "approved", score: res.score, tier: res.tier, increasePct: res.increasePct, snapshot: JSON.stringify(snapshot),
+      approvedAt: new Date(), approvedByUserId: user.id, approvedByName: signedName.trim() },
+  });
+  // Notify HR (April) and the technician — best-effort.
+  try {
+    const href = `/reviews/technician/${id}`;
+    const tierLabel = res.tier ? TIERS[res.tier].label : "";
+    const hr = await hrRecipients(user.id);
+    if (hr.length) await postSystemThread({
+      subject: `Annual review approved: ${r.technicianName}`,
+      body: `${signedName.trim()} approved ${r.technicianName}'s ${r.year} annual review (route ${r.route}). Result: ${tierLabel}${res.increasePct ? `, +${res.increasePct.toFixed(1)}% commission increase` : ", no increase"}.`,
+      recipients: hr, contextType: "employee", contextLabel: `${r.year} annual review — ${r.technicianName}`, contextHref: href, branch: r.branch,
+    });
+    if (r.employeeId) {
+      const tech = await employeeRecipient(r.employeeId);
+      if (tech) await postSystemThread({
+        subject: `Your ${r.year} annual review is ready`,
+        body: `Your manager has completed your ${r.year} annual review. Open it to see your route results, your compensation estimate and next year's goals, then sign to acknowledge it.`,
+        recipients: [tech], contextType: "employee", contextLabel: `${r.year} annual review`, contextHref: href, branch: r.branch,
+      });
+    }
+  } catch (e) { console.error("tech review notify failed:", e); }
+  return { ok: true };
+}
+
+export async function acknowledgeReview(id: string, user: SessionUser, signedName: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const r = await prisma.techReview.findUnique({ where: { id } });
+  if (!r || !user.employeeId || r.employeeId !== user.employeeId) return { ok: false, error: "Only the technician can acknowledge their review" };
+  if (r.status !== "approved") return { ok: false, error: r.status === "acknowledged" ? "Already acknowledged" : "Not approved yet" };
+  if (!signedName.trim()) return { ok: false, error: "Type your name to sign" };
+  await prisma.techReview.update({ where: { id }, data: { status: "acknowledged", acknowledgedAt: new Date(), acknowledgedName: signedName.trim() } });
+  return { ok: true };
+}
+
+export async function reopenReview(id: string, user: SessionUser, reason: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!isSuperAdmin(user)) return { ok: false, error: "Only a super admin can reopen an approved review" };
+  if (!reason.trim()) return { ok: false, error: "Give a reason" };
+  const r = await prisma.techReview.findUnique({ where: { id } });
+  if (!r) return { ok: false, error: "Review not found" };
+  const log = parse<LogEntry[]>(r.overrideLog, []);
+  log.push({ at: new Date().toISOString(), by: user.name, field: "reopen", before: r.status, after: "in_progress", reason: reason.trim() });
+  await prisma.techReview.update({ where: { id }, data: { status: "in_progress", approvedAt: null, approvedByName: null, approvedByUserId: null, acknowledgedAt: null, acknowledgedName: null, overrideLog: JSON.stringify(log) } });
+  return { ok: true };
+}
+
+export async function uploadCompensation(user: SessionUser, rows: { technician: string; data: CompYtd }[], year = REVIEW_YEAR) {
+  if (!isSuperAdmin(user) && !user.hrAccess) throw new Error("Super admins and HR only");
+  const data = await loadReviewData(year);
+  const known = new Set(data?.technicians.map((t) => t.technician) ?? []);
+  const saved: string[] = []; const unknown: string[] = [];
+  for (const row of rows) {
+    if (!known.has(row.technician)) { unknown.push(row.technician); continue; }
+    const payload = JSON.stringify(row.data);
+    await prisma.techCompensation.upsert({
+      where: { year_technicianName: { year, technicianName: row.technician } },
+      create: { year, technicianName: row.technician, data: payload, uploadedByName: user.name },
+      update: { data: payload, uploadedByName: user.name, uploadedAt: new Date() },
+    });
+    saved.push(row.technician);
+  }
+  return { saved: saved.length, unknown };
+}

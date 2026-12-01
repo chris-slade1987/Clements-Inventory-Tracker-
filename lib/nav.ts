@@ -421,6 +421,13 @@ export const MANAGER_NAV: NavItem[] = [
     shortLabel: "Score",
     icon: "M4 20V10m6 10V4m6 16v-7M4 20h16",
   },
+  // Annual technician reviews (COO 2026-12-01) — managers' queue + branch progress.
+  {
+    href: "/reviews/technician",
+    label: "Technician Reviews",
+    shortLabel: "Reviews",
+    icon: "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4",
+  },
   BRANCH_COMMAND_NAV_ITEM,
   ROUTING_NAV_ITEM,
   WEATHER_NAV_ITEM,

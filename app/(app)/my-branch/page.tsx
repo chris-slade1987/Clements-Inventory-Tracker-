@@ -9,6 +9,7 @@ import { buildBranchRhythm } from "@/lib/rhythm";
 import RhythmRibbon from "@/components/RhythmRibbon";
 import { INVENTORY_ALERT_TYPES } from "@/lib/anomaly";
 import { reviewsForReviewer, REVIEW_LABEL } from "@/lib/review";
+import { reviewsForUser } from "@/lib/tech-review";
 import { listEmployees } from "@/lib/people";
 import { listVehicles } from "@/lib/fleet";
 import { inspectionStatus } from "@/lib/inspection";
@@ -256,6 +257,20 @@ export default async function MyBranchPage({
       status: signed ? `Signed by ${auditRow.managerSignedName ?? "manager"}` : "Awaiting manager signature",
       cadence: "Monthly", due: endOfMonth(now), dueLabel: "Director of Field Ops visit",
     });
+  }
+
+  // Annual technician reviews (COO 2026-12-01): due Sun Dec 20. Shown while any of
+  // this scope's reviews are still open, through the end of January.
+  if (now < new Date(Date.UTC(2027, 1, 1))) {
+    const tr = (await reviewsForUser(user).catch(() => [])).filter((r) => !branch || r.branch === branch);
+    if (tr.length) {
+      const approved = tr.filter((r) => r.status === "approved" || r.status === "acknowledged").length;
+      cadence.push({
+        label: "Annual technician reviews", href: "/reviews/technician", done: approved === tr.length,
+        status: `${approved}/${tr.length} approved`, cadence: "Monthly",
+        due: new Date(Date.UTC(2026, 11, 21, 4, 59, 59)), dueLabel: "Sun, Dec 20",
+      });
+    }
   }
 
   const cadScore = (r: CadenceRow) => (r.done ? 1000 : r.tracked === false ? 900 : daysUntilCal(r.due, now));

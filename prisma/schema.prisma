@@ -1472,6 +1472,64 @@ model EmployeeSeparation {
   @@map("employee_separations")
 }
 
+// Annual technician review (COO 2026-12-01). One per technician per review year.
+// The KPI numbers are NEVER stored or edited here — they come from the committed
+// data file (prisma/data/tech-reviews/<year>.json) and are frozen into `snapshot`
+// at approval. Managers only add targets, data-problem exclusions, the speeding
+// check, the four 3-2-1 ratings and comments; every change is logged with a
+// reason in `overrideLog`. Lifecycle: not_started → in_progress → approved
+// (manager certifies; HR + the technician are notified) → acknowledged (tech signs).
+// See lib/tech-review.ts and lib/tech-review-score.ts.
+model TechReview {
+  id               String    @id @default(cuid())
+  year             Int
+  technicianName   String    @map("technician_name")
+  route            String
+  branch           String? // slug: vero | stuart | orlando | naples
+  employeeId       String?   @map("employee_id")
+  status           String    @default("not_started") // not_started | in_progress | approved | acknowledged
+  targets          String    @default("{}") // { metricKey: { meets, exceeds, reasonCode, reason } }
+  nextYear         String    @default("{}") @map("next_year") // { production: { target, by, note } }
+  exclusions       String    @default("{}") // { metricKey: { reason } }
+  speedingDecision String?   @map("speeding_decision") // confirmed | overturned
+  speedingNote     String?   @map("speeding_note")
+  ratings          String    @default("{}") // { communication|uniform|vehicle|customer: { score: 1-3, note } }
+  comments         String    @default("{}") // the paper form's prompts, keyed
+  overrideLog      String    @default("[]") @map("override_log") // [{ at, by, field, before, after, reason }]
+  score            Float? // weighted 1-3, frozen at approval
+  tier             String? // exceptional | strong | developing
+  increasePct      Float?    @map("increase_pct")
+  snapshot         String? // KPIs + score + compensation as approved (JSON)
+  startedAt        DateTime? @map("started_at")
+  approvedAt       DateTime? @map("approved_at")
+  approvedByUserId String?   @map("approved_by_user_id")
+  approvedByName   String?   @map("approved_by_name")
+  acknowledgedAt   DateTime? @map("acknowledged_at")
+  acknowledgedName String?   @map("acknowledged_name")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  @@unique([year, technicianName])
+  @@index([employeeId])
+  @@index([year, branch])
+  @@map("tech_reviews")
+}
+
+// A technician's pay for the review year, uploaded by a super admin from the
+// Paychex stubs (never committed to the repo). Shown ONLY on that person's own
+// review — to the technician, their reviewing manager and super admins / HR.
+model TechCompensation {
+  id             String   @id @default(cuid())
+  year           Int
+  technicianName String   @map("technician_name")
+  data           String // JSON: year-to-date figures + paydays (see lib/tech-review-comp.ts)
+  uploadedByName String?  @map("uploaded_by_name")
+  uploadedAt     DateTime @default(now()) @map("uploaded_at")
+
+  @@unique([year, technicianName])
+  @@map("tech_compensation")
+}
+
 // New-hire 30 / 60-day review. HR-managed: scheduled off the start date, sent
 // to a reviewer (supervisor/coordinator), completed & signed by reviewer +
 // employee, then finally approved & signed by the HR director. Three signatures.

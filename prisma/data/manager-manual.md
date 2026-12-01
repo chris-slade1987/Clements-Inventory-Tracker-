@@ -9,6 +9,7 @@
 Clements now runs on the **Clements Command & Control** portal. This manual has been updated to describe what the portal actually does today. Highlights:
 
 - **Inventory** is tracked in the portal, not a spreadsheet: invoice-reader **Check-In** with a **confirm queue** for new products, unit-governed **Check-Out**, an **over-dispense hard stop** with one-click escalation to senior management, and month-end **Reconcile** with a full audit trail. See *Inventory Process & Procedure*.
+- **Annual technician reviews** in the portal: KPIs filled in from PestPac and GPS, manager-set targets with reasons, a speeding gate, charts, and an annualized pay estimate. See *Annual technician reviews* under section 4.
 - **Fleet** module for vehicle records, monthly inspections, maintenance/fuel/insurance logging, and a document center with expiry reminders. See *Company Vehicles*.
 - **GPS / Live Fleet Tracking** — a live map of the fleet and a per-vehicle location panel, reading near-real-time positions and trips from **Verizon Connect Reveal**. See *GPS / Live Fleet Tracking*.
 - **Hiring / ATS** and **online onboarding** with interview scorecards and 30/60-day new-hire reviews. See *Hiring / Onboarding*.
@@ -181,6 +182,35 @@ To help guide you, a checklist and set of procedures follow this section. These 
 - Vehicle & Equipment standards, maintenance (see forms)
 - Hurricane Preparedness Guidelines (see policy)
 - Ordering chemicals, equipment and supplies (in process)
+
+### Annual technician reviews (due December 20)
+
+Every technician's annual review is completed in the portal. Open **My Branch → Technician Reviews** (or the **"Annual technician reviews"** item on your dashboard, or the **2026 annual technician review** card on the technician's profile). You see the technicians on your branch, plus any technician who reports to you on the org chart. Reviews are due **Sunday, December 20**.
+
+Each review is already filled in with the technician's numbers for January 1 – November 30. These come from PestPac (production, Gain & Loss, open orders, cancels with reasons, callbacks) and Verizon Connect (GPS days and speeding). Two-technician jobs are split evenly between the two technicians. **You can't edit the numbers.** Your job is to check them, set fair targets, and add your judgment:
+
+- **Driving safety comes first.** Speeding is shown per 1,000 miles as **Pass**, **Caution** or **Fail**, with the severe events listed. A Caution or Fail must be **confirmed or overturned** before you can approve. Overturn only for a GPS error or the wrong driver on the truck, and say what you checked. A confirmed Caution caps the result at Strong. A confirmed Fail means no increase.
+- **Scored items:** monthly production (30%), route growth (15%), cancellations a year (15%), idle time (10%), and your four ratings (30%).
+  - Each scored item is **Exceeds**, **Met** or **Below** its target.
+  - Company targets for pest and lawn routes are $17,500 a month minimum and $19,000 as the goal, +7% growth, under 12% cancellations a year, and idle under 20% (best) or up to 25%.
+  - Service routes have no company production target, so you set one.
+- **Changing a target.** Use **Change target** on any scored item, for example a small or acquired route, or a technician new to Clements. Pick a reason and explain it in a sentence. At or above your target counts as **Met**. Your target is shown on the technician's copy as set by the manager, with your reason. You can also record **next year's production target** with a date and a note. It carries forward to the next review.
+- **Mark as a data problem.** Use this when a number is wrong, for example cancels pushed up by an account transfer. That item drops out of the score and the other weights scale up. It never counts as Met. A reason is required.
+- **Discussion only, not scored:**
+  - **Callbacks** never count against a technician. The form says so, and they're shown as a % of stops: under 2% very good, over 4% worth a conversation.
+  - Cancel reasons (pie chart), a typical day from GPS, and accounts on the route.
+  - **Vehicle inspections:** for discussion this year, scored from the 2027 review.
+- **Ratings and comments.** Rate the four items from the paper form, 3 / 2 / 1: communication with the operations team, uniform, vehicle upkeep, and customer interaction. Then fill in the comment prompts. Everything saves as you go.
+- **Compensation.** The review shows the technician's pay as an **annualized estimate**: gross pay (base, commissions, bonuses, vacation), what's withheld (taxes, their share of benefits, their 401(k), other deductions), take-home pay, and what the company pays on top (its share of benefits, the 401(k) match, and estimated employer payroll taxes). Pay is visible only to the technician, their manager, super admins and HR.
+
+The result is a weighted score out of 3:
+- **Exceptional**, 2.60 and up: a +1.0% commission increase.
+- **Strong**, 2.00 and up: +0.5%.
+- **Developing:** no increase.
+
+The approver sees a list of every override at the top, and any override that changed the result is highlighted. Every change is logged with a reason.
+
+When everything's done, type your name and **Approve**. This is your certification that the review is fair and accurate. The review then **locks**. HR is notified, and the technician gets an in-app notice to read the review and **sign to acknowledge** it. Only a super admin can reopen an approved review, and they must give a reason. The signed review stays on the technician's profile for you and leadership.
 
 ## Weather Ops
 

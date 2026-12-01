@@ -45,7 +45,8 @@ const DOCS: DocSeed[] = [
     audience: "manager",
     file: "manager-manual.md",
     summary: "Manager-only operating reference, reconciled against what the Clements Command & Control portal does today.",
-    effective: "Version 75 · Last updated November 30, 2026",
+    effective: "Version 76 · Last updated December 1, 2026",
+    // v76: Annual technician reviews (My Branch → Technician Reviews; due Dec 20). (Label only.)
     // v75: Sales Team numbers + agreements live from SmarterLaunch (hourly); only targets manual; Other sales restricted; Month dropdown + Goal vs. actual. (Label only.)
     // v74: Weekly sales agenda (Thursday 7 AM ET, Sales Director → COO + Chief of Staff). (Label only.)
     // v73: On-hand "How this number was built" breakdown; Purchases excludes receipts reversed in Reconcile. (Label only.)

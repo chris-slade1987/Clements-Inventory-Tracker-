@@ -230,3 +230,25 @@ it isn't lost.
 
 *HR/legal: please provide the final approved drug-screen, FCRA background, and policy-acknowledgment
 language; engineering will swap it into the packet and set ONBOARDING_PACKET_FINAL to clear the flag.*
+
+
+---
+
+### Semi-Annual Review Process — annual technician reviews now run in the portal (2026-12-01)
+
+*For HR/legal review. The handbook was not changed.*
+
+The handbook's **Semi-Annual Review Process** says reviews happen "every six months" with every full-time employee. The portal now runs an **annual technician review**, due December 20, 2026. Its mechanics:
+
+- **Data and scoring:**
+  - The review is filled in with route KPIs from PestPac and Verizon Connect.
+  - It is scored on production, growth, cancellations, idle time and four manager ratings.
+  - Driving safety (speeding) caps the result.
+  - The result sets a commission increase: Exceptional +1.0%, Strong +0.5%, Developing none.
+- **Pay:** the review shows each technician an annualized estimate of their pay and benefits.
+- **Sign-off:** the manager signs a certification, and the technician signs to acknowledge receipt and discussion. HR is notified on approval.
+
+Questions for HR/legal:
+1. Should the handbook mention the annual technician review alongside the semi-annual review?
+2. Should the handbook describe the commission-increase tiers or the speeding gate as policy, or should they stay as operating practice?
+3. The employee acknowledgment says "I have reviewed and discussed the contents of this evaluation with my supervisor." Is any further language needed, for example that a signature means receipt, not agreement?
