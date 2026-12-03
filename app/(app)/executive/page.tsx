@@ -1,4 +1,5 @@
-import { requireUser, canViewExec, canManageSales } from "@/lib/auth";
+import { requireUser, canViewExec, canManageSales, isSuperAdmin } from "@/lib/auth";
+import { ensureMbrLoaded, mbrLoadStatus } from "@/lib/mbr-ensure";
 import ExecTabs from "./ExecTabs";
 import { OverviewPanel } from "./panels/OverviewPanel";
 import { BranchesPanel } from "./panels/BranchesPanel";
@@ -36,6 +37,10 @@ export default async function ExecutivePage({
 }) {
   const user = await requireUser();
   const sp = await searchParams;
+  // The page awaits the board-report loader itself (layout and page render
+  // concurrently, so the layout's call can finish after this page reads periods).
+  await ensureMbrLoaded();
+  const mbr = isSuperAdmin(user) ? await mbrLoadStatus() : null;
 
   const canExec = canViewExec(user);
   const canSales = canManageSales(user);
@@ -54,6 +59,12 @@ export default async function ExecutivePage({
 
   return (
     <>
+      {mbr && !mbr.loaded ? (
+        <div className="surface-light mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <b className="font-medium">{mbr.label} hasn&rsquo;t loaded into the live database yet</b>, so the dashboard is showing the latest month that has. It retries automatically on the next page load.
+          {mbr.error ? <div className="mt-1 text-xs text-amber-800">Last error: {mbr.error}</div> : null}
+        </div>
+      ) : null}
       <ExecTabs tabs={tabs} active={active} period={sp.p} basis={sp.basis} />
       {active === "overview" ? (
         <OverviewPanel user={user} sp={sp} />

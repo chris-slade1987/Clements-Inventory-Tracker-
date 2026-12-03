@@ -30,9 +30,25 @@ const MONTHS = [mbr06, mbr07, mbr08, mbr09, mbr10] as ParsedMbr[];
 const BRANCH_SCOPES = ["vero", "stuart", "orlando", "naples"];
 
 let _ran = false;
+let _lastTry = 0;
+export const MBR_ENSURE_ERROR_KEY = "mbr_ensure_error";
+
+/** Newest committed month (what the exec dashboards should default to once loaded). */
+export const NEWEST_MBR = { year: MONTHS[MONTHS.length - 1].year as number, month: MONTHS[MONTHS.length - 1].month as number, label: MONTHS[MONTHS.length - 1].label as string };
+
+/** For super admins: is the newest committed month in the live DB, and the last load error. */
+export async function mbrLoadStatus(): Promise<{ loaded: boolean; label: string; error: string | null }> {
+  const p = await prisma.reportPeriod.findUnique({ where: { year_month: { year: NEWEST_MBR.year, month: NEWEST_MBR.month } }, select: { id: true } }).catch(() => null);
+  const company = p ? await prisma.kpiValue.count({ where: { periodId: p.id, scope: "company", kpiKey: "production" } }).catch(() => 0) : 0;
+  const err = await prisma.setting.findUnique({ where: { key: MBR_ENSURE_ERROR_KEY } }).catch(() => null);
+  return { loaded: !!p && company > 0, label: NEWEST_MBR.label, error: err?.value || null };
+}
 
 export async function ensureMbrLoaded(): Promise<void> {
   if (_ran) return;
+  // A failed pass retries on a later request, at most once a minute per instance.
+  if (Date.now() - _lastTry < 60_000) return;
+  _lastTry = Date.now();
   try {
     // Fast-path: newest committed month exists AND already carries its branch-scoped
     // month rows → the data surfaces are healthy, nothing to do.
@@ -58,7 +74,10 @@ export async function ensureMbrLoaded(): Promise<void> {
         select: { kpiKey: true },
         distinct: ["kpiKey"],
       });
-      if (have.length >= wantKeys.length) {
+      // …and the company-level month rows the Executive Overview reads.
+      const companyRows = await prisma.kpiValue.count({ where: { periodId: newestPeriod.id, scope: "company" } });
+      const wantCompany = (newest.kpis as ParsedMbr[]).filter((k) => k.scope === "company").length;
+      if (have.length >= wantKeys.length && companyRows > 0 && companyRows >= Math.min(wantCompany, 1)) {
         _ran = true;
         return;
       }
@@ -68,16 +87,30 @@ export async function ensureMbrLoaded(): Promise<void> {
     const kpiKeys = new Set(
       (await prisma.kpi.findMany({ select: { key: true } })).map((k) => k.key),
     );
+    const failures: string[] = [];
     for (const p of MONTHS) {
       try {
         await reconcileMonth(p, kpiKeys);
       } catch (e) {
         console.error(`ensureMbrLoaded: failed to reconcile ${p?.label ?? "a month"}:`, e);
+        failures.push(`${p?.label ?? "a month"}: ${String((e as Error)?.message ?? e).slice(0, 400)}`);
       }
     }
-    _ran = true;
+    // Only stop retrying once every month reconciled; record (or clear) the error so a
+    // super admin sees it on the Executive dashboard instead of a silent stale month.
+    await prisma.setting.upsert({
+      where: { key: MBR_ENSURE_ERROR_KEY },
+      update: { value: failures.join(" | ") },
+      create: { key: MBR_ENSURE_ERROR_KEY, value: failures.join(" | ") },
+    }).catch(() => {});
+    if (failures.length === 0) _ran = true;
   } catch (e) {
     console.error("ensureMbrLoaded failed (non-fatal):", e);
+    await prisma.setting.upsert({
+      where: { key: MBR_ENSURE_ERROR_KEY },
+      update: { value: String((e as Error)?.message ?? e).slice(0, 400) },
+      create: { key: MBR_ENSURE_ERROR_KEY, value: String((e as Error)?.message ?? e).slice(0, 400) },
+    }).catch(() => {});
   }
 }
 
@@ -88,8 +121,11 @@ async function reconcileMonth(p: ParsedMbr, kpiKeys: Set<string>): Promise<void>
     select: { id: true },
   });
   if (!period) {
-    period = await prisma.reportPeriod.create({
-      data: { year: p.year, month: p.month, label: p.label },
+    // upsert, not create: two concurrent first requests must not collide.
+    period = await prisma.reportPeriod.upsert({
+      where: { year_month: { year: p.year, month: p.month } },
+      update: {},
+      create: { year: p.year, month: p.month, label: p.label },
       select: { id: true },
     });
   }
@@ -115,7 +151,7 @@ async function reconcileMonth(p: ParsedMbr, kpiKeys: Set<string>): Promise<void>
       budget: k.budget ?? null,
     }));
   if (kvData.length) {
-    await prisma.kpiValue.createMany({ data: kvData });
+    await createManyTolerant(() => prisma.kpiValue.createMany({ data: kvData }), async () => { for (const r of kvData) await prisma.kpiValue.create({ data: r }).catch(() => {}); });
   }
 
   // Line-of-business revenue — ADD-only (unique [periodId,scope,lob]).
@@ -128,7 +164,7 @@ async function reconcileMonth(p: ParsedMbr, kpiKeys: Set<string>): Promise<void>
     .filter((l) => !haveLob.has(`${l.scope}|${l.lob}`))
     .map((l) => ({ periodId, scope: l.scope, lob: l.lob, revenue: l.revenue }));
   if (lobData.length) {
-    await prisma.lobRevenue.createMany({ data: lobData });
+    await createManyTolerant(() => prisma.lobRevenue.createMany({ data: lobData }), async () => { for (const r of lobData) await prisma.lobRevenue.create({ data: r }).catch(() => {}); });
   }
 
   // Technician production has no unique key, so only seed it when the period has none
@@ -145,5 +181,16 @@ async function reconcileMonth(p: ParsedMbr, kpiKeys: Set<string>): Promise<void>
         budget: t.budget,
       })),
     });
+  }
+}
+
+/** A batch insert that, if it hits a duplicate-key race (another request inserted
+ *  some rows first), falls back to row-by-row inserts that skip existing rows. */
+async function createManyTolerant(batch: () => Promise<unknown>, rowByRow: () => Promise<void>): Promise<void> {
+  try {
+    await batch();
+  } catch (e) {
+    if ((e as { code?: string })?.code === "P2002") await rowByRow();
+    else throw e;
   }
 }
