@@ -7,7 +7,7 @@ import RequestProductButton from "@/components/RequestProductButton";
 import { requireUser, isBoardObserver } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { onHandMatrix } from "@/lib/inventory";
-import { isCountReason } from "@/lib/stock-count";
+import { countedProductIdsByWarehouse } from "@/lib/stock-count";
 import { uomCode } from "@/lib/uom";
 import { ensureTechnicianRoster } from "@/lib/technician-roster-ensure";
 import { routeNumberFor } from "@/lib/route-numbers";
@@ -36,12 +36,12 @@ export default async function CheckOutPage({
   const sp = await searchParams;
   const isAdmin = user.role === "admin";
 
-  const [warehouses, technicians, products, matrix, adjustments, employees] = await Promise.all([
+  const [warehouses, technicians, products, matrix, countedSets, employees] = await Promise.all([
     prisma.warehouse.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
     prisma.technician.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
     prisma.product.findMany({ where: { active: true }, orderBy: [{ approved: "desc" }, { name: "asc" }] }),
     onHandMatrix(),
-    prisma.stockMovement.findMany({ where: { type: "adjustment" }, select: { productId: true, warehouseId: true, reason: true } }),
+    countedProductIdsByWarehouse(),
     prisma.employee.findMany({ where: { status: "active" }, select: { name: true, nickname: true, routeNumber: true } }),
   ]);
 
@@ -86,14 +86,10 @@ export default async function CheckOutPage({
   const onHand: Record<string, Record<string, number>> = {};
   for (const [wid, m] of matrix) onHand[wid] = Object.fromEntries(m);
 
-  // counted-at-branch sets (from count/reconciliation adjustments).
+  // Products whose on-hand is established at each branch (shelf count, the 10/30
+  // go-live count, or a received invoice) — the same rule the checkout API uses.
   const countedByWarehouse: Record<string, string[]> = {};
-  const countedSets: Record<string, Set<string>> = {};
-  for (const a of adjustments) {
-    if (!isCountReason(a.reason)) continue;
-    (countedSets[a.warehouseId] ??= new Set()).add(a.productId);
-  }
-  for (const [wid, set] of Object.entries(countedSets)) countedByWarehouse[wid] = [...set];
+  for (const [wid, set] of countedSets) countedByWarehouse[wid] = [...set];
 
   return (
     <>

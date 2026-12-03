@@ -45,7 +45,8 @@ const DOCS: DocSeed[] = [
     audience: "manager",
     file: "manager-manual.md",
     summary: "Manager-only operating reference, reconciled against what the Clements Command & Control portal does today.",
-    effective: "Version 76 · Last updated December 1, 2026",
+    effective: "Version 77 · Last updated December 3, 2026",
+    // v77: Check-out uses the real on-hand once a product was in the go-live count or received on an invoice (40 cap only for products with neither). (Label only.)
     // v76: Annual technician reviews (My Branch → Technician Reviews; due Dec 20). (Label only.)
     // v75: Sales Team numbers + agreements live from SmarterLaunch (hourly); only targets manual; Other sales restricted; Month dropdown + Goal vs. actual. (Label only.)
     // v74: Weekly sales agenda (Thursday 7 AM ET, Sales Director → COO + Chief of Staff). (Label only.)

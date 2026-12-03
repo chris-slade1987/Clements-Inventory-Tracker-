@@ -17,6 +17,18 @@ import { prisma } from "@/lib/prisma";
  * Products that have NEVER been counted get a conservative check-out cap of 40
  * units (we can't trust their on-hand), with a "Not yet counted" badge; once
  * counted, the cap is the real on-hand.
+ *
+ * COO 2026-12-03 ("when we have an amount within the warehouse, it can be
+ * disbursed accordingly"): on-hand is ESTABLISHED — and check-out uses the real
+ * on-hand — when any of these exist for the product at that warehouse:
+ *   • a shelf count / reconciliation adjustment (isCountReason);
+ *   • the 10/30/2026 go-live baseline (lib/onhand-baseline.ts) — a physical
+ *     count, deliberately written without the word "count" so it isn't mistaken
+ *     for a later shelf count elsewhere (pack units, "counted since" warnings);
+ *   • a received invoice (a positive check_in) — documented stock that arrived.
+ * Before this, a product whose stock came only from the go-live count or from
+ * invoices (e.g. 160 FB of LESCO 0-0-18 at Vero, all received on invoices) read
+ * as "not yet counted" and was capped at 40 at check-out.
  */
 
 /** Marker written into a count adjustment's reason (prefix). */
@@ -30,19 +42,37 @@ export function isCountReason(reason: string | null | undefined): boolean {
   return /count|reconcil/i.test(reason ?? "");
 }
 
+/** Reason prefix of the 10/30/2026 go-live physical-count baseline movements. */
+export const BASELINE_REASON_PREFIX = "Go-live on-hand baseline";
+
+/** True when this movement establishes a product's on-hand at its warehouse. */
+export function establishesOnHand(m: { type: string; reason: string | null; quantity?: number }): boolean {
+  if (m.type === "adjustment") return isCountReason(m.reason) || (m.reason ?? "").startsWith(BASELINE_REASON_PREFIX);
+  if (m.type === "check_in") return (m.quantity ?? 1) > 0;
+  return false;
+}
+
 /**
- * The set of product ids that have been counted at a warehouse (any count/
- * reconciliation adjustment exists for them there). Computed in JS so the
+ * The set of product ids whose on-hand is established at a warehouse (counted,
+ * in the go-live baseline, or received on an invoice). Computed in JS so the
  * reason match is case-reliable across SQLite (local) and Postgres (prod).
  */
 export async function countedProductIds(warehouseId: string): Promise<Set<string>> {
+  return (await countedProductIdsByWarehouse(warehouseId)).get(warehouseId) ?? new Set<string>();
+}
+
+/** Same, for every warehouse at once (or one): warehouseId → product ids. */
+export async function countedProductIdsByWarehouse(warehouseId?: string): Promise<Map<string, Set<string>>> {
   const rows = await prisma.stockMovement.findMany({
-    where: { warehouseId, type: "adjustment" },
-    select: { productId: true, reason: true },
+    where: { ...(warehouseId ? { warehouseId } : {}), type: { in: ["adjustment", "check_in"] } },
+    select: { productId: true, warehouseId: true, type: true, reason: true, quantity: true },
   });
-  const set = new Set<string>();
+  const out = new Map<string, Set<string>>();
   for (const r of rows) {
-    if (isCountReason(r.reason)) set.add(r.productId);
+    if (!establishesOnHand(r)) continue;
+    let set = out.get(r.warehouseId);
+    if (!set) { set = new Set(); out.set(r.warehouseId, set); }
+    set.add(r.productId);
   }
-  return set;
+  return out;
 }
