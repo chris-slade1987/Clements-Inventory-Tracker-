@@ -89,7 +89,10 @@ export const QUARTER_MONTHS: Record<number, number[]> = {
   4: [10, 11, 12],
 };
 
-export type AutoActual = { actual: number | null; budget: number | null; unit: "usd" | "pct" | "count" };
+// `asOf` is set when a YTD metric was read from a month BEFORE the quarter end (the
+// quarter is still in progress, e.g. Q4 with only October loaded) — the label of the
+// month it was read from, so the card can say "YTD through October 2026".
+export type AutoActual = { actual: number | null; budget: number | null; unit: "usd" | "pct" | "count"; asOf?: string };
 
 /**
  * Per-branch forward book value. The canonical model carries "Forward 12-Mo Book
@@ -134,7 +137,15 @@ export async function autoActuals(
 ): Promise<Record<string, AutoActual>> {
   const months = QUARTER_MONTHS[quarter] ?? [];
   const endMonth = months.length ? months[months.length - 1] : 12;
-  const period = await prisma.reportPeriod.findFirst({ where: { year, month: endMonth } });
+  // The quarter-end month's period; while the quarter is still in progress (its end
+  // month not loaded yet), fall back to the latest loaded month INSIDE the quarter so
+  // the YTD lines show to-date figures (e.g. Q4 → YTD through October). Those rows are
+  // flagged `asOf` and never auto-suggest Met/Not (see buildScorecardRows).
+  const period = await prisma.reportPeriod.findFirst({
+    where: { year, month: { in: months.length ? months : [endMonth] } },
+    orderBy: { month: "desc" },
+  });
+  const partialAsOf = period && period.month !== endMonth ? period.label : undefined;
   const vm = period ? await periodValues(period.id) : null;
 
   // Read a KPI's YTD actual/budget for the branch.
@@ -166,17 +177,17 @@ export async function autoActuals(
       // Attrition rate = branch cancellations (YTD $) ÷ allocated book × 100.
       const s = read(m.kpi);
       const actual = s.actual != null && book ? (s.actual / book) * 100 : null;
-      out[m.key] = { actual, budget: null, unit: "pct" };
+      out[m.key] = { actual, budget: null, unit: "pct", asOf: partialAsOf };
       continue;
     }
     if (m.ratioOf) {
       const num = read(m.kpi);
       const den = read(m.ratioOf);
       const pct = (n: number | null, d: number | null) => (n != null && d && d !== 0 ? (n / d) * 100 : null);
-      out[m.key] = { actual: pct(num.actual, den.actual), budget: pct(num.budget, den.budget), unit: "pct" };
+      out[m.key] = { actual: pct(num.actual, den.actual), budget: pct(num.budget, den.budget), unit: "pct", asOf: partialAsOf };
     } else {
       const s = read(m.kpi);
-      out[m.key] = { actual: s.actual, budget: s.budget, unit: m.unit ?? "usd" };
+      out[m.key] = { actual: s.actual, budget: s.budget, unit: m.unit ?? "usd", asOf: partialAsOf };
     }
   }
   return out;
@@ -542,6 +553,13 @@ export async function buildScorecardRows(year: number, quarter: number, branch: 
     if (m.perQuarterTarget != null) {
       detail = `Pro-rated YTD ceiling: ${m.perQuarterTarget}%/quarter × Q${quarter} = ${(m.perQuarterTarget * quarter).toFixed(1)}% (lower is better)`;
       if (m.bookRate) detail += " · rate = branch cancellations ÷ forward book (book allocated to branch by production share)";
+    }
+    // A YTD line read from a month before the quarter end (quarter in progress) shows
+    // the to-date figure but never auto-suggests Met/Not — the bonus is scored on the
+    // quarter-end YTD once that month's report is loaded.
+    if (a?.asOf && !m.quarterlyBranchKpi) {
+      detail = `YTD through ${a.asOf} — quarter in progress; scored on the quarter-end YTD once that month's report is loaded${detail ? ` · ${detail}` : ""}`;
+      suggested = null;
     }
     // A to-do metric shows a verify flag and never auto-suggests Met/Not — the
     // reviewer must confirm the real numbers first (bonus-critical).

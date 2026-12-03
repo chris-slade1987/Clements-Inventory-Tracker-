@@ -262,14 +262,14 @@ async function main() {
       }
     });
 
-    // Load the July + August + September 2026 MBRs (September from the Oct 2026 MBR /
-    // September financials). Same guarded, idempotent loader — only writes a period
+    // Load the July + August + September + October 2026 MBRs (September from the Oct 2026
+    // MBR / September financials; October from the Nov 2026 MBR / October financials). Same guarded, idempotent loader — only writes a period
     // that's missing, so a later in-app upload/correction is never clobbered. July is
     // derived where the source is YTD-only (production + P&L via YTD deltas); new-sales,
     // attrition and book value are real monthly columns from the report. NON-FATAL each.
     try {
       const { seedMbrFromFile } = await import("../prisma/seed-mbr");
-      for (const base of ["mbr-2026-07", "mbr-2026-08", "mbr-2026-09"]) {
+      for (const base of ["mbr-2026-07", "mbr-2026-08", "mbr-2026-09", "mbr-2026-10"]) {
         const r = await seedMbrFromFile(prisma, base);
         console.log(
           r.skipped
@@ -278,7 +278,7 @@ async function main() {
         );
       }
     } catch (e) {
-      console.error("deploy-db: July/August MBR load FAILED (non-fatal):", e);
+      console.error("deploy-db: July–October MBR load FAILED (non-fatal):", e);
     }
 
     // Branch-level KPIs from the canonical budget model (Branch Frcst) — feeds the

@@ -1,0 +1,2311 @@
+{
+  "year": 2026,
+  "month": 10,
+  "label": "October 2026",
+  "source": "json",
+  "kpis": [
+    {
+      "key": "production",
+      "scope": "vero",
+      "basis": "month",
+      "actual": 371285.27,
+      "budget": 311001.56
+    },
+    {
+      "key": "production",
+      "scope": "vero",
+      "basis": "ytd",
+      "actual": 3248296.54,
+      "budget": 2805430.8
+    },
+    {
+      "key": "production",
+      "scope": "vero",
+      "basis": "cy_forecast",
+      "actual": 3878349.94,
+      "budget": 3367088.14
+    },
+    {
+      "key": "production",
+      "scope": "stuart",
+      "basis": "month",
+      "actual": 107224.28,
+      "budget": 91913.25
+    },
+    {
+      "key": "production",
+      "scope": "stuart",
+      "basis": "ytd",
+      "actual": 901835.73,
+      "budget": 841889.99
+    },
+    {
+      "key": "production",
+      "scope": "stuart",
+      "basis": "cy_forecast",
+      "actual": 1060989.81,
+      "budget": 990970.54
+    },
+    {
+      "key": "production",
+      "scope": "orlando",
+      "basis": "month",
+      "actual": 125260.03,
+      "budget": 101178.55
+    },
+    {
+      "key": "production",
+      "scope": "orlando",
+      "basis": "ytd",
+      "actual": 1065960.89,
+      "budget": 1047256.98
+    },
+    {
+      "key": "production",
+      "scope": "orlando",
+      "basis": "cy_forecast",
+      "actual": 1325298.68,
+      "budget": 1251204.77
+    },
+    {
+      "key": "production",
+      "scope": "naples",
+      "basis": "month",
+      "actual": 89424.29,
+      "budget": 46019.29
+    },
+    {
+      "key": "production",
+      "scope": "naples",
+      "basis": "ytd",
+      "actual": 633028.77,
+      "budget": 463168.27
+    },
+    {
+      "key": "production",
+      "scope": "naples",
+      "basis": "cy_forecast",
+      "actual": 732563.82,
+      "budget": 560374.57
+    },
+    {
+      "key": "production",
+      "scope": "company",
+      "basis": "month",
+      "actual": 693193.87,
+      "budget": 550112.65
+    },
+    {
+      "key": "production",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 5849121.93,
+      "budget": 5157746.04
+    },
+    {
+      "key": "production",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 6997202.25,
+      "budget": 6169638.02
+    },
+    {
+      "key": "new_sales",
+      "scope": "vero",
+      "basis": "month",
+      "actual": 43332,
+      "budget": 33333.33
+    },
+    {
+      "key": "new_sales",
+      "scope": "vero",
+      "basis": "ytd",
+      "actual": 678580,
+      "budget": 183333.33
+    },
+    {
+      "key": "new_sales",
+      "scope": "vero",
+      "basis": "cy_forecast",
+      "actual": null,
+      "budget": 259583.33
+    },
+    {
+      "key": "new_sales",
+      "scope": "stuart",
+      "basis": "month",
+      "actual": 18701,
+      "budget": 23333.33
+    },
+    {
+      "key": "new_sales",
+      "scope": "stuart",
+      "basis": "ytd",
+      "actual": 201992,
+      "budget": 113750
+    },
+    {
+      "key": "new_sales",
+      "scope": "stuart",
+      "basis": "cy_forecast",
+      "actual": null,
+      "budget": 168666.67
+    },
+    {
+      "key": "new_sales",
+      "scope": "orlando",
+      "basis": "month",
+      "actual": 43973,
+      "budget": 22500
+    },
+    {
+      "key": "new_sales",
+      "scope": "orlando",
+      "basis": "ytd",
+      "actual": 240994,
+      "budget": 99166.67
+    },
+    {
+      "key": "new_sales",
+      "scope": "orlando",
+      "basis": "cy_forecast",
+      "actual": null,
+      "budget": 153916.67
+    },
+    {
+      "key": "new_sales",
+      "scope": "naples",
+      "basis": "month",
+      "actual": 60600,
+      "budget": 12500
+    },
+    {
+      "key": "new_sales",
+      "scope": "naples",
+      "basis": "ytd",
+      "actual": 234968,
+      "budget": 68750
+    },
+    {
+      "key": "new_sales",
+      "scope": "naples",
+      "basis": "cy_forecast",
+      "actual": null,
+      "budget": 97500
+    },
+    {
+      "key": "new_sales",
+      "scope": "company",
+      "basis": "month",
+      "actual": 166606,
+      "budget": 91666.67
+    },
+    {
+      "key": "new_sales",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 1356534,
+      "budget": 465000
+    },
+    {
+      "key": "new_sales",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": null,
+      "budget": 679666.67
+    },
+    {
+      "key": "attrition",
+      "scope": "vero",
+      "basis": "month",
+      "actual": 31903,
+      "budget": null
+    },
+    {
+      "key": "attrition",
+      "scope": "vero",
+      "basis": "ytd",
+      "actual": 338391,
+      "budget": null
+    },
+    {
+      "key": "attrition_rate",
+      "scope": "vero",
+      "basis": "ytd",
+      "actual": 10.06,
+      "budget": null
+    },
+    {
+      "key": "attrition_rate",
+      "scope": "vero",
+      "basis": "month",
+      "actual": 0.95,
+      "budget": null
+    },
+    {
+      "key": "attrition",
+      "scope": "stuart",
+      "basis": "month",
+      "actual": 18290,
+      "budget": null
+    },
+    {
+      "key": "attrition",
+      "scope": "stuart",
+      "basis": "ytd",
+      "actual": 148702,
+      "budget": null
+    },
+    {
+      "key": "attrition_rate",
+      "scope": "stuart",
+      "basis": "ytd",
+      "actual": 14.12,
+      "budget": null
+    },
+    {
+      "key": "attrition_rate",
+      "scope": "stuart",
+      "basis": "month",
+      "actual": 1.74,
+      "budget": null
+    },
+    {
+      "key": "attrition",
+      "scope": "orlando",
+      "basis": "month",
+      "actual": 59531,
+      "budget": null
+    },
+    {
+      "key": "attrition",
+      "scope": "orlando",
+      "basis": "ytd",
+      "actual": 157964,
+      "budget": null
+    },
+    {
+      "key": "attrition_rate",
+      "scope": "orlando",
+      "basis": "ytd",
+      "actual": 13.5,
+      "budget": null
+    },
+    {
+      "key": "attrition_rate",
+      "scope": "orlando",
+      "basis": "month",
+      "actual": 5.09,
+      "budget": null
+    },
+    {
+      "key": "attrition",
+      "scope": "naples",
+      "basis": "month",
+      "actual": 2478,
+      "budget": null
+    },
+    {
+      "key": "attrition",
+      "scope": "naples",
+      "basis": "ytd",
+      "actual": 46756,
+      "budget": null
+    },
+    {
+      "key": "attrition_rate",
+      "scope": "naples",
+      "basis": "ytd",
+      "actual": 8.02,
+      "budget": null
+    },
+    {
+      "key": "attrition_rate",
+      "scope": "naples",
+      "basis": "month",
+      "actual": 0.42,
+      "budget": null
+    },
+    {
+      "key": "attrition",
+      "scope": "company",
+      "basis": "month",
+      "actual": 112201,
+      "budget": null
+    },
+    {
+      "key": "attrition",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 691813,
+      "budget": null
+    },
+    {
+      "key": "book_value",
+      "scope": "vero",
+      "basis": "month",
+      "actual": 3833682,
+      "budget": null
+    },
+    {
+      "key": "book_value",
+      "scope": "stuart",
+      "basis": "month",
+      "actual": 1087477,
+      "budget": null
+    },
+    {
+      "key": "book_value",
+      "scope": "orlando",
+      "basis": "month",
+      "actual": 1498280,
+      "budget": null
+    },
+    {
+      "key": "book_value",
+      "scope": "naples",
+      "basis": "month",
+      "actual": 610243,
+      "budget": null
+    },
+    {
+      "key": "book_value",
+      "scope": "company",
+      "basis": "month",
+      "actual": 7029682,
+      "budget": null
+    },
+    {
+      "key": "ending_cash",
+      "scope": "company",
+      "basis": "month",
+      "actual": 119412,
+      "budget": null
+    },
+    {
+      "key": "net_revenue",
+      "scope": "company",
+      "basis": "month",
+      "actual": 690527,
+      "budget": 630258
+    },
+    {
+      "key": "net_revenue",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 5828563,
+      "budget": 5608213
+    },
+    {
+      "key": "net_revenue",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 7016610,
+      "budget": 6771148
+    },
+    {
+      "key": "tech_wages",
+      "scope": "company",
+      "basis": "month",
+      "actual": 169145,
+      "budget": 171715
+    },
+    {
+      "key": "tech_wages",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 1462286,
+      "budget": 1543471
+    },
+    {
+      "key": "tech_wages",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 1796911,
+      "budget": 1869815
+    },
+    {
+      "key": "fuel",
+      "scope": "company",
+      "basis": "month",
+      "actual": 20624,
+      "budget": 13304
+    },
+    {
+      "key": "fuel",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 169253,
+      "budget": 117244
+    },
+    {
+      "key": "fuel",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 201771,
+      "budget": 142274
+    },
+    {
+      "key": "chemical_expense",
+      "scope": "company",
+      "basis": "month",
+      "actual": 78369,
+      "budget": 72364
+    },
+    {
+      "key": "chemical_expense",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 761322,
+      "budget": 626404
+    },
+    {
+      "key": "chemical_expense",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 890212,
+      "budget": 752438
+    },
+    {
+      "key": "vehicle_rm",
+      "scope": "company",
+      "basis": "month",
+      "actual": 11064,
+      "budget": 11433
+    },
+    {
+      "key": "vehicle_rm",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 132702,
+      "budget": 115477
+    },
+    {
+      "key": "vehicle_rm",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 154830,
+      "budget": 138344
+    },
+    {
+      "key": "route_contrib",
+      "scope": "company",
+      "basis": "month",
+      "actual": 320997,
+      "budget": 273561
+    },
+    {
+      "key": "route_contrib",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 2418445,
+      "budget": 2344450
+    },
+    {
+      "key": "route_contrib",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 2917178,
+      "budget": 2840340
+    },
+    {
+      "key": "sga",
+      "scope": "company",
+      "basis": "month",
+      "actual": 227580,
+      "budget": 164827
+    },
+    {
+      "key": "sga",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 1851681,
+      "budget": 1588378
+    },
+    {
+      "key": "sga",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 2252061,
+      "budget": 1918366
+    },
+    {
+      "key": "operating_income",
+      "scope": "company",
+      "basis": "month",
+      "actual": 93417,
+      "budget": 108734
+    },
+    {
+      "key": "operating_income",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 566764,
+      "budget": 756072
+    },
+    {
+      "key": "operating_income",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 665118,
+      "budget": 921974
+    },
+    {
+      "key": "ebitda",
+      "scope": "company",
+      "basis": "month",
+      "actual": 111847,
+      "budget": 122984
+    },
+    {
+      "key": "ebitda",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 649958,
+      "budget": 851652
+    },
+    {
+      "key": "ebitda",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 771086,
+      "budget": 1047647
+    },
+    {
+      "key": "net_income",
+      "scope": "company",
+      "basis": "month",
+      "actual": 39908,
+      "budget": 12913
+    },
+    {
+      "key": "net_income",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 21679,
+      "budget": -37140
+    },
+    {
+      "key": "net_income",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 13171,
+      "budget": -1908
+    },
+    {
+      "key": "depreciation",
+      "scope": "company",
+      "basis": "month",
+      "actual": 7817,
+      "budget": 35687
+    },
+    {
+      "key": "depreciation",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 57310,
+      "budget": 188821
+    },
+    {
+      "key": "depreciation",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 66803,
+      "budget": 199394
+    },
+    {
+      "key": "amortization",
+      "scope": "company",
+      "basis": "month",
+      "actual": 33848,
+      "budget": 45019
+    },
+    {
+      "key": "amortization",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 311407,
+      "budget": 450194
+    },
+    {
+      "key": "amortization",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 379103,
+      "budget": 540233
+    },
+    {
+      "key": "interest_expense",
+      "scope": "company",
+      "basis": "month",
+      "actual": 11932,
+      "budget": 3032
+    },
+    {
+      "key": "interest_expense",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 80841,
+      "budget": 33363
+    },
+    {
+      "key": "interest_expense",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 86346,
+      "budget": 39255
+    },
+    {
+      "key": "management_fee",
+      "scope": "company",
+      "basis": "month",
+      "actual": 0,
+      "budget": 12083
+    },
+    {
+      "key": "management_fee",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 108756,
+      "budget": 120833
+    },
+    {
+      "key": "management_fee",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 132923,
+      "budget": 145000
+    },
+    {
+      "key": "back_office_total",
+      "scope": "company",
+      "basis": "month",
+      "actual": 80227,
+      "budget": 55592
+    },
+    {
+      "key": "back_office_total",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 586008,
+      "budget": 511711
+    },
+    {
+      "key": "back_office_total",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 734532,
+      "budget": 625178
+    },
+    {
+      "key": "officer_total",
+      "scope": "company",
+      "basis": "month",
+      "actual": 33540,
+      "budget": 34550
+    },
+    {
+      "key": "officer_total",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 332547,
+      "budget": 345502
+    },
+    {
+      "key": "officer_total",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 401310,
+      "budget": 414603
+    },
+    {
+      "key": "advertising",
+      "scope": "company",
+      "basis": "month",
+      "actual": 15888,
+      "budget": 9000
+    },
+    {
+      "key": "advertising",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 146829,
+      "budget": 90000
+    },
+    {
+      "key": "advertising",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 176829,
+      "budget": 108000
+    },
+    {
+      "key": "bankcard_fees",
+      "scope": "company",
+      "basis": "month",
+      "actual": 18420,
+      "budget": 12800
+    },
+    {
+      "key": "bankcard_fees",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 169146,
+      "budget": 113930
+    },
+    {
+      "key": "bankcard_fees",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 203520,
+      "budget": 137552
+    },
+    {
+      "key": "supplies_shop",
+      "scope": "company",
+      "basis": "month",
+      "actual": 16679,
+      "budget": 5907
+    },
+    {
+      "key": "supplies_shop",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 63461,
+      "budget": 59067
+    },
+    {
+      "key": "supplies_shop",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 75520,
+      "budget": 70881
+    },
+    {
+      "key": "postage",
+      "scope": "company",
+      "basis": "month",
+      "actual": 739,
+      "budget": 1086
+    },
+    {
+      "key": "postage",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 10161,
+      "budget": 10863
+    },
+    {
+      "key": "postage",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 12152,
+      "budget": 13036
+    },
+    {
+      "key": "professional_fees",
+      "scope": "company",
+      "basis": "month",
+      "actual": 8148,
+      "budget": 2044
+    },
+    {
+      "key": "professional_fees",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 41165,
+      "budget": 20438
+    },
+    {
+      "key": "professional_fees",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 45766,
+      "budget": 24525
+    },
+    {
+      "key": "software",
+      "scope": "company",
+      "basis": "month",
+      "actual": 2722,
+      "budget": 4542
+    },
+    {
+      "key": "software",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 20488,
+      "budget": 45415
+    },
+    {
+      "key": "software",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 24983,
+      "budget": 54498
+    },
+    {
+      "key": "insurance_general",
+      "scope": "company",
+      "basis": "month",
+      "actual": 5779,
+      "budget": 3494
+    },
+    {
+      "key": "insurance_general",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 43473,
+      "budget": 34020
+    },
+    {
+      "key": "insurance_general",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 50257,
+      "budget": 41007
+    },
+    {
+      "key": "non_tech_vehicle_insurance",
+      "scope": "company",
+      "basis": "month",
+      "actual": 608,
+      "budget": 608
+    },
+    {
+      "key": "non_tech_vehicle_insurance",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 6083,
+      "budget": 6083
+    },
+    {
+      "key": "non_tech_vehicle_insurance",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 7300,
+      "budget": 7300
+    },
+    {
+      "key": "employer_401_contrib",
+      "scope": "company",
+      "basis": "month",
+      "actual": 1801,
+      "budget": 1029
+    },
+    {
+      "key": "employer_401_contrib",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 15341,
+      "budget": 9737
+    },
+    {
+      "key": "employer_401_contrib",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 18882,
+      "budget": 11822
+    },
+    {
+      "key": "office_expense",
+      "scope": "company",
+      "basis": "month",
+      "actual": 1771,
+      "budget": 2053
+    },
+    {
+      "key": "office_expense",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 28897,
+      "budget": 20528
+    },
+    {
+      "key": "office_expense",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 34185,
+      "budget": 24633
+    },
+    {
+      "key": "rent_property_tax",
+      "scope": "company",
+      "basis": "month",
+      "actual": 18249,
+      "budget": 15951
+    },
+    {
+      "key": "rent_property_tax",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 181490,
+      "budget": 159510
+    },
+    {
+      "key": "rent_property_tax",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 216325,
+      "budget": 191412
+    },
+    {
+      "key": "repairs_maint_office",
+      "scope": "company",
+      "basis": "month",
+      "actual": 2940,
+      "budget": 3157
+    },
+    {
+      "key": "repairs_maint_office",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 19537,
+      "budget": 31568
+    },
+    {
+      "key": "repairs_maint_office",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 23371,
+      "budget": 37881
+    },
+    {
+      "key": "rent_vacant_lot",
+      "scope": "company",
+      "basis": "month",
+      "actual": 0,
+      "budget": 832
+    },
+    {
+      "key": "rent_vacant_lot",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 1000,
+      "budget": 8316
+    },
+    {
+      "key": "rent_vacant_lot",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 2663,
+      "budget": 9979
+    },
+    {
+      "key": "telephone",
+      "scope": "company",
+      "basis": "month",
+      "actual": 718,
+      "budget": 853
+    },
+    {
+      "key": "telephone",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 5579,
+      "budget": 8474
+    },
+    {
+      "key": "telephone",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 6566,
+      "budget": 10181
+    },
+    {
+      "key": "utilities",
+      "scope": "company",
+      "basis": "month",
+      "actual": 3226,
+      "budget": 3998
+    },
+    {
+      "key": "utilities",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 38110,
+      "budget": 39979
+    },
+    {
+      "key": "utilities",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 46234,
+      "budget": 47975
+    },
+    {
+      "key": "bank_charges",
+      "scope": "company",
+      "basis": "month",
+      "actual": 581,
+      "budget": 564
+    },
+    {
+      "key": "bank_charges",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 3624,
+      "budget": 5643
+    },
+    {
+      "key": "bank_charges",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 4343,
+      "budget": 6771
+    },
+    {
+      "key": "contributions",
+      "scope": "company",
+      "basis": "month",
+      "actual": 0,
+      "budget": 117
+    },
+    {
+      "key": "contributions",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 3000,
+      "budget": 1167
+    },
+    {
+      "key": "contributions",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 3167,
+      "budget": 1400
+    },
+    {
+      "key": "dues_subscriptions",
+      "scope": "company",
+      "basis": "month",
+      "actual": 5325,
+      "budget": 613
+    },
+    {
+      "key": "dues_subscriptions",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 16829,
+      "budget": 6128
+    },
+    {
+      "key": "dues_subscriptions",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 21435,
+      "budget": 7354
+    },
+    {
+      "key": "education_seminars",
+      "scope": "company",
+      "basis": "month",
+      "actual": 15,
+      "budget": 55
+    },
+    {
+      "key": "education_seminars",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 365,
+      "budget": 550
+    },
+    {
+      "key": "education_seminars",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 475,
+      "budget": 660
+    },
+    {
+      "key": "equipment_rental",
+      "scope": "company",
+      "basis": "month",
+      "actual": 1173,
+      "budget": 757
+    },
+    {
+      "key": "equipment_rental",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 11977,
+      "budget": 7573
+    },
+    {
+      "key": "equipment_rental",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 14367,
+      "budget": 9088
+    },
+    {
+      "key": "entertainment_meals",
+      "scope": "company",
+      "basis": "month",
+      "actual": 832,
+      "budget": 852
+    },
+    {
+      "key": "entertainment_meals",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 9400,
+      "budget": 8520
+    },
+    {
+      "key": "entertainment_meals",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 11242,
+      "budget": 10224
+    },
+    {
+      "key": "payroll_fees",
+      "scope": "company",
+      "basis": "month",
+      "actual": 2820,
+      "budget": 2154
+    },
+    {
+      "key": "payroll_fees",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 29417,
+      "budget": 21535
+    },
+    {
+      "key": "payroll_fees",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 35301,
+      "budget": 25842
+    },
+    {
+      "key": "misc_sga",
+      "scope": "company",
+      "basis": "month",
+      "actual": 1067,
+      "budget": 757
+    },
+    {
+      "key": "misc_sga",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 25299,
+      "budget": 7573
+    },
+    {
+      "key": "misc_sga",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 30359,
+      "budget": 9088
+    },
+    {
+      "key": "travel",
+      "scope": "company",
+      "basis": "month",
+      "actual": 3436,
+      "budget": 476
+    },
+    {
+      "key": "travel",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 20051,
+      "budget": 4757
+    },
+    {
+      "key": "travel",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 24203,
+      "budget": 5708
+    },
+    {
+      "key": "uniforms",
+      "scope": "company",
+      "basis": "month",
+      "actual": 439,
+      "budget": 459
+    },
+    {
+      "key": "uniforms",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 17467,
+      "budget": 4586
+    },
+    {
+      "key": "uniforms",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 20961,
+      "budget": 5503
+    },
+    {
+      "key": "other_cell_phones",
+      "scope": "company",
+      "basis": "month",
+      "actual": 439,
+      "budget": 529
+    },
+    {
+      "key": "other_cell_phones",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 4934,
+      "budget": 5204
+    },
+    {
+      "key": "other_cell_phones",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 5813,
+      "budget": 6263
+    },
+    {
+      "key": "route_contrib_pct",
+      "scope": "company",
+      "basis": "month",
+      "actual": 46.33,
+      "budget": 43.31
+    },
+    {
+      "key": "route_contrib_pct",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 41.35,
+      "budget": 41.7
+    },
+    {
+      "key": "route_contrib_pct",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 41.43,
+      "budget": 41.84
+    },
+    {
+      "key": "ebitda_pct",
+      "scope": "company",
+      "basis": "month",
+      "actual": 16.1,
+      "budget": 19.5
+    },
+    {
+      "key": "ebitda_pct",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 11.1,
+      "budget": 15.1
+    },
+    {
+      "key": "ebitda_pct",
+      "scope": "company",
+      "basis": "cy_forecast",
+      "actual": 11,
+      "budget": 15.4
+    },
+    {
+      "key": "stops",
+      "scope": "vero",
+      "basis": "month",
+      "actual": 3470,
+      "budget": 3101
+    },
+    {
+      "key": "stops",
+      "scope": "vero",
+      "basis": "ytd",
+      "actual": 32983,
+      "budget": 28876
+    },
+    {
+      "key": "stops",
+      "scope": "vero",
+      "basis": "cy_forecast",
+      "actual": 38965,
+      "budget": 34802
+    },
+    {
+      "key": "net_after_labor",
+      "scope": "vero",
+      "basis": "month",
+      "actual": 250753,
+      "budget": 218370
+    },
+    {
+      "key": "net_after_labor",
+      "scope": "vero",
+      "basis": "ytd",
+      "actual": 2172749,
+      "budget": 1909052
+    },
+    {
+      "key": "net_after_labor",
+      "scope": "vero",
+      "basis": "cy_forecast",
+      "actual": 2579364,
+      "budget": 2295647
+    },
+    {
+      "key": "margin_pct",
+      "scope": "vero",
+      "basis": "month",
+      "actual": 67.54,
+      "budget": 64.51
+    },
+    {
+      "key": "margin_pct",
+      "scope": "vero",
+      "basis": "ytd",
+      "actual": 66.89,
+      "budget": 63.14
+    },
+    {
+      "key": "margin_pct",
+      "scope": "vero",
+      "basis": "cy_forecast",
+      "actual": 66.06,
+      "budget": 63.06
+    },
+    {
+      "key": "chemical_expense",
+      "scope": "vero",
+      "basis": "month",
+      "actual": 50643,
+      "budget": null
+    },
+    {
+      "key": "chemical_expense",
+      "scope": "vero",
+      "basis": "ytd",
+      "actual": 520786,
+      "budget": null
+    },
+    {
+      "key": "stops",
+      "scope": "stuart",
+      "basis": "month",
+      "actual": 1057,
+      "budget": 1004
+    },
+    {
+      "key": "stops",
+      "scope": "stuart",
+      "basis": "ytd",
+      "actual": 10175,
+      "budget": 9363
+    },
+    {
+      "key": "stops",
+      "scope": "stuart",
+      "basis": "cy_forecast",
+      "actual": 11945,
+      "budget": 11347
+    },
+    {
+      "key": "net_after_labor",
+      "scope": "stuart",
+      "basis": "month",
+      "actual": 70059,
+      "budget": 63483
+    },
+    {
+      "key": "net_after_labor",
+      "scope": "stuart",
+      "basis": "ytd",
+      "actual": 561733,
+      "budget": 535594
+    },
+    {
+      "key": "net_after_labor",
+      "scope": "stuart",
+      "basis": "cy_forecast",
+      "actual": 660056,
+      "budget": 638019
+    },
+    {
+      "key": "margin_pct",
+      "scope": "stuart",
+      "basis": "month",
+      "actual": 65.34,
+      "budget": 60.11
+    },
+    {
+      "key": "margin_pct",
+      "scope": "stuart",
+      "basis": "ytd",
+      "actual": 62.29,
+      "budget": 58.35
+    },
+    {
+      "key": "margin_pct",
+      "scope": "stuart",
+      "basis": "cy_forecast",
+      "actual": 62.01,
+      "budget": 58.15
+    },
+    {
+      "key": "chemical_expense",
+      "scope": "stuart",
+      "basis": "month",
+      "actual": 9576,
+      "budget": null
+    },
+    {
+      "key": "chemical_expense",
+      "scope": "stuart",
+      "basis": "ytd",
+      "actual": 91157,
+      "budget": null
+    },
+    {
+      "key": "stops",
+      "scope": "orlando",
+      "basis": "month",
+      "actual": 1191,
+      "budget": 1194
+    },
+    {
+      "key": "stops",
+      "scope": "orlando",
+      "basis": "ytd",
+      "actual": 10517,
+      "budget": 10695
+    },
+    {
+      "key": "stops",
+      "scope": "orlando",
+      "basis": "cy_forecast",
+      "actual": 12788,
+      "budget": 13140
+    },
+    {
+      "key": "net_after_labor",
+      "scope": "orlando",
+      "basis": "month",
+      "actual": 75658,
+      "budget": 76419
+    },
+    {
+      "key": "net_after_labor",
+      "scope": "orlando",
+      "basis": "ytd",
+      "actual": 647962,
+      "budget": 715022
+    },
+    {
+      "key": "net_after_labor",
+      "scope": "orlando",
+      "basis": "cy_forecast",
+      "actual": 817946,
+      "budget": 875055
+    },
+    {
+      "key": "margin_pct",
+      "scope": "orlando",
+      "basis": "month",
+      "actual": 60.4,
+      "budget": 64.97
+    },
+    {
+      "key": "margin_pct",
+      "scope": "orlando",
+      "basis": "ytd",
+      "actual": 60.79,
+      "budget": 64.04
+    },
+    {
+      "key": "margin_pct",
+      "scope": "orlando",
+      "basis": "cy_forecast",
+      "actual": 61.57,
+      "budget": 64.33
+    },
+    {
+      "key": "chemical_expense",
+      "scope": "orlando",
+      "basis": "month",
+      "actual": 5002,
+      "budget": null
+    },
+    {
+      "key": "chemical_expense",
+      "scope": "orlando",
+      "basis": "ytd",
+      "actual": 150804,
+      "budget": null
+    },
+    {
+      "key": "stops",
+      "scope": "naples",
+      "basis": "month",
+      "actual": 444,
+      "budget": 499
+    },
+    {
+      "key": "stops",
+      "scope": "naples",
+      "basis": "ytd",
+      "actual": 4239,
+      "budget": 3737
+    },
+    {
+      "key": "stops",
+      "scope": "naples",
+      "basis": "cy_forecast",
+      "actual": 5020,
+      "budget": 4569
+    },
+    {
+      "key": "net_after_labor",
+      "scope": "naples",
+      "basis": "month",
+      "actual": 66880,
+      "budget": 42535
+    },
+    {
+      "key": "net_after_labor",
+      "scope": "naples",
+      "basis": "ytd",
+      "actual": 400729,
+      "budget": 328737
+    },
+    {
+      "key": "net_after_labor",
+      "scope": "naples",
+      "basis": "cy_forecast",
+      "actual": 472048,
+      "budget": 406292
+    },
+    {
+      "key": "margin_pct",
+      "scope": "naples",
+      "basis": "month",
+      "actual": 75.12,
+      "budget": 60.82
+    },
+    {
+      "key": "margin_pct",
+      "scope": "naples",
+      "basis": "ytd",
+      "actual": 63.34,
+      "budget": 58.29
+    },
+    {
+      "key": "margin_pct",
+      "scope": "naples",
+      "basis": "cy_forecast",
+      "actual": 63.44,
+      "budget": 58.84
+    },
+    {
+      "key": "chemical_expense",
+      "scope": "naples",
+      "basis": "month",
+      "actual": 1910,
+      "budget": null
+    },
+    {
+      "key": "chemical_expense",
+      "scope": "naples",
+      "basis": "ytd",
+      "actual": 52841,
+      "budget": null
+    },
+    {
+      "key": "tech_wages",
+      "scope": "vero",
+      "basis": "ytd",
+      "actual": 854709,
+      "budget": 902924
+    },
+    {
+      "key": "tech_wages",
+      "scope": "vero",
+      "basis": "month",
+      "actual": 97088,
+      "budget": 97938
+    },
+    {
+      "key": "net_revenue",
+      "scope": "vero",
+      "basis": "ytd",
+      "actual": 3515563,
+      "budget": null
+    },
+    {
+      "key": "tech_wages",
+      "scope": "stuart",
+      "basis": "ytd",
+      "actual": 216107,
+      "budget": 250362
+    },
+    {
+      "key": "tech_wages",
+      "scope": "stuart",
+      "basis": "month",
+      "actual": 24582,
+      "budget": 28030
+    },
+    {
+      "key": "net_revenue",
+      "scope": "stuart",
+      "basis": "ytd",
+      "actual": 999595,
+      "budget": null
+    },
+    {
+      "key": "tech_wages",
+      "scope": "orlando",
+      "basis": "ytd",
+      "actual": 262939,
+      "budget": 256632
+    },
+    {
+      "key": "tech_wages",
+      "scope": "orlando",
+      "basis": "month",
+      "actual": 35886,
+      "budget": 29222
+    },
+    {
+      "key": "net_revenue",
+      "scope": "orlando",
+      "basis": "ytd",
+      "actual": 1168835,
+      "budget": null
+    },
+    {
+      "key": "tech_wages",
+      "scope": "naples",
+      "basis": "ytd",
+      "actual": 128531,
+      "budget": 133554
+    },
+    {
+      "key": "tech_wages",
+      "scope": "naples",
+      "basis": "month",
+      "actual": 11589,
+      "budget": 16526
+    },
+    {
+      "key": "net_revenue",
+      "scope": "naples",
+      "basis": "ytd",
+      "actual": 701370,
+      "budget": null
+    },
+    {
+      "key": "accounts_receivable",
+      "scope": "company",
+      "basis": "month",
+      "actual": 731761,
+      "budget": null
+    },
+    {
+      "key": "total_current_assets",
+      "scope": "company",
+      "basis": "month",
+      "actual": 1058926,
+      "budget": null
+    },
+    {
+      "key": "net_ppe",
+      "scope": "company",
+      "basis": "month",
+      "actual": 532394,
+      "budget": null
+    },
+    {
+      "key": "total_assets",
+      "scope": "company",
+      "basis": "month",
+      "actual": 3853367,
+      "budget": null
+    },
+    {
+      "key": "line_of_credit",
+      "scope": "company",
+      "basis": "month",
+      "actual": 110157,
+      "budget": null
+    },
+    {
+      "key": "total_current_liabilities",
+      "scope": "company",
+      "basis": "month",
+      "actual": 320086,
+      "budget": null
+    },
+    {
+      "key": "total_lt_debt",
+      "scope": "company",
+      "basis": "month",
+      "actual": 1529182,
+      "budget": null
+    },
+    {
+      "key": "total_liabilities",
+      "scope": "company",
+      "basis": "month",
+      "actual": 1849268,
+      "budget": null
+    },
+    {
+      "key": "total_equity",
+      "scope": "company",
+      "basis": "month",
+      "actual": 2004099,
+      "budget": null
+    },
+    {
+      "key": "cash_ops",
+      "scope": "company",
+      "basis": "month",
+      "actual": -134966,
+      "budget": null
+    },
+    {
+      "key": "cash_ops",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 76174,
+      "budget": null
+    },
+    {
+      "key": "cash_investing",
+      "scope": "company",
+      "basis": "month",
+      "actual": -5000,
+      "budget": null
+    },
+    {
+      "key": "cash_investing",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": -761097,
+      "budget": null
+    },
+    {
+      "key": "cash_financing",
+      "scope": "company",
+      "basis": "month",
+      "actual": 279379,
+      "budget": null
+    },
+    {
+      "key": "cash_financing",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": 494448,
+      "budget": null
+    },
+    {
+      "key": "cash_net",
+      "scope": "company",
+      "basis": "month",
+      "actual": 27413,
+      "budget": null
+    },
+    {
+      "key": "cash_net",
+      "scope": "company",
+      "basis": "ytd",
+      "actual": -291149,
+      "budget": null
+    }
+  ],
+  "lob": [
+    {
+      "scope": "company",
+      "lob": "Pest",
+      "revenue": 260207
+    },
+    {
+      "scope": "company",
+      "lob": "L&O",
+      "revenue": 139791
+    },
+    {
+      "scope": "company",
+      "lob": "Fertilizer",
+      "revenue": 113594
+    },
+    {
+      "scope": "company",
+      "lob": "Termite",
+      "revenue": 56305
+    },
+    {
+      "scope": "company",
+      "lob": "Rat",
+      "revenue": 50508
+    },
+    {
+      "scope": "company",
+      "lob": "Other",
+      "revenue": 72787
+    },
+    {
+      "scope": "vero",
+      "lob": "Pest",
+      "revenue": 124262
+    },
+    {
+      "scope": "vero",
+      "lob": "L&O",
+      "revenue": 105017
+    },
+    {
+      "scope": "vero",
+      "lob": "Fertilizer",
+      "revenue": 77354
+    },
+    {
+      "scope": "vero",
+      "lob": "Termite",
+      "revenue": 12780
+    },
+    {
+      "scope": "vero",
+      "lob": "Rat",
+      "revenue": 15598
+    },
+    {
+      "scope": "vero",
+      "lob": "Other",
+      "revenue": 27400
+    },
+    {
+      "scope": "stuart",
+      "lob": "Pest",
+      "revenue": 45813
+    },
+    {
+      "scope": "stuart",
+      "lob": "L&O",
+      "revenue": 27604
+    },
+    {
+      "scope": "stuart",
+      "lob": "Fertilizer",
+      "revenue": 8689
+    },
+    {
+      "scope": "stuart",
+      "lob": "Termite",
+      "revenue": 17082
+    },
+    {
+      "scope": "stuart",
+      "lob": "Rat",
+      "revenue": 6947
+    },
+    {
+      "scope": "stuart",
+      "lob": "Other",
+      "revenue": 4296
+    },
+    {
+      "scope": "orlando",
+      "lob": "Pest",
+      "revenue": 64391
+    },
+    {
+      "scope": "orlando",
+      "lob": "L&O",
+      "revenue": 3771
+    },
+    {
+      "scope": "orlando",
+      "lob": "Fertilizer",
+      "revenue": 24136
+    },
+    {
+      "scope": "orlando",
+      "lob": "Termite",
+      "revenue": 24444
+    },
+    {
+      "scope": "orlando",
+      "lob": "Rat",
+      "revenue": 12405
+    },
+    {
+      "scope": "orlando",
+      "lob": "Other",
+      "revenue": 1779
+    },
+    {
+      "scope": "naples",
+      "lob": "Pest",
+      "revenue": 25741
+    },
+    {
+      "scope": "naples",
+      "lob": "L&O",
+      "revenue": 3399
+    },
+    {
+      "scope": "naples",
+      "lob": "Fertilizer",
+      "revenue": 3415
+    },
+    {
+      "scope": "naples",
+      "lob": "Termite",
+      "revenue": 2000
+    },
+    {
+      "scope": "naples",
+      "lob": "Rat",
+      "revenue": 15557
+    },
+    {
+      "scope": "naples",
+      "lob": "Other",
+      "revenue": 39312
+    }
+  ],
+  "techProduction": [
+    {
+      "scope": "vero",
+      "name": "20 JASON",
+      "lob": "Manager",
+      "actual": 5672,
+      "budget": 1.67
+    },
+    {
+      "scope": "vero",
+      "name": "01 JOSH",
+      "lob": "PC",
+      "actual": 21335,
+      "budget": 0.08
+    },
+    {
+      "scope": "vero",
+      "name": "02 RUSTY",
+      "lob": "PC",
+      "actual": 24033,
+      "budget": 0.17
+    },
+    {
+      "scope": "vero",
+      "name": "03 CHAD",
+      "lob": "PC",
+      "actual": 19913,
+      "budget": 0.25
+    },
+    {
+      "scope": "vero",
+      "name": "07 STEVE",
+      "lob": "PC",
+      "actual": 22763,
+      "budget": 0.58
+    },
+    {
+      "scope": "vero",
+      "name": "10 COTE",
+      "lob": "PC",
+      "actual": 20179,
+      "budget": 0.83
+    },
+    {
+      "scope": "vero",
+      "name": "15 CHRIS T",
+      "lob": "PC",
+      "actual": 22458,
+      "budget": 1.25
+    },
+    {
+      "scope": "vero",
+      "name": "28 BRIAN L",
+      "lob": "PC",
+      "actual": 12554,
+      "budget": 2.33
+    },
+    {
+      "scope": "vero",
+      "name": "05 MIKE",
+      "lob": "LO",
+      "actual": 29783,
+      "budget": 0.42
+    },
+    {
+      "scope": "vero",
+      "name": "25 LOGAN",
+      "lob": "LO",
+      "actual": 35632,
+      "budget": 2.08
+    },
+    {
+      "scope": "vero",
+      "name": "26 ROB",
+      "lob": "LO",
+      "actual": 54147,
+      "budget": 2.17
+    },
+    {
+      "scope": "vero",
+      "name": "17 BRIAN",
+      "lob": "LO",
+      "actual": 24930,
+      "budget": 1.42
+    },
+    {
+      "scope": "vero",
+      "name": "HOABook",
+      "lob": "LO/HOA",
+      "actual": 40282,
+      "budget": 0
+    },
+    {
+      "scope": "vero",
+      "name": "12 MATT",
+      "lob": "Service",
+      "actual": 22618,
+      "budget": 1
+    },
+    {
+      "scope": "vero",
+      "name": "29 JOHN",
+      "lob": "Service",
+      "actual": 7771,
+      "budget": 2.42
+    },
+    {
+      "scope": "vero",
+      "name": "23 GRAHAM",
+      "lob": "Manager",
+      "actual": 2511,
+      "budget": 1.92
+    },
+    {
+      "scope": "vero",
+      "name": "27 HOWARD",
+      "lob": "Manager",
+      "actual": 210,
+      "budget": 2.25
+    },
+    {
+      "scope": "vero",
+      "name": "22 TIM",
+      "lob": "Manager",
+      "actual": 0,
+      "budget": 1.83
+    },
+    {
+      "scope": "vero",
+      "name": "CHRIS",
+      "lob": "Manager",
+      "actual": 4245,
+      "budget": 0
+    },
+    {
+      "scope": "vero",
+      "name": "21 RONNIE",
+      "lob": "PC",
+      "actual": 250,
+      "budget": 1.75
+    },
+    {
+      "scope": "vero",
+      "name": "18 JUSTIN",
+      "lob": "Service",
+      "actual": 0,
+      "budget": 1.5
+    },
+    {
+      "scope": "stuart",
+      "name": "201 ADAM",
+      "lob": "Manager",
+      "actual": 9257,
+      "budget": 16.75
+    },
+    {
+      "scope": "stuart",
+      "name": "205 JESSE",
+      "lob": "PC",
+      "actual": 23380,
+      "budget": 17.08
+    },
+    {
+      "scope": "stuart",
+      "name": "210 JASON",
+      "lob": "PC",
+      "actual": 25864,
+      "budget": 17.5
+    },
+    {
+      "scope": "stuart",
+      "name": "211 MIKE V",
+      "lob": "PC",
+      "actual": 20306,
+      "budget": 17.58
+    },
+    {
+      "scope": "stuart",
+      "name": "208 MAURICE",
+      "lob": "LO",
+      "actual": 28417,
+      "budget": 17.33
+    },
+    {
+      "scope": "stuart",
+      "name": "202 DANN",
+      "lob": "Sales",
+      "actual": 0,
+      "budget": 16.83
+    },
+    {
+      "scope": "stuart",
+      "name": "208 JAVIER",
+      "lob": "LO",
+      "actual": 0,
+      "budget": 17.33
+    },
+    {
+      "scope": "orlando",
+      "name": "302 TED",
+      "lob": "Manager",
+      "actual": 6393,
+      "budget": 25.17
+    },
+    {
+      "scope": "orlando",
+      "name": "301 STEVE",
+      "lob": "PC",
+      "actual": 10169,
+      "budget": 25.08
+    },
+    {
+      "scope": "orlando",
+      "name": "303 DAVID",
+      "lob": "PC",
+      "actual": 22349,
+      "budget": 25.25
+    },
+    {
+      "scope": "orlando",
+      "name": "309 LUIS",
+      "lob": "PC",
+      "actual": 21791,
+      "budget": 25.75
+    },
+    {
+      "scope": "orlando",
+      "name": "315 RENZO",
+      "lob": "PC",
+      "actual": 6970,
+      "budget": 26.25
+    },
+    {
+      "scope": "orlando",
+      "name": "314 OLIVIA",
+      "lob": "PC",
+      "actual": 6366,
+      "budget": 26.17
+    },
+    {
+      "scope": "orlando",
+      "name": "312 ELLIE",
+      "lob": "PC",
+      "actual": 352,
+      "budget": 26
+    },
+    {
+      "scope": "orlando",
+      "name": "310 SARAH",
+      "lob": "PC/Sentricon",
+      "actual": 26154,
+      "budget": 25.83
+    },
+    {
+      "scope": "orlando",
+      "name": "47 SENTR",
+      "lob": "PC/Sentricon",
+      "actual": 0,
+      "budget": 3.92
+    },
+    {
+      "scope": "orlando",
+      "name": "304 JOSH",
+      "lob": "Sales",
+      "actual": 1237,
+      "budget": 25.33
+    },
+    {
+      "scope": "orlando",
+      "name": "311 SAM",
+      "lob": "LO",
+      "actual": 23480,
+      "budget": 25.92
+    },
+    {
+      "scope": "orlando",
+      "name": "312 DARIUS",
+      "lob": "LO",
+      "actual": 0,
+      "budget": 26
+    },
+    {
+      "scope": "orlando",
+      "name": "311 JARED",
+      "lob": "LO",
+      "actual": 0,
+      "budget": 25.92
+    },
+    {
+      "scope": "orlando",
+      "name": "308 OZ",
+      "lob": "Service",
+      "actual": 0,
+      "budget": 25.67
+    },
+    {
+      "scope": "naples",
+      "name": "404 COREY",
+      "lob": "Manager",
+      "actual": 52871,
+      "budget": 33.67
+    },
+    {
+      "scope": "naples",
+      "name": "403 JASON",
+      "lob": "PC",
+      "actual": 23694,
+      "budget": 33.58
+    },
+    {
+      "scope": "naples",
+      "name": "405 TYLER",
+      "lob": "LO",
+      "actual": 12461,
+      "budget": 33.75
+    },
+    {
+      "scope": "naples",
+      "name": "406 MICHAEL",
+      "lob": "Sales",
+      "actual": 398,
+      "budget": 33.83
+    },
+    {
+      "scope": "naples",
+      "name": "401 KELLEN",
+      "lob": "PC",
+      "actual": 0,
+      "budget": 33.42
+    },
+    {
+      "scope": "naples",
+      "name": "401 CHASE",
+      "lob": "PC",
+      "actual": 0,
+      "budget": 33.42
+    }
+  ]
+}

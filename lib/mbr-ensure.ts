@@ -4,6 +4,7 @@ import mbr06 from "@/prisma/data/mbr-2026-06.json";
 import mbr07 from "@/prisma/data/mbr-2026-07.json";
 import mbr08 from "@/prisma/data/mbr-2026-08.json";
 import mbr09 from "@/prisma/data/mbr-2026-09.json";
+import mbr10 from "@/prisma/data/mbr-2026-10.json";
 
 // Runtime Monthly Board Report (MBR) loader + REPAIR.
 //
@@ -25,7 +26,7 @@ import mbr09 from "@/prisma/data/mbr-2026-09.json";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type ParsedMbr = any;
-const MONTHS = [mbr06, mbr07, mbr08, mbr09] as ParsedMbr[];
+const MONTHS = [mbr06, mbr07, mbr08, mbr09, mbr10] as ParsedMbr[];
 const BRANCH_SCOPES = ["vero", "stuart", "orlando", "naples"];
 
 let _ran = false;

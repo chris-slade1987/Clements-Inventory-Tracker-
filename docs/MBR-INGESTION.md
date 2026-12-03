@@ -13,8 +13,12 @@ Get the monthly MBR PDF (~40+ pages). Read it in pages (the Read tool caps at 20
 pages/call). Sections used: **Actual Production vs Budget** (p.3), **Revenue by
 Service Code / Line of Business / Branch** (per-branch LOB), **Monthly Individual
 Route Metrics** (per-tech Total Production), **New Sales by Service by Branch**,
-**Attrition – By Branch**, and **Financial Summary – P&L** (Month / YTD / CY
-forecast columns).
+**Attrition – By Branch**, **Financial Summary – P&L** (Month / YTD / CY
+forecast columns), and — as of the October 2026 load — **Route Contribution –
+Budget Comparison** (branch stops / tech wages / net-after-labor / margin %),
+**Monthly + Period Summary** (branch chemical + period revenue), **Balance Sheet**
+and **Cash Flow**. The monthly **Manager Report** repeats the Monthly/Period
+Summary and Revenue-by-Service-Code pages and is used to cross-check them.
 
 ## 2. Produce `prisma/data/mbr-YYYY-MM.json`
 Mirror the previous month's file **exactly** — same keys, scopes, bases, ordering,
@@ -38,6 +42,21 @@ row counts. Header: `year`, `month` (1–12, the **financial** month), `label`
   - `attrition`/`attrition_rate` from the Attrition "Total" + rate rows (ytd should
     = prior ytd + this month). `book_value` + `ending_cash` are month-only.
   - Use `null` where the report has no value.
+- **Branch P&L detail** (rows added Sept 2026): `stops`, `net_after_labor`,
+  `margin_pct` (month / ytd / cy_forecast) and `tech_wages` (month / ytd) per
+  branch from **Route Contribution – Budget Comparison** — `tech_wages` is the
+  "Wages – Techs" line only (techs-only, ex branch manager; the four branches sum
+  to the P&L company "Wages – Techs"). Take budgets from the same page. Branch
+  `chemical_expense` month = Monthly Summary "Total Chemical", ytd = Period Summary
+  "Total Chemical"; branch `net_revenue` ytd = Period Summary "Revenue" (both
+  period-summary figures run Dec→month, so the chemical % is like-for-like).
+- **Balance sheet + cash flow** (company, added Oct 2026): month-end
+  `accounts_receivable` (the "Accounts Receivable" line), `total_current_assets`,
+  `net_ppe`, `total_assets`, `line_of_credit`, `total_current_liabilities`,
+  `total_lt_debt` (the Long Term Debt "Total"), `total_liabilities`,
+  `total_equity`; `ending_cash` = "Total Cash". Cash flow `cash_ops`,
+  `cash_investing`, `cash_financing`, `cash_net` ("Change in Cash Flow", after LOC)
+  at month + ytd. Skip the AR aging buckets unless the report's aging maps cleanly.
 - **`lob[]`** — 6 buckets per scope (`Pest`, `L&O`, `Fertilizer`, `Termite`,
   `Rat`, `Other`) for company + 4 branches (30 rows). From the **Revenue by Service
   Code** "Total" row per branch: `Other` = Ant + Bat + Bee + Mosquito + Wildlife +
@@ -55,10 +74,14 @@ row counts. Header: `year`, `month` (1–12, the **financial** month), `label`
 Tip: generate the file by mapping over the prior month's JSON and substituting
 `actual`/`budget` per `key|scope|basis`, so structure/order/count stay identical.
 
-## 3. Wire deploy-db
+## 3. Wire deploy-db AND the runtime loader
 Add the new base to the `seedMbrFromFile` loop in `scripts/deploy-db.ts`
-(the `["mbr-2026-07", "mbr-2026-08", "mbr-2026-09", …]` array) and update the
-comment. It stays guarded/idempotent/non-fatal.
+(the `["mbr-2026-07", …, "mbr-2026-10", …]` array) and update the
+comment. It stays guarded/idempotent/non-fatal. **Also** import the JSON in
+`lib/mbr-ensure.ts` and append it to `MONTHS` — that runtime loader is what
+actually lands the month in the production DB (the build DB isn't the runtime DB).
+Appending a newer month makes it the fast-path's "newest", so the first request
+after deploy creates the period (add-only).
 
 ## 4. How production gets updated
 `scripts/deploy-db.ts` runs during `npm run build` and, on a **Production** Vercel
