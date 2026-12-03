@@ -39,7 +39,13 @@
       "mcp__github__get_commit",
       "mcp__github__list_commits",
       "mcp__Claude_Code_Remote__send_later",
-      "mcp__Claude_Code_Remote__read_documentation"
+      "mcp__Claude_Code_Remote__read_documentation",
+      "mcp__Claude_Docs",
+      "Artifact",
+      "ArtifactData",
+      "ArtifactComments",
+      "Edit",
+      "Write"
     ]
   }
 }
