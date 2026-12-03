@@ -3,7 +3,7 @@ import { resolveRecipientTechnicianId } from "@/lib/checkout-recipient";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser, isBoardObserver } from "@/lib/auth";
 import { onHandByWarehouse } from "@/lib/inventory";
-import { countedProductIds, isCountReason } from "@/lib/stock-count";
+import { countedProductIds, isCountReason, receivedProductIdsByWarehouse } from "@/lib/stock-count";
 import { resolveDisbursedAt } from "@/lib/disbursement-date";
 import { saveUpload } from "@/lib/storage";
 import { uomCode } from "@/lib/uom";
@@ -98,10 +98,15 @@ export async function POST(req: Request) {
   // super-admin approval request instead (see /api/inventory/product-request).
   // Reasons: "missing" (no such product), "inactive" (retired/merged away),
   // "unapproved" (not on the CEO catalog), "unconfirmed" (details not reviewed).
+  // Exception (COO 2026-12-03): a product RECEIVED at this warehouse on an invoice
+  // is dispensable there even while it waits for catalog approval — checked in
+  // means on hand and available. The approval queue still runs.
+  const received = (await receivedProductIdsByWarehouse(warehouseId)).get(warehouseId) ?? new Set<string>();
   const seenUncat = new Set<string>();
   const uncataloged: { productId: string; name: string; reason: string }[] = [];
   for (const l of lines) {
     if (seenUncat.has(l.productId)) continue;
+    if (received.has(l.productId) && productById.has(l.productId)) continue;
     const p = productById.get(l.productId);
     const reason = !p ? "missing" : !p.active ? "inactive" : !p.approved ? "unapproved" : p.confirmed === false ? "unconfirmed" : null;
     if (reason) {

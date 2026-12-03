@@ -7,7 +7,7 @@ import RequestProductButton from "@/components/RequestProductButton";
 import { requireUser, isBoardObserver } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { onHandMatrix } from "@/lib/inventory";
-import { countedProductIdsByWarehouse } from "@/lib/stock-count";
+import { countedProductIdsByWarehouse, receivedProductIdsByWarehouse } from "@/lib/stock-count";
 import { uomCode } from "@/lib/uom";
 import { ensureTechnicianRoster } from "@/lib/technician-roster-ensure";
 import { routeNumberFor } from "@/lib/route-numbers";
@@ -36,12 +36,13 @@ export default async function CheckOutPage({
   const sp = await searchParams;
   const isAdmin = user.role === "admin";
 
-  const [warehouses, technicians, products, matrix, countedSets, employees] = await Promise.all([
+  const [warehouses, technicians, products, matrix, countedSets, receivedSets, employees] = await Promise.all([
     prisma.warehouse.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
     prisma.technician.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
     prisma.product.findMany({ where: { active: true }, orderBy: [{ approved: "desc" }, { name: "asc" }] }),
     onHandMatrix(),
     countedProductIdsByWarehouse(),
+    receivedProductIdsByWarehouse(),
     prisma.employee.findMany({ where: { status: "active" }, select: { name: true, nickname: true, routeNumber: true } }),
   ]);
 
@@ -90,6 +91,10 @@ export default async function CheckOutPage({
   // go-live count, or a received invoice) — the same rule the checkout API uses.
   const countedByWarehouse: Record<string, string[]> = {};
   for (const [wid, set] of countedSets) countedByWarehouse[wid] = [...set];
+  // Products received on an invoice at each branch — dispensable there even while
+  // awaiting catalog approval (checked in = on hand and available).
+  const receivedByWarehouse: Record<string, string[]> = {};
+  for (const [wid, set] of receivedSets) receivedByWarehouse[wid] = [...set];
 
   return (
     <>
@@ -119,6 +124,7 @@ export default async function CheckOutPage({
         }))}
         onHand={onHand}
         countedByWarehouse={countedByWarehouse}
+        receivedByWarehouse={receivedByWarehouse}
       />
     </>
   );

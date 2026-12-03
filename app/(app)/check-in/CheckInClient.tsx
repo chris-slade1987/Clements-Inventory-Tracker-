@@ -129,7 +129,6 @@ export default function CheckInClient({
   const [undoError, setUndoError] = useState<string | null>(null);
   // Unmatched-line guard: the manager must acknowledge that lines with no product
   // won't be received before Confirm posts anything.
-  const [ackUnmatched, setAckUnmatched] = useState(false);
   // Duplicate-invoice guard (distributor + invoice # + warehouse already posted).
   const [duplicate, setDuplicate] = useState<DuplicateInfo | null>(null);
 
@@ -328,12 +327,6 @@ export default function CheckInClient({
 
   async function confirm(opts?: { allowDuplicate?: boolean }) {
     if (!lines) return;
-    // Block on unmatched lines until the manager acknowledges they'll be skipped.
-    if (unmatchedCount > 0 && !ackUnmatched) {
-      setError(null);
-      setAckUnmatched(false);
-      return;
-    }
     setBusy(true);
     setError(null);
     try {
@@ -420,7 +413,6 @@ export default function CheckInClient({
     setReceiptInvoiceId(null);
     setUndone(false);
     setUndoError(null);
-    setAckUnmatched(false);
     setDuplicate(null);
     setLines(null);
     setManualMode(false);
@@ -775,20 +767,11 @@ export default function CheckInClient({
         {unmatchedCount > 0 ? (
           <div className="rounded-xl border border-amber-300 bg-amber-50 p-3">
             <p className="text-sm font-medium text-amber-800">
-              {unmatchedCount} line{unmatchedCount === 1 ? " has" : "s have"} no product and won&rsquo;t be received.
+              {unmatchedCount} line{unmatchedCount === 1 ? " has" : "s have"} no product picked.
             </p>
             <p className="mt-0.5 text-xs text-amber-700">
-              Pick a product (or &ldquo;Create new product&rdquo;) for each flagged line above, or acknowledge they&rsquo;ll be skipped.
+              {unmatchedCount === 1 ? "It" : "They"} will still be received and counted on hand here, as a new product named from the invoice line, and sent to a super admin to approve or merge into the right catalog item. To avoid a duplicate, pick the matching product above if it&rsquo;s on the catalog.
             </p>
-            <label className="mt-2 flex items-center gap-2 text-sm text-amber-800">
-              <input
-                type="checkbox"
-                checked={ackUnmatched}
-                onChange={(e) => setAckUnmatched(e.target.checked)}
-                className="h-4 w-4 rounded border-amber-400 accent-amber-600"
-              />
-              Skip {unmatchedCount === 1 ? "this line" : `these ${unmatchedCount} lines`} and check in the rest
-            </label>
           </div>
         ) : null}
 
@@ -800,7 +783,7 @@ export default function CheckInClient({
           </button>
           <button
             onClick={() => confirm()}
-            disabled={busy || (unmatchedCount > 0 && !ackUnmatched)}
+            disabled={busy}
             className={`${btn.primary} flex-1`}
           >
             {busy ? "Posting…" : "Confirm check-in"}

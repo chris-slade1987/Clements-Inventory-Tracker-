@@ -76,3 +76,25 @@ export async function countedProductIdsByWarehouse(warehouseId?: string): Promis
   }
   return out;
 }
+
+/**
+ * Products RECEIVED at a warehouse (a positive check_in from a confirmed invoice),
+ * per warehouse. COO 2026-12-03: "if it is checked in then the product becomes
+ * available to disperse and should be counted as on hand into the corresponding
+ * warehouse" — so received stock is dispensable there even while the product
+ * still waits in the catalog-approval queue.
+ */
+export async function receivedProductIdsByWarehouse(warehouseId?: string): Promise<Map<string, Set<string>>> {
+  const rows = await prisma.stockMovement.findMany({
+    where: { ...(warehouseId ? { warehouseId } : {}), type: "check_in", quantity: { gt: 0 } },
+    select: { productId: true, warehouseId: true },
+    distinct: ["productId", "warehouseId"],
+  });
+  const out = new Map<string, Set<string>>();
+  for (const r of rows) {
+    let set = out.get(r.warehouseId);
+    if (!set) { set = new Set(); out.set(r.warehouseId, set); }
+    set.add(r.productId);
+  }
+  return out;
+}

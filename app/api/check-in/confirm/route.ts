@@ -58,20 +58,23 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Warehouse not found." }, { status: 404 });
   }
 
-  // Keep lines that have a positive quantity and a product (existing or new).
-  const lines = rawLines.filter(
-    (l) =>
-      Number(l.quantity) > 0 &&
-      (l.productId || (l.newProduct && l.newProduct.name?.trim()))
-  );
-  // Lines a manager entered a quantity for but never matched to a product — these
-  // would be silently dropped, so we count them and surface the count on the
-  // receipt (the client blocks/confirms before ever getting here).
-  const skippedLines = rawLines.filter(
-    (l) =>
-      Number(l.quantity) > 0 &&
-      !(l.productId || (l.newProduct && l.newProduct.name?.trim()))
-  ).length;
+  // COO 2026-12-03: "if it is checked in then the product becomes available to
+  // disperse and should be counted as on hand." A line with a quantity is NEVER
+  // dropped: one with no product picked is received as a new product named from
+  // the invoice line (off-catalog, routed to the approval queue below — where a
+  // super admin can merge it into the right catalog item; merging moves the stock).
+  const lines = rawLines
+    .filter((l) => Number(l.quantity) > 0)
+    .map((l) =>
+      l.productId || (l.newProduct && l.newProduct.name?.trim())
+        ? l
+        : (l.descriptionRaw ?? "").trim()
+          ? { ...l, newProduct: { name: l.descriptionRaw.trim(), unitOfMeasure: l.unit ?? undefined } }
+          : l,
+    )
+    .filter((l) => l.productId || (l.newProduct && l.newProduct.name?.trim()));
+  // Only a line with a quantity but no product AND no description can't be received.
+  const skippedLines = rawLines.filter((l) => Number(l.quantity) > 0).length - lines.length;
   if (lines.length === 0) {
     return NextResponse.json(
       { error: "Add at least one line with a product and quantity." },

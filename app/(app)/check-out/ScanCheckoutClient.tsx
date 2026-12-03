@@ -90,6 +90,7 @@ export default function ScanCheckoutClient({
   products,
   onHand,
   countedByWarehouse,
+  receivedByWarehouse = {},
 }: {
   branchLocked: boolean;
   defaultWarehouseId: string;
@@ -98,6 +99,9 @@ export default function ScanCheckoutClient({
   products: Product[];
   onHand: Record<string, Record<string, number>>;
   countedByWarehouse: Record<string, string[]>;
+  /** Products received on an invoice at each warehouse — dispensable there even
+   *  while awaiting catalog approval (COO 2026-12-03). */
+  receivedByWarehouse?: Record<string, string[]>;
 }) {
   const router = useRouter();
   const [warehouseId, setWarehouseId] = useState(defaultWarehouseId);
@@ -137,6 +141,7 @@ export default function ScanCheckoutClient({
   const onHandFor = (pid: string) => onHand[warehouseId]?.[pid] ?? 0;
   const countedSet = useMemo(() => new Set(countedByWarehouse[warehouseId] ?? []), [countedByWarehouse, warehouseId]);
   const countedFor = (pid: string) => countedSet.has(pid);
+  const receivedSet = useMemo(() => new Set(receivedByWarehouse[warehouseId] ?? []), [receivedByWarehouse, warehouseId]);
   const capFor = (onHandVal: number, counted: boolean) => (counted ? onHandVal : NOT_COUNTED_CAP);
   const branchName = warehouses.find((w) => w.id === warehouseId)?.name ?? "this branch";
 
@@ -257,7 +262,9 @@ export default function ScanCheckoutClient({
     // A product must be properly cataloged (on the approved catalog + confirmed)
     // before it can be dispensed. An off-catalog / unconfirmed item routes to the
     // super-admin approval request instead of the add-to-cart confirm card.
-    if (!p.approved || !p.confirmed) {
+    // Exception: received on an invoice at this branch = on hand and dispensable
+    // (it stays in the approval queue, but the stock isn't held back).
+    if ((!p.approved || !p.confirmed) && !receivedSet.has(p.id)) {
       setRequestFor({ productId: p.id, name: p.name });
       return;
     }
@@ -616,7 +623,7 @@ export default function ScanCheckoutClient({
             className="w-full rounded-lg border border-line px-3 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
           />
           {search.trim() && !linkFlow ? (
-            <ManualResults products={products} query={search} onPick={pickManual} onHandFor={onHandFor} countedFor={countedFor} />
+            <ManualResults products={products} query={search} onPick={pickManual} onHandFor={onHandFor} countedFor={countedFor} receivedFor={(id) => receivedSet.has(id)} />
           ) : null}
         </div>
         {note ? <p className="mt-2 text-xs font-medium text-brand-700">{note}</p> : null}
@@ -759,7 +766,7 @@ export default function ScanCheckoutClient({
               placeholder="Search the catalog by name or SKU…"
               className="w-full rounded-lg border border-line px-3 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
             />
-            <ManualResults products={products} query={search} onPick={(p) => { setCandidates(null); pickManual(p); }} onHandFor={onHandFor} countedFor={countedFor} />
+            <ManualResults products={products} query={search} onPick={(p) => { setCandidates(null); pickManual(p); }} onHandFor={onHandFor} countedFor={countedFor} receivedFor={(id) => receivedSet.has(id)} />
           </div>
           <button
             type="button"
@@ -782,7 +789,7 @@ export default function ScanCheckoutClient({
             className="w-full rounded-lg border border-line px-3 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
             autoFocus
           />
-          <ManualResults products={products} query={search} onPick={linkAndContinue} onHandFor={onHandFor} countedFor={countedFor} />
+          <ManualResults products={products} query={search} onPick={linkAndContinue} onHandFor={onHandFor} countedFor={countedFor} receivedFor={(id) => receivedSet.has(id)} />
           <label className={`${btn.secondary} mt-3 w-full cursor-pointer`}>
             Identify with photo
             <input
@@ -961,12 +968,14 @@ function ManualResults({
   onPick,
   onHandFor,
   countedFor,
+  receivedFor = () => false,
 }: {
   products: Product[];
   query: string;
   onPick: (p: Product) => void;
   onHandFor: (id: string) => number;
   countedFor: (id: string) => boolean;
+  receivedFor?: (id: string) => boolean;
 }) {
   const q = query.trim().toLowerCase();
   const allMatches = useMemo(() => {
@@ -978,7 +987,7 @@ function ManualResults({
   return (
     <ul className="surface-light mt-2 divide-y divide-line rounded-lg border border-line overflow-hidden">
       {results.map((p) => {
-        const cataloged = p.approved && p.confirmed;
+        const cataloged = (p.approved && p.confirmed) || receivedFor(p.id);
         return (
         <li key={p.id}>
           <button type="button" onClick={() => onPick(p)} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-[#eef5f0]">
