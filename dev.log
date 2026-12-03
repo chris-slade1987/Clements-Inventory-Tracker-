@@ -1,0 +1,158 @@
+▲ Next.js 16.2.10 (Turbopack)
+- Local:         http://localhost:3917
+- Network:       http://192.0.2.2:3917
+- Environments: .env
+✓ Ready in 690ms
+○ Compiling proxy ...
+
+○ Compiling /login ...
+ GET /login 200 in 7.8s (next.js: 7.2s, application-code: 559ms)
+ POST /api/auth/login 200 in 818ms (next.js: 593ms, application-code: 225ms)
+prisma:error 
+Invalid `__TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["prisma"].setting.create()` invocation in
+/home/user/Clements-Inventory-Tracker-/.next/dev/server/chunks/ssr/lib_0ahsfhs._.js:14028:147
+
+  14025 });
+  14026 if (!conv || conv.value.includes('"status":"running"')) continue; // not converted yet
+  14027 try {
+→ 14028     await __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["prisma"].setting.create(
+Unique constraint failed on the fields: (`key`)
+prisma:error 
+Invalid `__TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["prisma"].setting.create()` invocation in
+/home/user/Clements-Inventory-Tracker-/.next/dev/server/chunks/ssr/lib_0ahsfhs._.js:14028:147
+
+  14025 });
+  14026 if (!conv || conv.value.includes('"status":"running"')) continue; // not converted yet
+  14027 try {
+→ 14028     await __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["prisma"].setting.create(
+Unique constraint failed on the fields: (`key`)
+prisma:error 
+Invalid `__TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["prisma"].setting.create()` invocation in
+/home/user/Clements-Inventory-Tracker-/.next/dev/server/chunks/ssr/lib_0ahsfhs._.js:14028:147
+
+  14025 });
+  14026 if (!conv || conv.value.includes('"status":"running"')) continue; // not converted yet
+  14027 try {
+→ 14028     await __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["prisma"].setting.create(
+Unique constraint failed on the fields: (`key`)
+prisma:error 
+Invalid `__TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["prisma"].setting.create()` invocation in
+/home/user/Clements-Inventory-Tracker-/.next/dev/server/chunks/ssr/lib_0ahsfhs._.js:14028:147
+
+  14025 });
+  14026 if (!conv || conv.value.includes('"status":"running"')) continue; // not converted yet
+  14027 try {
+→ 14028     await __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["prisma"].setting.create(
+Unique constraint failed on the fields: (`key`)
+prisma:error 
+Invalid `__TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["prisma"].setting.create()` invocation in
+/home/user/Clements-Inventory-Tracker-/.next/dev/server/chunks/ssr/lib_0ahsfhs._.js:14028:147
+
+  14025 });
+  14026 if (!conv || conv.value.includes('"status":"running"')) continue; // not converted yet
+  14027 try {
+→ 14028     await __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["prisma"].setting.create(
+Unique constraint failed on the fields: (`key`)
+prisma:error 
+Invalid `__TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["prisma"].setting.create()` invocation in
+/home/user/Clements-Inventory-Tracker-/.next/dev/server/chunks/ssr/lib_0ahsfhs._.js:14028:147
+
+  14025 });
+  14026 if (!conv || conv.value.includes('"status":"running"')) continue; // not converted yet
+  14027 try {
+→ 14028     await __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["prisma"].setting.create(
+Unique constraint failed on the fields: (`key`)
+○ Compiling /api/threads/unread ...
+ GET /api/threads/unread 200 in 4.3s (next.js: 3.3s, application-code: 992ms)
+ GET /api/threads/unread 200 in 4.3s (next.js: 3.3s, application-code: 986ms)
+ GET /my-branch 200 in 12.5s (next.js: 828ms, proxy.ts: 101ms, application-code: 11.6s)
+ GET /api/inventory/receipt-trace?invoice=173347394-001&q=8-0-10,sedgehammer 200 in 353ms (next.js: 319ms, application-code: 34ms)
+ GET /api/weather?branch=all&brief=0 200 in 467ms (next.js: 64ms, application-code: 403ms)
+weather refresh failed for vero/Vero Beach (branch area) (non-fatal): TypeError: fetch failed
+    at async getJson (lib/weather/nws.ts:25:19)
+    at async Module.resolvePoint (lib/weather/nws.ts:51:16)
+    at async doRefresh (lib/weather/service.ts:106:15)
+    at async getLocationSnapshot (lib/weather/service.ts:176:12)
+    at async getTerritory (lib/weather/service.ts:264:51)
+    at async GET (app/api/weather/route.ts:42:25)
+  23 |     if (attempt > 0) await sleep(500 * 2 ** (attempt - 1));
+  24 |     try {
+> 25 |       const res = await fetch(url, { headers: HEADERS, cache: "no-store" });
+     |                   ^
+  26 |       if (res.status >= 500 || res.status === 429) {
+  27 |         lastErr = new Error(`NWS ${res.status} for ${url}`);
+  28 |         continue; // retryable {
+  [cause]: Error: getaddrinfo ENOTFOUND api.weather.gov
+      at ignore-listed frames {
+    errno: -3008,
+    code: 'ENOTFOUND',
+    syscall: 'getaddrinfo',
+    hostname: 'api.weather.gov'
+  }
+}
+weather refresh failed for stuart/Stuart (branch area) (non-fatal): TypeError: fetch failed
+    at async getJson (lib/weather/nws.ts:25:19)
+    at async Module.resolvePoint (lib/weather/nws.ts:51:16)
+    at async doRefresh (lib/weather/service.ts:106:15)
+    at async getLocationSnapshot (lib/weather/service.ts:176:12)
+    at async getTerritory (lib/weather/service.ts:264:51)
+    at async GET (app/api/weather/route.ts:42:25)
+  23 |     if (attempt > 0) await sleep(500 * 2 ** (attempt - 1));
+  24 |     try {
+> 25 |       const res = await fetch(url, { headers: HEADERS, cache: "no-store" });
+     |                   ^
+  26 |       if (res.status >= 500 || res.status === 429) {
+  27 |         lastErr = new Error(`NWS ${res.status} for ${url}`);
+  28 |         continue; // retryable {
+  [cause]: Error: getaddrinfo ENOTFOUND api.weather.gov
+      at ignore-listed frames {
+    errno: -3008,
+    code: 'ENOTFOUND',
+    syscall: 'getaddrinfo',
+    hostname: 'api.weather.gov'
+  }
+}
+weather refresh failed for orlando/Orlando (branch area) (non-fatal): TypeError: fetch failed
+    at async getJson (lib/weather/nws.ts:25:19)
+    at async Module.resolvePoint (lib/weather/nws.ts:51:16)
+    at async doRefresh (lib/weather/service.ts:106:15)
+    at async getLocationSnapshot (lib/weather/service.ts:176:12)
+    at async getTerritory (lib/weather/service.ts:264:51)
+    at async GET (app/api/weather/route.ts:42:25)
+  23 |     if (attempt > 0) await sleep(500 * 2 ** (attempt - 1));
+  24 |     try {
+> 25 |       const res = await fetch(url, { headers: HEADERS, cache: "no-store" });
+     |                   ^
+  26 |       if (res.status >= 500 || res.status === 429) {
+  27 |         lastErr = new Error(`NWS ${res.status} for ${url}`);
+  28 |         continue; // retryable {
+  [cause]: Error: getaddrinfo ENOTFOUND api.weather.gov
+      at ignore-listed frames {
+    errno: -3008,
+    code: 'ENOTFOUND',
+    syscall: 'getaddrinfo',
+    hostname: 'api.weather.gov'
+  }
+}
+weather refresh failed for naples/Naples (branch area) (non-fatal): TypeError: fetch failed
+    at async getJson (lib/weather/nws.ts:25:19)
+    at async Module.resolvePoint (lib/weather/nws.ts:51:16)
+    at async doRefresh (lib/weather/service.ts:106:15)
+    at async getLocationSnapshot (lib/weather/service.ts:176:12)
+    at async getTerritory (lib/weather/service.ts:264:51)
+    at async GET (app/api/weather/route.ts:42:25)
+  23 |     if (attempt > 0) await sleep(500 * 2 ** (attempt - 1));
+  24 |     try {
+> 25 |       const res = await fetch(url, { headers: HEADERS, cache: "no-store" });
+     |                   ^
+  26 |       if (res.status >= 500 || res.status === 429) {
+  27 |         lastErr = new Error(`NWS ${res.status} for ${url}`);
+  28 |         continue; // retryable {
+  [cause]: Error: getaddrinfo ENOTFOUND api.weather.gov
+      at ignore-listed frames {
+    errno: -3008,
+    code: 'ENOTFOUND',
+    syscall: 'getaddrinfo',
+    hostname: 'api.weather.gov'
+  }
+}
