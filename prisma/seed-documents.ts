@@ -45,7 +45,8 @@ const DOCS: DocSeed[] = [
     audience: "manager",
     file: "manager-manual.md",
     summary: "Manager-only operating reference, reconciled against what the Clements Command & Control portal does today.",
-    effective: "Version 78 · Last updated December 3, 2026",
+    effective: "Version 79 · Last updated December 4, 2026",
+    // v79: November 2026 includes WorkWave Sales Center sales (pre-SmarterLaunch), tagged and dated Nov 1. (Label only.)
     // v78: Checked in = on hand and dispensable at that warehouse (even pending catalog approval); unmatched invoice lines are received, never skipped. (Label only.)
     // v77: Check-out uses the real on-hand once a product was in the go-live count or received on an invoice (40 cap only for products with neither). (Label only.)
     // v76: Annual technician reviews (My Branch → Technician Reviews; due Dec 20). (Label only.)

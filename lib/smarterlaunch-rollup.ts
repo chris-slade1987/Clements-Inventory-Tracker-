@@ -20,9 +20,14 @@ import { etMonthKey } from "@/lib/smarterlaunch";
 //     become SalesOtherEntry rows, source "smarterlaunch", per seller per branch —
 //     shown only to managers, admins and the Sales Director, never to advisors.
 // Pure DB work (no API calls); safe to run as often as the sync runs.
+//
+// WorkWave Sales Center deals hardcoded for the months before the switch (origin
+// "salescenter", lib/sales-center-import) roll up the same way, as closed sales only
+// (never leads or proposals), and their Other-sales rows are kept separate and
+// labelled "WorkWave Sales Center".
 
 type Lead = {
-  id: string; stage: string; sellerKind: string; advisorEmployeeId: string | null; sellerEmployeeId: string | null;
+  id: string; origin: string; stage: string; sellerKind: string; advisorEmployeeId: string | null; sellerEmployeeId: string | null;
   sellerName: string | null; branch: string | null; createdAt: Date; sentAt: Date | null; wonAt: Date | null;
   sourceUpdatedAt: Date | null; value: number; firstYearValue: number | null; recurringAnnualValue: number | null;
 };
@@ -50,8 +55,8 @@ export async function rollupSmarterLaunch(months: string[]): Promise<string[]> {
   for (const M of [...new Set(months)].filter((k) => /^\d{4}-\d{2}$/.test(k)).sort()) {
     const r = monthBounds(M);
     const leads = (await prisma.salesLead.findMany({
-      where: { origin: "smarterlaunch", OR: [{ createdAt: r }, { sentAt: r }, { wonAt: r }, { stage: "closed", wonAt: null, sourceUpdatedAt: r }] },
-      select: { id: true, stage: true, sellerKind: true, advisorEmployeeId: true, sellerEmployeeId: true, sellerName: true, branch: true, createdAt: true, sentAt: true, wonAt: true, sourceUpdatedAt: true, value: true, firstYearValue: true, recurringAnnualValue: true },
+      where: { origin: { in: ["smarterlaunch", "salescenter"] }, OR: [{ createdAt: r }, { sentAt: r }, { wonAt: r }, { stage: "closed", wonAt: null, sourceUpdatedAt: r }] },
+      select: { id: true, origin: true, stage: true, sellerKind: true, advisorEmployeeId: true, sellerEmployeeId: true, sellerName: true, branch: true, createdAt: true, sentAt: true, wonAt: true, sourceUpdatedAt: true, value: true, firstYearValue: true, recurringAnnualValue: true },
     })) as Lead[];
     const inMonth = leads.filter((l) => etMonthKey(l.createdAt) === M || sentMonth(l) === M || wonMonth(l) === M);
     if (!inMonth.length) continue; // no SmarterLaunch activity → keep manual numbers
@@ -63,8 +68,9 @@ export async function rollupSmarterLaunch(months: string[]): Promise<string[]> {
     for (const l of inMonth) {
       if (l.sellerKind !== "advisor" || !l.advisorEmployeeId) continue;
       const a = get(l.advisorEmployeeId);
-      if (etMonthKey(l.createdAt) === M) a.leads++;
-      if (sentMonth(l) === M) a.proposals++;
+      const funnel = l.origin === "smarterlaunch"; // Sales Center deals: closed sales only
+      if (funnel && etMonthKey(l.createdAt) === M) a.leads++;
+      if (funnel && sentMonth(l) === M) a.proposals++;
       if (wonMonth(l) === M) { a.deals++; a.closed += firstYear(l); a.annual += l.recurringAnnualValue ?? 0; }
     }
     const branchOf = new Map(advisors.map((a) => [a.id, a.branch]));
@@ -84,27 +90,29 @@ export async function rollupSmarterLaunch(months: string[]): Promise<string[]> {
     }
 
     // ── Everyone else (restricted "Other sales") ──
-    const other = new Map<string, { branch: string; sellerEmployeeId: string | null; sellerName: string | null; kind: string; closed: number; deals: number }>();
+    const other = new Map<string, { source: string; branch: string; sellerEmployeeId: string | null; sellerName: string | null; kind: string; closed: number; deals: number }>();
     for (const l of inMonth) {
       if (l.sellerKind === "advisor" || wonMonth(l) !== M || !l.branch) continue;
-      const k = `${l.branch}|${l.sellerEmployeeId ?? `name:${l.sellerName ?? "?"}`}`;
-      const o = other.get(k) ?? { branch: l.branch, sellerEmployeeId: l.sellerEmployeeId, sellerName: l.sellerName, kind: l.sellerKind, closed: 0, deals: 0 };
+      const k = `${l.origin}|${l.branch}|${l.sellerEmployeeId ?? `name:${l.sellerName ?? "?"}`}`;
+      const o = other.get(k) ?? { source: l.origin, branch: l.branch, sellerEmployeeId: l.sellerEmployeeId, sellerName: l.sellerName, kind: l.sellerKind, closed: 0, deals: 0 };
       o.closed += firstYear(l); o.deals++;
       other.set(k, o);
     }
     const roles = new Map((await prisma.employee.findMany({ where: { id: { in: [...other.values()].map((o) => o.sellerEmployeeId).filter(Boolean) as string[] } }, select: { id: true, name: true, role: true } })).map((e) => [e.id, e]));
-    const existing = await prisma.salesOtherEntry.findMany({ where: { periodKey: M, source: "smarterlaunch" } });
-    const keyOf = (e: { branch: string; sellerEmployeeId: string | null; sellerName: string | null }) => `${e.branch}|${e.sellerEmployeeId ?? `name:${e.sellerName ?? "?"}`}`;
+    const existing = await prisma.salesOtherEntry.findMany({ where: { periodKey: M, source: { in: ["smarterlaunch", "salescenter"] } } });
+    const keyOf = (e: { source: string; branch: string; sellerEmployeeId: string | null; sellerName: string | null }) => `${e.source}|${e.branch}|${e.sellerEmployeeId ?? `name:${e.sellerName ?? "?"}`}`;
     const seen = new Set<string>();
     for (const [k, o] of other) {
       const emp = o.sellerEmployeeId ? roles.get(o.sellerEmployeeId) : null;
       const data = {
         branch: o.branch, periodKey: M, sellerEmployeeId: o.sellerEmployeeId,
         sellerName: emp?.name ?? o.sellerName, sellerRole: o.kind === "unmatched" ? "Not matched to a profile" : emp?.role ?? null,
-        closedAmount: Math.round(o.closed * 100) / 100, dealsClosed: o.deals, voided: false, source: "smarterlaunch",
-        note: "From SmarterLaunch (signed agreements, first-year revenue)",
+        closedAmount: Math.round(o.closed * 100) / 100, dealsClosed: o.deals, voided: false, source: o.source,
+        note: o.source === "salescenter"
+          ? "From WorkWave Sales Center (sold before the switch to SmarterLaunch; first-year revenue)"
+          : "From SmarterLaunch (signed agreements, first-year revenue)",
       };
-      const ex = existing.find((e) => keyOf(e) === k || (e.sellerEmployeeId == null && o.sellerEmployeeId == null && e.branch === o.branch && e.sellerName === data.sellerName));
+      const ex = existing.find((e) => keyOf(e) === k || (e.source === o.source && e.sellerEmployeeId == null && o.sellerEmployeeId == null && e.branch === o.branch && e.sellerName === data.sellerName));
       if (ex) { seen.add(ex.id); await prisma.salesOtherEntry.update({ where: { id: ex.id }, data }); }
       else await prisma.salesOtherEntry.create({ data });
     }

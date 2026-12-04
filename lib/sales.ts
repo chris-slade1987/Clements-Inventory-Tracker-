@@ -306,6 +306,7 @@ export type OtherSaleEntry = {
 
 /** This month's "other" (non-advisor) sales for the scope, with per-branch rollups. */
 export async function otherSalesSummary(periodKey: string, branch?: string | null) {
+  await (await import("@/lib/sales-center-import")).ensureSalesCenterImports();
   const rows = await prisma.salesOtherEntry.findMany({
     where: { periodKey, voided: false, ...(branch ? { branch } : {}) },
     orderBy: [{ branch: "asc" }, { closedAmount: "desc" }],

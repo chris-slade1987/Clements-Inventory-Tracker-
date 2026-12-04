@@ -88,6 +88,7 @@ export function stageGoals(recap: RecapInputs, salesGoal: number, workdays: numb
 
 /** Per-advisor funnel for a period (optionally one branch) + company totals. */
 export async function teamFunnel(periodKey: string, branch?: string | null) {
+  await (await import("@/lib/sales-center-import")).ensureSalesCenterImports();
   const advisors = await listServiceAdvisors(branch);
   const ids = advisors.map((a) => a.id);
   const prevKey = priorPeriodKey(periodKey);

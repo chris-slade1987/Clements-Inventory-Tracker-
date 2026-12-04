@@ -22,10 +22,12 @@ export async function POST(req: Request) {
 
     const body = await req.json().catch(() => null);
 
-    // Rows built from SmarterLaunch are read-only (they're rebuilt every sync).
+    // Rows built from SmarterLaunch or the hardcoded WorkWave Sales Center deals are
+    // read-only (they're rebuilt by the rollup).
     if (typeof body?.id === "string" && body.id) {
       const row = await prisma.salesOtherEntry.findUnique({ where: { id: body.id }, select: { source: true } });
       if (row?.source === "smarterlaunch") return NextResponse.json({ error: "This sale comes from SmarterLaunch and can't be edited here." }, { status: 409 });
+      if (row?.source === "salescenter") return NextResponse.json({ error: "This sale comes from the WorkWave Sales Center export and can't be edited here." }, { status: 409 });
     }
 
     // Reversible remove (soft-delete) / restore.

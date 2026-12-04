@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   await prisma.setting.upsert({ where: { key: SL_SELLER_MAP_KEY }, update: { value: JSON.stringify(map) }, create: { key: SL_SELLER_MAP_KEY, value: JSON.stringify(map) } });
 
   const updated = await reattributeSeller(name);
-  const rows = await prisma.salesLead.findMany({ where: { origin: "smarterlaunch", sellerName: name }, select: { createdAt: true, sentAt: true, wonAt: true, sourceUpdatedAt: true } });
+  const rows = await prisma.salesLead.findMany({ where: { origin: { in: ["smarterlaunch", "salescenter"] }, sellerName: name }, select: { createdAt: true, sentAt: true, wonAt: true, sourceUpdatedAt: true } });
   const months = new Set<string>();
   for (const r of rows) for (const d of [r.createdAt, r.sentAt, r.wonAt, r.sourceUpdatedAt]) if (d) months.add(etMonthKey(d));
   await rollupSmarterLaunch([...months]);

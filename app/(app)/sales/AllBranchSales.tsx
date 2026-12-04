@@ -127,11 +127,11 @@ export default function AllBranchSales({
               {entries.map((e) => (
                 <li key={e.id} className="flex items-center gap-3 px-3 py-2 text-sm">
                   <div className="min-w-0 flex-1">
-                    <div className="truncate font-medium text-ink">{e.sellerName || "Unattributed"}{e.sellerRole ? <span className="ml-1.5 rounded-full bg-black/[0.05] px-1.5 py-0.5 text-[10px] font-medium text-muted">{e.sellerRole}</span> : null}</div>
+                    <div className="truncate font-medium text-ink">{e.sellerName || "Unattributed"}{e.sellerRole ? <span className="ml-1.5 rounded-full bg-black/[0.05] px-1.5 py-0.5 text-[10px] font-medium text-muted">{e.sellerRole}</span> : null}{e.source === "salescenter" ? <span className="ml-1.5 rounded-full bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-800 border border-sky-200">WorkWave Sales Center</span> : null}</div>
                     <div className="text-[11px] text-muted">{e.branchLabel}{e.dealsClosed > 0 ? ` · ${qty(e.dealsClosed)} deal${e.dealsClosed === 1 ? "" : "s"}` : ""}{e.note ? ` · ${e.note}` : ""}</div>
                   </div>
                   <span className="shrink-0 tabular-nums font-medium text-ink">{money(e.closedAmount)}</span>
-                  {canManage && e.source !== "smarterlaunch" ? (
+                  {canManage && e.source !== "smarterlaunch" && e.source !== "salescenter" ? (
                     <span className="shrink-0 flex items-center gap-2">
                       <button onClick={() => { setEditing(e); setOpen(true); }} className="text-[11px] font-medium text-brand-700 hover:underline">Edit</button>
                       <button onClick={() => voidEntry(e)} disabled={busyId === e.id} className="text-[11px] font-medium text-muted hover:text-red-600 disabled:opacity-50">{busyId === e.id ? "…" : "Remove"}</button>

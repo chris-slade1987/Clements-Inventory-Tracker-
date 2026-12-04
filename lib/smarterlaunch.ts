@@ -759,11 +759,11 @@ export async function upsertLead(norm: NormalizedLead, maps: AdvisorMaps): Promi
   return row.id;
 }
 
-/** Re-attribute stored SmarterLaunch rows after a super admin assigns a seller name. */
+/** Re-attribute stored SmarterLaunch (and hardcoded Sales Center) rows after a super admin assigns a seller name. */
 export async function reattributeSeller(sellerName: string): Promise<number> {
   const maps = await loadAdvisorMaps();
   const seller = matchAdvisor(maps, undefined, sellerName);
-  const rows = await prisma.salesLead.findMany({ where: { origin: "smarterlaunch", sellerName }, select: { id: true } });
+  const rows = await prisma.salesLead.findMany({ where: { origin: { in: ["smarterlaunch", "salescenter"] }, sellerName }, select: { id: true } });
   if (!rows.length) return 0;
   await prisma.salesLead.updateMany({
     where: { id: { in: rows.map((r) => r.id) } },

@@ -43,6 +43,7 @@ function Table({ rows, showKind, past }: { rows: AgreementRow[]; showKind?: bool
             <tr key={r.key} className="border-b border-line last:border-0">
               <td className="px-4 py-2 font-medium">
                 {r.name}
+                {r.salesCenter ? <span className="ml-2 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-medium text-sky-800" title="Sold in WorkWave Sales Center before the switch to SmarterLaunch">{r.salesCenter === r.signed ? "WorkWave Sales Center" : `${r.salesCenter} from WorkWave Sales Center`}</span> : null}
                 {showKind && r.kind === "unmatched" ? <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-800">No profile match</span> : null}
               </td>
               <td className="px-3 py-2 text-muted">{r.branch ? branchLabel(r.branch) : "—"}</td>
@@ -84,7 +85,9 @@ export default function SalesAgreementsPanel({
         team: [...raw.team, ...raw.other],
         other: [],
         teamTotals: {
-          signed: raw.teamTotals.signed + raw.otherTotals.signed, firstYear: raw.teamTotals.firstYear + raw.otherTotals.firstYear,
+          signed: raw.teamTotals.signed + raw.otherTotals.signed,
+          salesCenter: raw.teamTotals.salesCenter + raw.otherTotals.salesCenter, salesCenterFirstYear: raw.teamTotals.salesCenterFirstYear + raw.otherTotals.salesCenterFirstYear,
+          firstYear: raw.teamTotals.firstYear + raw.otherTotals.firstYear,
           annual: raw.teamTotals.annual + raw.otherTotals.annual, open: raw.teamTotals.open + raw.otherTotals.open,
           openValue: raw.teamTotals.openValue + raw.otherTotals.openValue, expiringSoon: raw.teamTotals.expiringSoon + raw.otherTotals.expiringSoon,
         },
@@ -107,6 +110,7 @@ export default function SalesAgreementsPanel({
         </div>
         {hasTeam ? <Table rows={past ? data.team.filter((r) => r.signed > 0) : data.team} past={past} /> : <p className="text-sm text-muted">{personal ? "No agreements from SmarterLaunch for you yet this month." : "No service-advisor agreements from SmarterLaunch yet this month."}</p>}
         <p className="mt-2 text-[11px] text-muted">
+          {t.salesCenter || (showOther && o.salesCenter) ? <>Includes {t.salesCenter + (showOther ? o.salesCenter : 0)} sale{t.salesCenter + (showOther ? o.salesCenter : 0) === 1 ? "" : "s"} ({money(t.salesCenterFirstYear + (showOther ? o.salesCenterFirstYear : 0))}) sold in <span className="font-medium text-ink">WorkWave Sales Center</span> before the switch to SmarterLaunch, loaded from the Sales Center export (no close dates in it, so dated the 1st of the month). </> : null}
           From SmarterLaunch, synced hourly{freshness ? ` · last update ${new Date(freshness).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : ""}. A sale counts in the month it was signed. Outstanding = sent and not yet signed or expired; its value is the quoted amount.
         </p>
       </Card>
