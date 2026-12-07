@@ -45,7 +45,8 @@ const DOCS: DocSeed[] = [
     audience: "manager",
     file: "manager-manual.md",
     summary: "Manager-only operating reference, reconciled against what the Clements Command & Control portal does today.",
-    effective: "Version 82 · Last updated December 7, 2026",
+    effective: "Version 83 · Last updated December 7, 2026",
+    // v83: Technician reviews — four performance standards are Met / Not met with definitions; Not met requires a corrective action. (Label only.)
     // v82: Technician reviews — service-related cancellations only (3% / 1.5%), score chips in the header, talking points, technician sales, step $ value + branch cost of raises. (Label only.)
     // v81: Technician reviews — Recommended increase (eligibility from the result; commission +0.5–1.0% capped at 30%; salary/hybrid dollar amount). (Label only.)
     // v80: Technician reviews — draft before the meeting (Save draft), speeding counts as a pattern (4+ severe), lawn $25K / pest $17.5K targets, service routes not scored on production, one Customers gained and lost tile. (Label only.)

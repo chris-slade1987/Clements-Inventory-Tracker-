@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { btn } from "@/components/ui";
 import {
-  METRICS, RATING_ITEMS, COMMENT_PROMPTS, TIERS, BAND_LABEL, TARGET_REASONS, SPEED_LABEL,
+  METRICS, RATING_ITEMS, COMMENT_PROMPTS, TIERS, BAND_LABEL, TARGET_REASONS, SPEED_LABEL, ratingMet,
   scoreReview, speedStatusFromData, tierWithoutOverrides, callbackBand, speedOutcome, daysUntilDue,
   normRouteType, ROUTE_TYPE_LABEL, SEVERE_PATTERN_MIN, serviceCancelPct,
   type Inputs, type MetricKey, type TargetOverride, type MetricResult, type Band,
@@ -36,7 +36,7 @@ export type ReviewState = {
   id: string; year: number; status: string; technicianName: string;
   targets: Partial<Record<MetricKey, TargetOverride>>; nextYear: Record<string, { target?: number | null; by?: string; note?: string }>;
   exclusions: Partial<Record<MetricKey, { reason: string }>>; speedingDecision: "confirmed" | "overturned" | null; speedingNote: string | null;
-  ratings: Record<string, { score?: number | null; note?: string }>; comments: Record<string, string>;
+  ratings: Record<string, { score?: number | null; note?: string; action?: string }>; comments: Record<string, string>;
   overrideLog: { at: string; by: string; field: string; before: unknown; after: unknown; reason?: string }[];
   approvedAt: string | null; approvedByName: string | null; acknowledgedAt: string | null; acknowledgedName: string | null;
   /** Last time the draft was saved (null = never opened for editing). */
@@ -156,6 +156,7 @@ export default function TechReviewForm(props: {
     ...(rv.speedingDecision === "overturned" ? [{ k: "sp", text: `Speeding ${SPEED_LABEL[inputs.speedStatus]} overturned`, reason: rv.speedingNote ?? undefined }] : []),
   ];
   const [commentVer, setCommentVer] = useState(0);
+  const metCount = RATING_ITEMS.filter((it) => ratingMet(rv.ratings[it.key]?.score) === true).length;
   const points = useMemo(() => talkingPoints(tech, res, props.sales ?? null, rv.ratings), [tech, res, props.sales, rv.ratings]);
   // Data notes, minus the ones a card above already shows (COO 2026-12-07).
   const notes = tech.flags.filter((f) => !/^Idling|^High callback|speeding events at|^Partial year \(\d+ months\)|open orders/i.test(f));
@@ -189,7 +190,7 @@ export default function TechReviewForm(props: {
             {/* Score breakdown at a glance (COO 2026-12-07) */}
             <div className="mt-3 flex flex-wrap gap-1.5" aria-label="How each scored item came out">
               {[...res.metrics.map((m) => ({ k: m.key, l: m.label, w: ready ? m.effectiveWeight : m.weight, s: m.state === "scored" ? BAND_LABEL[m.band as Band] : m.state === "not_scored" ? "Not scored" : m.state === "excluded" ? "Left out" : m.state === "needs_target" ? "Needs target" : "No data", b: m.band })),
-                { k: "ratings", l: "Manager ratings", w: ready ? res.ratingsEffectiveWeight : 30, s: res.ratingsComplete ? `avg ${res.ratingsAvg!.toFixed(2)}` : "Not rated", b: res.ratingsComplete ? (res.ratingsAvg! >= 2.5 ? 3 : res.ratingsAvg! >= 2 ? 2 : 1) : null }]
+                { k: "ratings", l: "Performance standards", w: ready ? res.ratingsEffectiveWeight : 30, s: res.ratingsComplete ? `${metCount} of ${RATING_ITEMS.length} met` : "Not marked", b: res.ratingsComplete ? (metCount === RATING_ITEMS.length ? 3 : 1) : null }]
                 .map((x) => (
                   <span key={x.k} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] ${x.b === 3 ? "border-emerald-300/40 bg-emerald-400/15 text-emerald-50" : x.b === 2 ? "border-white/20 bg-white/10 text-white" : x.b === 1 ? "border-amber-300/40 bg-amber-300/15 text-amber-100" : "border-white/10 bg-white/5 text-[#a7bdb0]"}`}>
                     <span className="opacity-80">{x.l}</span><b className="font-medium">{x.s}</b>{x.w ? <span className="opacity-60">{Math.round(x.w)}%</span> : null}
@@ -276,30 +277,51 @@ export default function TechReviewForm(props: {
         ) : null}
       </Section>
 
-      {/* ── 4. Ratings + comments ── */}
-      <Section id="ratings" eyebrow="4 · Manager-rated · 30% of the score" title="Technician performance" sub="3 = exceeded expectations, 2 = met expectations, 1 = improvement needed.">
+      {/* ── 4. Performance standards + comments ── */}
+      <Section id="ratings" eyebrow="4 · Manager-rated · 30% of the score" title="Technician performance standards" sub="Each standard is Met or Not met. Meeting the standard is full credit; Not met lowers the score and needs a corrective action.">
         <Panel>
           <div className="divide-y divide-line">
             {RATING_ITEMS.map((it) => {
               const cur = rv.ratings[it.key] ?? {};
+              const met = ratingMet(cur.score);
+              const save = (v: typeof cur, debounce = false) => {
+                setRv((x) => ({ ...x, ratings: { ...x.ratings, [it.key]: v } }));
+                const go = () => send({ action: "save", patch: { ratings: { [it.key]: v } } });
+                if (debounce) debounced(`r-${it.key}`, go); else go();
+              };
               return (
-                <div key={it.key} className="grid gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-                  <div className="text-sm text-ink">{it.label}</div>
-                  <div className="flex gap-1.5" role="radiogroup" aria-label={it.label}>
-                    {[3, 2, 1].map((s) => {
-                      const on = cur.score === s;
-                      return (
-                        <button key={s} type="button" role="radio" aria-checked={on} disabled={!editable}
-                          onClick={() => { const v = { ...cur, score: s }; setRv((x) => ({ ...x, ratings: { ...x.ratings, [it.key]: v } })); send({ action: "save", patch: { ratings: { [it.key]: v } } }); }}
-                          className={`h-11 min-w-[88px] rounded-xl border px-3 text-sm transition-colors ${on ? (s === 3 ? "border-emerald-700 bg-emerald-700 text-white" : s === 2 ? "border-brand-700 bg-brand-700 text-white" : "border-amber-500 bg-amber-100 text-amber-900") : "border-line bg-white text-ink hover:bg-brand-50"} disabled:cursor-default`}>
-                          {s} · {s === 3 ? "Exceeded" : s === 2 ? "Met" : "Improve"}
-                        </button>
-                      );
-                    })}
+                <div key={it.key} className="py-4">
+                  <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium text-ink">{it.label}</div>
+                      <ul className="mt-1 space-y-0.5 text-xs text-muted">{it.standard.map((l) => <li key={l} className="flex gap-1.5"><span>•</span><span>{l}</span></li>)}</ul>
+                    </div>
+                    <div className="flex gap-1.5" role="radiogroup" aria-label={it.label}>
+                      {([[3, "Met"], [1, "Not met"]] as const).map(([s, l]) => {
+                        const on = s === 3 ? met === true : met === false;
+                        return (
+                          <button key={s} type="button" role="radio" aria-checked={on} disabled={!editable}
+                            onClick={() => save({ ...cur, score: s })}
+                            className={`h-11 min-w-[96px] rounded-xl border px-3 text-sm transition-colors ${on ? (s === 3 ? "border-emerald-700 bg-emerald-700 text-white" : "border-amber-500 bg-amber-100 text-amber-900") : "border-line bg-white text-ink hover:bg-brand-50"} disabled:cursor-default`}>
+                            {l}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
+                  {met === false ? (
+                    editable ? (
+                      <label className="mt-3 block">
+                        <span className="text-xs font-medium text-amber-900">Corrective action (required)</span>
+                        <textarea rows={2} className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm text-ink placeholder:text-muted ${(cur.action ?? "").trim() ? "border-line" : "border-amber-400 bg-amber-50/40"}`}
+                          placeholder="What needs to change, by when, and how you'll follow up" defaultValue={cur.action ?? ""}
+                          onChange={(e) => save({ ...cur, action: e.target.value }, true)} />
+                      </label>
+                    ) : <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950"><b className="font-medium">Corrective action:</b> {cur.action || "—"}</div>
+                  ) : null}
                   {editable || cur.note ? (
-                    <input className="sm:col-span-2 w-full rounded-lg border border-line px-3 py-2 text-sm text-ink placeholder:text-muted" placeholder="Notes (optional)" defaultValue={cur.note ?? ""} readOnly={!editable}
-                      onChange={(e) => { const v = { ...cur, note: e.target.value }; setRv((x) => ({ ...x, ratings: { ...x.ratings, [it.key]: { ...x.ratings[it.key], note: v.note } } })); debounced(`r-${it.key}`, () => send({ action: "save", patch: { ratings: { [it.key]: { ...rv.ratings[it.key], ...v } } } })); }} />
+                    <input className="mt-2 w-full rounded-lg border border-line px-3 py-2 text-sm text-ink placeholder:text-muted" placeholder="Notes (optional)" defaultValue={cur.note ?? ""} readOnly={!editable}
+                      onChange={(e) => save({ ...cur, note: e.target.value }, true)} />
                   ) : null}
                 </div>
               );
@@ -347,7 +369,7 @@ export default function TechReviewForm(props: {
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
           <Panel>
             {res.metrics.map((m) => <WeightRow key={m.key} label={`${m.label} · ${m.state === "scored" ? BAND_LABEL[m.band as Band] : "—"}`} weight={ready ? m.effectiveWeight : m.weight} band={m.band} state={m.state} />)}
-            <WeightRow label={`Manager ratings · ${res.ratingsComplete ? `avg ${res.ratingsAvg!.toFixed(2)}` : "not finished"}`} weight={ready ? res.ratingsEffectiveWeight : 30} band={res.ratingsComplete ? res.ratingsAvg : null} state={res.ratingsComplete ? "scored" : "needs"} />
+            <WeightRow label={`Performance standards · ${res.ratingsComplete ? `${metCount} of ${RATING_ITEMS.length} met` : "not finished"}`} weight={ready ? res.ratingsEffectiveWeight : 30} band={res.ratingsComplete ? res.ratingsAvg : null} state={res.ratingsComplete ? "scored" : "needs"} />
             {!ready ? <p className="mt-2 text-xs text-muted">Weights shown before re-weighting. Items with no data or left out drop out and the rest scale up once the review is complete.</p> : null}
             <div className="mt-3 grid gap-1 border-t border-line pt-3 text-xs text-muted">
               <div>Callbacks · 0% — never counted against a technician.</div>
@@ -357,7 +379,7 @@ export default function TechReviewForm(props: {
           <Panel className="flex flex-col justify-center">
             <div className="text-[11px] uppercase tracking-wider text-muted">Result</div>
             <div className="mt-1 flex items-baseline gap-2"><span className="text-4xl font-light tabular-nums text-ink">{shownScore != null ? shownScore.toFixed(2) : "—"}</span><span className="text-sm text-muted">of 3.00 · {tierLabel}</span></div>
-            <div className="mt-2 text-sm text-ink">{!ready ? "Finish the four ratings to see the result" : res.increasePct == null ? "—" : res.increasePct > 0 ? `Eligible for an increase · guideline +${res.increasePct.toFixed(1)}%` : "Not eligible for an increase this year"}</div>
+            <div className="mt-2 text-sm text-ink">{!ready ? "Mark the four performance standards to see the result" : res.increasePct == null ? "—" : res.increasePct > 0 ? `Eligible for an increase · guideline +${res.increasePct.toFixed(1)}%` : "Not eligible for an increase this year"}</div>
             {ready && res.capped ? <div className="mt-2 rounded-lg bg-amber-50 px-3 py-1.5 text-xs text-amber-900">Capped by the confirmed speeding {res.capped === "fail" ? "Fail" : "Caution"} (would have been {TIERS[res.rawTier!].label})</div> : null}
             <div className="mt-3 text-[11px] text-muted">Exceptional 2.60+ · +1.0% &nbsp;·&nbsp; Strong 2.00+ · +0.5% &nbsp;·&nbsp; Developing · none</div>
           </Panel>
@@ -693,11 +715,9 @@ function talkingPoints(tech: ReviewTech, res: ReturnType<typeof scoreReview>, sa
   if (cb != null && cb < 2) strengths.push(`Very few callbacks: ${cb.toFixed(1)}% of stops.`);
   if ((tech.accounts.net ?? 0) > 0) strengths.push(`The route gained ${tech.accounts.net} accounts on net this year.`);
   if (sales && sales.signed > 0) strengths.push(`Sold ${sales.signed} agreement${sales.signed === 1 ? "" : "s"} worth ${money(sales.firstYear)} in first-year revenue.`);
-  for (const it of RATING_ITEMS) {
-    const s = ratings[it.key]?.score;
-    if (s === 3) strengths.push(`Exceeded expectations: ${it.label.toLowerCase()}.`);
-    if (s === 1) workOn.push(`Improvement needed: ${it.label.toLowerCase()}.`);
-  }
+  const marks = RATING_ITEMS.map((it) => ({ it, met: ratingMet(ratings[it.key]?.score), action: ratings[it.key]?.action }));
+  if (marks.every((m) => m.met === true)) strengths.push("Met all four performance standards: communication, uniform, vehicle and customer interaction.");
+  for (const m of marks) if (m.met === false) workOn.push(`Not met: ${m.it.label.toLowerCase()}${m.action?.trim() ? `. Corrective action: ${m.action.trim()}` : ""}.`);
   return { strengths, workOn };
 }
 

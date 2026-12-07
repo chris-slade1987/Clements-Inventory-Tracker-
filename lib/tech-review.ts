@@ -167,7 +167,7 @@ export type SavePatch = {
   exclusions?: Partial<Record<MetricKey, { reason: string } | null>>;
   speedingDecision?: "confirmed" | "overturned" | null;
   speedingNote?: string;
-  ratings?: Record<string, { score?: number | null; note?: string }>;
+  ratings?: Record<string, { score?: number | null; note?: string; action?: string }>;
   comments?: Record<string, string>;
   recommendation?: Recommendation;
 };
@@ -216,12 +216,12 @@ export async function saveReview(id: string, user: SessionUser, patch: SavePatch
     data.nextYear = JSON.stringify(cur);
   }
   if (patch.ratings) {
-    const cur = parse<Record<string, { score?: number | null; note?: string }>>(r.ratings, {});
+    const cur = parse<Record<string, { score?: number | null; note?: string; action?: string }>>(r.ratings, {});
     for (const [k, v] of Object.entries(patch.ratings)) {
       if (!RATING_ITEMS.some((x) => x.key === k)) continue;
       const s = v.score == null ? null : Number(v.score);
-      if (s != null && ![1, 2, 3].includes(s)) return { ok: false, error: "Ratings are 1, 2 or 3" };
-      cur[k] = { score: s, note: (v.note ?? "").slice(0, 1000) };
+      if (s != null && ![1, 2, 3].includes(s)) return { ok: false, error: "Mark the standard Met or Not met" };
+      cur[k] = { score: s, note: (v.note ?? "").slice(0, 1000), action: (v.action ?? "").slice(0, 2000) };
     }
     data.ratings = JSON.stringify(cur);
   }

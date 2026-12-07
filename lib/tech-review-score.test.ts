@@ -94,7 +94,18 @@ test("speeding gate: pending blocks; confirmed Caution caps at Strong; confirmed
 
 test("ratings must all be filled in", () => {
   const r = scoreReview({ ...base, ratings: { communication: { score: 2 } } });
-  assert.ok(r.blockers.some((b) => /Rate all four/.test(b)));
+  assert.ok(r.blockers.some((b) => /Mark all four/.test(b)));
+});
+
+test("standards are Met (full credit) or Not met (1, needs a corrective action)", () => {
+  const notMet = { ...allThree, uniform: { score: 1 } };
+  const r = scoreReview({ ...base, ratings: notMet });
+  assert.equal(r.ratingsAvg, 2.5);
+  assert.ok(r.blockers.some((b) => /corrective action for uniform/.test(b)));
+  const fixed = scoreReview({ ...base, ratings: { ...notMet, uniform: { score: 1, action: "Full uniform daily; check-in every Monday for 30 days" } } });
+  assert.deepEqual(fixed.blockers, []);
+  // An older "2 · Met" counts as Met (full credit).
+  assert.equal(scoreReview({ ...base, ratings: { ...allThree, vehicle: { score: 2 } } }).ratingsAvg, 3);
 });
 
 test("tiers: 2.6 Exceptional, 2.0 Strong, below 2.0 Developing", () => {

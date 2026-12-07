@@ -75,12 +75,52 @@ export const METRICS: MetricDef[] = [
 ];
 export const RATINGS_WEIGHT = 30;
 
+// The four performance standards are MET or NOT MET (COO 2026-12-07: "how does someone
+// exceed with uniform standards?"). Met is full credit (3): meeting the standard is the
+// expectation and the KPIs decide who stands out. Not met scores 1 and needs a written
+// corrective action. Older 3/2/1 ratings read as Met (3 or 2) or Not met (1).
+// Definitions follow the Employee Handbook (dress code, PestPac mobile app, company
+// vehicles, customer conduct).
 export const RATING_ITEMS = [
-  { key: "communication", label: "Communication with the operations team" },
-  { key: "uniform", label: "Uniform and dress-code presentation" },
-  { key: "vehicle", label: "Vehicle cleaning and upkeep" },
-  { key: "customer", label: "Customer interaction and satisfaction" },
+  {
+    key: "communication", label: "Communication with the operations team",
+    standard: [
+      "Answers or returns calls and texts from the office promptly during the workday",
+      "Tells the office right away about running late, a stop that can't be done or needs rescheduling, a customer concern, or a request for added service",
+      "Logs in and out of every appointment in the PestPac mobile app and leaves clear service notes",
+      "No end-of-day surprises: the office hears about problems from the technician, not the customer",
+    ],
+  },
+  {
+    key: "uniform", label: "Uniform and dress code",
+    standard: [
+      "Company-issued shirt and pants every day, shirt tucked in (including gas and lunch stops), belt, black work boots or shoes",
+      "Uniform clean and free of stains and chemical, tobacco or body odors",
+      "No non-company hats or outer layers worn over the uniform",
+      "Long hair secured at or above the collar; no jewelry other than a wedding band",
+    ],
+  },
+  {
+    key: "vehicle", label: "Vehicle cleaning and upkeep",
+    standard: [
+      "Truck clean inside and out and kept organized",
+      "Chemicals and equipment secured and stored properly",
+      "Maintenance needs and damage reported to the manager promptly",
+      "No smoking or passengers in the company vehicle; monthly vehicle inspections are a good guide",
+    ],
+  },
+  {
+    key: "customer", label: "Customer interaction",
+    standard: [
+      "Courteous and professional with every customer",
+      "Explains what was done and what to expect next",
+      "Follows through on customer requests",
+      "No substantiated complaints about conduct; professional written messages (no slang or all caps)",
+    ],
+  },
 ] as const;
+/** Met / Not met from a stored rating (older 3-point ratings: 3 or 2 = Met). */
+export const ratingMet = (s: number | null | undefined): boolean | null => (s == null ? null : s >= 2);
 export type RatingKey = (typeof RATING_ITEMS)[number]["key"];
 
 export const COMMENT_PROMPTS = [
@@ -116,7 +156,7 @@ export type Inputs = {
   values: Record<MetricKey, number | null>;
   targets?: Partial<Record<MetricKey, TargetOverride>>;
   exclusions?: Partial<Record<MetricKey, { reason: string }>>;
-  ratings?: Partial<Record<RatingKey, { score?: number | null; note?: string }>>;
+  ratings?: Partial<Record<RatingKey, { score?: number | null; note?: string; action?: string }>>;
   speedStatus: SpeedStatus;
   speedingDecision?: "confirmed" | "overturned" | null;
 };
@@ -190,9 +230,14 @@ export function scoreReview(inp: Inputs): ScoreResult {
     return { ...base, band: bandFor(def, value, meets, exceeds), state: "scored" as const };
   });
 
-  const scores = RATING_ITEMS.map((r) => inp.ratings?.[r.key]?.score).filter((s): s is number => s === 1 || s === 2 || s === 3);
+  // Met = full credit (3), Not met = 1.
+  const scores = RATING_ITEMS.map((r) => ratingMet(inp.ratings?.[r.key]?.score)).filter((m): m is boolean => m != null).map((m) => (m ? 3 : 1));
   const ratingsComplete = scores.length === RATING_ITEMS.length;
-  if (!ratingsComplete) blockers.push("Rate all four performance items");
+  if (!ratingsComplete) blockers.push("Mark all four performance standards Met or Not met");
+  for (const r of RATING_ITEMS) {
+    const v = inp.ratings?.[r.key];
+    if (ratingMet(v?.score) === false && !(v?.action ?? "").trim()) blockers.push(`Write the corrective action for ${r.label.toLowerCase()}`);
+  }
   const ratingsAvg = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
 
   // Re-weight across what actually counts.

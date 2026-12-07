@@ -64,7 +64,7 @@ export function ratePct(rate: string | number | null | undefined): number | null
 
 export function raiseEligibility(o: { tier: Tier | null; ready: boolean; payType: PayType | null; currentRatePct: number | null }): Eligibility {
   const base = { guidelinePct: null, steps: [], allowCommission: false, allowDollars: false, capChecked: o.currentRatePct != null };
-  if (!o.ready || !o.tier) return { ...base, state: "pending", reason: "Decided once the review is scored (all four ratings in, speeding checked)." };
+  if (!o.ready || !o.tier) return { ...base, state: "pending", reason: "Decided once the review is scored (all four performance standards marked, speeding checked)." };
   if (o.tier === "developing") return { ...base, state: "not_eligible", reason: "A Developing result isn't eligible for an increase this year." };
   const guidelinePct = TIERS[o.tier].increase;
   const payType = o.payType ?? "commission";
