@@ -22,12 +22,13 @@ import decSeed from "@/prisma/data/seed-production-2026-12.json";
 //             Gain & Loss, Uncommitted Orders and Call Back Report (11/01–11/30), with the
 //             11/23 Technician Schedule (11/01–11/30) still the baseline — through the live
 //             ingest (asOf 11/30). Manager-addressed jobs carry over (left-behind-carry).
-//   2026-12 — revision 1 (COO 12/7): month-to-date as of Mon 12/7 from PestPac reports run
+//   2026-12 — revision 2 (COO 12/7): month-to-date as of Mon 12/7 from PestPac reports run
 //             12/7 ~10 AM — Appointment List, Technician Production detail, Uncommitted
-//             Orders and Call Back Report (12/01–12/31) — with the revised December
-//             Technician Schedule run 11/30 4:39 PM as the baseline (the 12/7 schedule export
-//             was for December 2027), through the live ingest (asOf 12/7). No Gain & Loss
-//             this week, so new starts / route net change are 0.
+//             Orders and Call Back Report (12/01–12/31) — with the December 2026 Technician
+//             Schedule re-run 12/7 10:31 AM as the baseline, through the live ingest (asOf
+//             12/7). No Gain & Loss this week, so new starts / route net change are 0.
+//   (prior) revision 1 = the same reports on the 11/30 schedule (the first 12/7 schedule
+//             export was for December 2027).
 //   (prior) revision 6 = the same data as revision 5, re-issued with retry + error
 //             recording after rev 5 never showed in production (COO 11/23).
 //   (prior) revision 5 (COO 11/23): month-to-date as of Mon 11/23 from the FULL six-report
