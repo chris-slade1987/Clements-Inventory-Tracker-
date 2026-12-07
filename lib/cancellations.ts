@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import techData from "@/prisma/data/tech-numbers.json";
 import nov2026 from "@/prisma/data/cancellations/2026-11.json";
 import nov2026Setups from "@/prisma/data/cancellations/2026-11-setups.json";
+import dec2026 from "@/prisma/data/cancellations/2026-12.json";
+import dec2026Setups from "@/prisma/data/cancellations/2026-12-setups.json";
 import { branchKpiMonthly } from "@/lib/branch-kpis";
 import { BRANCHES } from "@/lib/management";
 import {
@@ -154,8 +156,14 @@ export async function importSetups(opts: {
 // sorted; branch + route from the tech #, the 11/16 Branch,Route rows' routes kept)
 // + the 11/23 Service Setup List (reasons). Replaces the v1 (11/16) SEED rows; a real
 // portal upload for the month is never replaced (see seedMayReplace).
-const SEED_MARKER = "cancellations_seed_2026_11_v2";
-const SETUPS_SEED_MARKER = "cancellations_setups_seed_2026_11_v2";
+// December 2026 v1 (COO 2026-12-07): month-to-date through 12/07 from the 12/07 Service
+// Setup List (reasons + Annual value). No Gain & Loss Report was run, so each cancelled
+// setup stands in as one lost service at its Annual value (route = Tech 1).
+type MonthSeed = { gl: unknown; setups: unknown; glMarker: string; setupsMarker: string; by: string };
+const MONTH_SEEDS: MonthSeed[] = [
+  { gl: nov2026, setups: nov2026Setups, glMarker: "cancellations_seed_2026_11_v2", setupsMarker: "cancellations_setups_seed_2026_11_v2", by: "Chris Slade (11/23 reports)" },
+  { gl: dec2026, setups: dec2026Setups, glMarker: "cancellations_seed_2026_12_v1", setupsMarker: "cancellations_setups_seed_2026_12_v1", by: "Chris Slade (12/07 report)" },
+];
 
 /** True when the month has no active upload of this kind, or only a seed one. */
 async function seedMayReplace(periodKey: string, kind: "gainloss" | "setups"): Promise<boolean> {
@@ -168,19 +176,21 @@ export function ensureCancellationsSeeded(): Promise<void> {
   if (!seeding) {
     seeding = (async () => {
       try {
-        await seedSetupsOnce();
-        const done = await prisma.setting.findUnique({ where: { key: SEED_MARKER } });
-        if (done) return;
-        const parsed = nov2026 as unknown as ParsedCancellations & { fileName: string };
-        // A real upload for the month always wins over the seed.
-        if ((await seedMayReplace(parsed.periodKey, "gainloss")) && totalsMatch(parsed) !== false) {
-          await importCancellations({ parsed, fileName: parsed.fileName, source: "seed", uploadedBy: "Chris Slade (11/23 reports)" });
+        for (const m of MONTH_SEEDS) {
+          await seedSetupsOnce(m);
+          const done = await prisma.setting.findUnique({ where: { key: m.glMarker } });
+          if (done) continue;
+          const parsed = m.gl as ParsedCancellations & { fileName: string };
+          // A real upload for the month always wins over the seed.
+          if ((await seedMayReplace(parsed.periodKey, "gainloss")) && totalsMatch(parsed) !== false) {
+            await importCancellations({ parsed, fileName: parsed.fileName, source: "seed", uploadedBy: m.by });
+          }
+          await prisma.setting.upsert({
+            where: { key: m.glMarker },
+            create: { key: m.glMarker, value: new Date().toISOString() },
+            update: { value: new Date().toISOString() },
+          });
         }
-        await prisma.setting.upsert({
-          where: { key: SEED_MARKER },
-          create: { key: SEED_MARKER, value: new Date().toISOString() },
-          update: { value: new Date().toISOString() },
-        });
       } catch (e) {
         console.error("ensureCancellationsSeeded:", e);
         seeding = null; // retry on the next request
@@ -190,17 +200,17 @@ export function ensureCancellationsSeeded(): Promise<void> {
   return seeding;
 }
 
-// November 2026 cancel reasons (COO's 11/16 Service Setup List run).
-async function seedSetupsOnce(): Promise<void> {
-  const done = await prisma.setting.findUnique({ where: { key: SETUPS_SEED_MARKER } });
+// A month's cancel reasons (Service Setup List).
+async function seedSetupsOnce(m: MonthSeed): Promise<void> {
+  const done = await prisma.setting.findUnique({ where: { key: m.setupsMarker } });
   if (done) return;
-  const parsed = nov2026Setups as unknown as ParsedSetups & { fileName: string };
+  const parsed = m.setups as ParsedSetups & { fileName: string };
   if ((await seedMayReplace(parsed.periodKey, "setups")) && setupTotalsMatch(parsed) !== false) {
-    await importSetups({ parsed, fileName: parsed.fileName, source: "seed", uploadedBy: "Chris Slade (11/23 report)" });
+    await importSetups({ parsed, fileName: parsed.fileName, source: "seed", uploadedBy: m.by.replace("reports", "report") });
   }
   await prisma.setting.upsert({
-    where: { key: SETUPS_SEED_MARKER },
-    create: { key: SETUPS_SEED_MARKER, value: new Date().toISOString() },
+    where: { key: m.setupsMarker },
+    create: { key: m.setupsMarker, value: new Date().toISOString() },
     update: { value: new Date().toISOString() },
   });
 }
