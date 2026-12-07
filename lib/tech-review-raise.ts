@@ -111,6 +111,21 @@ export function recommendationIssues(rec: Recommendation, e: Eligibility, payTyp
   return out;
 }
 
+/** What a commission step is worth a year: annualized commissions ÷ current rate × step
+ *  (the production the commission is paid on, times the extra points). */
+export function stepValue(stepPct: number, commissionsAnnual: number | null | undefined, currentRatePct: number | null): number | null {
+  if (!commissionsAnnual || !currentRatePct) return null;
+  return Math.round((commissionsAnnual / currentRatePct) * stepPct);
+}
+
+/** Annual cost of a recommendation (commission step value + salary dollars). */
+export function recommendationCost(rec: Recommendation, commissionsAnnual: number | null | undefined, currentRatePct: number | null): { commission: number; salary: number; total: number; unknown: boolean } {
+  if (rec.none) return { commission: 0, salary: 0, total: 0, unknown: false };
+  const c = rec.commissionPct != null ? stepValue(rec.commissionPct, commissionsAnnual, currentRatePct) : 0;
+  const s = rec.dollars != null && rec.dollars > 0 ? rec.dollars : 0;
+  return { commission: c ?? 0, salary: s, total: (c ?? 0) + s, unknown: rec.commissionPct != null && c == null };
+}
+
 /** One line for notices and the approver ("+0.5% commission (to 29.5%) · +$1,500 a year"). */
 export function describeRecommendation(rec: Recommendation, currentRatePct: number | null): string {
   if (rec.none) return "No increase recommended";

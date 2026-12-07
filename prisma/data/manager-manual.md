@@ -193,19 +193,20 @@ Each review is already filled in with the technician's numbers for January 1 –
 
 
 - **Driving safety comes first.** Speeding is shown per 1,000 miles as **Pass**, **Caution** or **Fail**, with the severe events listed (20+ mph over the limit, or 80+ mph). It's the **pattern** that counts: severe events lower the result only when there are four or more. Two or three (for example 50 in a 35) are there to talk through and don't affect the result. One 80+ mph event is still a Caution. A Caution or Fail must be **confirmed or overturned** before you can approve. Overturn only for a GPS error or the wrong driver on the truck, and say what you checked. A confirmed Caution caps the result at Strong. A confirmed Fail means no increase.
-- **Scored items:** monthly production (30%), route growth (15%), cancellations a year (15%), idle time (10%), and your four ratings (30%).
+- **Scored items:** monthly production (30%), route growth (15%), service-related cancellations a year (15%), idle time (10%), and your four ratings (30%). The header shows how each one came out (Exceeds, Met or Below) at a glance.
   - Each scored item is **Exceeds**, **Met** or **Below** its target.
   - Production targets depend on the kind of route: **pest control / GHP** $17,500 a month minimum and $19,000 as the goal; **lawn** $25,000 minimum and $27,000 as the goal. The review header shows which kind of route it is.
   - **Service routes** (route 12, Matt Potter, and route 29, John Schultz) rise and fall with the work that comes in, so production **isn't scored** on them and the other items carry the weight. You can still set a production target if one fits.
-  - Every route: +7% growth, under 12% cancellations a year, and idle under 20% (best) or up to 25%.
+  - Every route: +7% growth, idle under 20% (best) or up to 25%, and **service-related cancellations** of 3% or less a year (1.5% or less is Exceeds). Only cancellations for service reasons (unhappy, new vendor) count; moves, finances and unclear reasons are shown for discussion and don't affect the score.
 - **Changing a target.** Use **Change target** on any scored item, for example a small or acquired route, or a technician new to Clements. Pick a reason and explain it in a sentence. At or above your target counts as **Met**. Your target is shown on the technician's copy as set by the manager, with your reason. You can also record **next year's production target** with a date and a note. It carries forward to the next review.
 - **Mark as a data problem.** Use this when a number is wrong, for example cancels pushed up by an account transfer. That item drops out of the score and the other weights scale up. It never counts as Met. A reason is required.
 - **Discussion only, not scored:**
   - **Callbacks** never count against a technician. The form says so, and they're shown as a % of stops: under 2% very good, over 4% worth a conversation.
   - **Customers gained and lost:** accounts gained and lost on the route with the net change, and why customers cancelled (service-related, life event or unclear, plus every reason), all in one tile.
   - A typical day from GPS.
+  - **Sales they brought in:** agreements the technician sold (SmarterLaunch since November 1, plus the November WorkWave Sales Center deals). A strength to recognize, not scored.
   - **Vehicle inspections:** for discussion this year, scored from the 2027 review.
-- **Ratings and comments.** Rate the four items from the paper form, 3 / 2 / 1: communication with the operations team, uniform, vehicle upkeep, and customer interaction. Then fill in the comment prompts. Everything saves as you go.
+- **Ratings and comments.** Rate the four items from the paper form, 3 / 2 / 1: communication with the operations team, uniform, vehicle upkeep, and customer interaction. **Suggested talking points**, drafted from the review's numbers, list strengths and things to work on; **Add** drops them into the comment boxes for you to edit in your own words. Then fill in the comment prompts. Everything saves as you go.
 - **Compensation.** The review shows the technician's pay as an **annualized estimate**: gross pay (base, commissions, bonuses, vacation), what's withheld (taxes, their share of benefits, their 401(k), other deductions), take-home pay, and what the company pays on top (its share of benefits, the 401(k) match, and estimated employer payroll taxes). Pay is visible only to the technician, their manager, super admins and HR.
 
 The result is a weighted score out of 3:
@@ -217,9 +218,10 @@ The result is a weighted score out of 3:
 - **Commission:** pick +0.5%, +0.75% or +1.0%. The new rate can't go past **30%**, so a technician already at 30% isn't eligible for a commission increase.
 - **Salary:** enter the increase as a dollar amount a year; the review shows it per paycheck and the new base.
 - **Salary plus commission (hybrid):** a commission step, a dollar amount, or both.
+- Each commission step shows what it's worth a year (annualized commissions ÷ the current rate × the step).
 - The result's guideline step is marked. Choosing a different step, or **No increase recommended** for an eligible technician, needs a reason. Add a note for HR if it helps (for example the effective date).
 
-You can't approve an eligible technician's review until the recommendation is filled in. HR's approval notice includes it, and final pay changes are confirmed by HR.
+You can't approve an eligible technician's review until the recommendation is filled in. HR's approval notice includes it, and final pay changes are confirmed by HR. Super admins and HR see the **cost of the recommended increases** by branch at the top of the review list (branch totals only).
 
 The approver sees a list of every override at the top, and any override that changed the result is highlighted. Every change is logged with a reason.
 

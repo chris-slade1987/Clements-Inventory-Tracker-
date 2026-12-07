@@ -2,13 +2,13 @@
 // Run: npx tsx --test lib/tech-review-score.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { scoreReview, tierWithoutOverrides, speedStatusFromData, bandFor, METRICS, type Inputs } from "./tech-review-score";
+import { scoreReview, tierWithoutOverrides, speedStatusFromData, bandFor, serviceCancelPct, METRICS, type Inputs } from "./tech-review-score";
 import { estimateComp, parseCompCsv } from "./tech-review-comp";
 
 const allThree = { communication: { score: 3 }, uniform: { score: 3 }, vehicle: { score: 3 }, customer: { score: 3 } };
 const base: Inputs = {
   routeType: "pest",
-  values: { production: 20000, growth: 9, cancels: 7, idle: 18 },
+  values: { production: 20000, growth: 9, cancels: 1, idle: 18 },
   ratings: allThree, speedStatus: "pass",
 };
 
@@ -51,6 +51,14 @@ test("a data-problem exclusion drops out and the rest re-weight (never an automa
   assert.equal(r.score, 3);
   const total = r.metrics.reduce((s, m) => s + m.effectiveWeight, 0) + r.ratingsEffectiveWeight;
   assert.ok(Math.abs(total - 100) < 1e-9);
+});
+
+test("cancellations score service-related reasons only: 3% Met, 1.5% Exceeds", () => {
+  assert.equal(serviceCancelPct({ annualPct: 12.9, all: 61, service: 6 }), 1.27);
+  assert.equal(serviceCancelPct({ annualPct: 10, all: 0, service: 0 }), 0);
+  assert.equal(serviceCancelPct({ annualPct: null, all: 3, service: 1 }), null);
+  const c = (v: number) => scoreReview({ ...base, values: { ...base.values, cancels: v } }).metrics.find((m) => m.key === "cancels")!.band;
+  assert.equal(c(1.27), 3); assert.equal(c(1.5), 3); assert.equal(c(3), 2); assert.equal(c(3.1), 1);
 });
 
 test("no history (null) is left out, not scored", () => {

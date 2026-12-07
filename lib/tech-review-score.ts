@@ -22,6 +22,9 @@
 //     $19,000), lawn $25,000 (goal $27,000). Service routes (Potter, Schultz)
 //     rise and fall with the work that comes in, so their production is not
 //     scored at all (no blocker) unless a manager chooses to set a target.
+//   • Cancellations are scored on SERVICE-RELATED reasons only (unhappy, new vendor…):
+//     moves, finances and unclear reasons are shown for discussion. Service-related
+//     cancellations a year: 3% or under = Met, 1.5% or under = Exceeds.
 //   • Speeding is about a PATTERN: severe events count toward Caution / Fail only
 //     from SEVERE_PATTERN_MIN (4) events up. Two or three (e.g. 50 in a 35) are
 //     shown for discussion but never lower the result. 80+ mph rules unchanged.
@@ -60,9 +63,9 @@ export const METRICS: MetricDef[] = [
     blurb: "Average monthly production early in the year compared with Sep–Nov.",
   },
   {
-    key: "cancels", label: "Cancellations a year", weight: 15, better: "lower", unit: "pct",
-    defaults: () => ({ meets: 12, exceeds: 8 }),
-    blurb: "All cancelled services as a share of the route's accounts, scaled to a year.",
+    key: "cancels", label: "Service-related cancellations", weight: 15, better: "lower", unit: "pct",
+    defaults: () => ({ meets: 3, exceeds: 1.5 }),
+    blurb: "Cancellations for service reasons (unhappy, new vendor) as a share of the route's accounts, scaled to a year. Moves, finances and unclear reasons don't count.",
   },
   {
     key: "idle", label: "Idle time", weight: 10, better: "lower", unit: "pct", strict: true,
@@ -226,6 +229,14 @@ export function callbackBand(pct: number | null): { label: string; tone: "good" 
   if (pct < 2) return { label: "Very good (under 2%)", tone: "good" };
   if (pct > 4) return { label: "Worth a conversation (over 4%)", tone: "discuss" };
   return { label: "Typical (2–4%)", tone: "neutral" };
+}
+
+/** Service-related cancellations a year, % of accounts (COO 2026-12-07): the route's
+ *  annual cancellation rate × the service-related share of its cancelled services. */
+export function serviceCancelPct(c: { annualPct: number | null; all: number | null; service: number | null } | null | undefined): number | null {
+  if (!c || c.annualPct == null) return null;
+  if (!c.all) return 0;
+  return Math.round(((c.annualPct * (c.service ?? 0)) / c.all) * 100) / 100;
 }
 
 /** Severe events (20+ over or 80+) only count once they form a pattern (COO 2026-12-07). */

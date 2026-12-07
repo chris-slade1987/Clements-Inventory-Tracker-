@@ -2,7 +2,7 @@
 // Run: npx tsx --test lib/tech-review-raise.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { raiseEligibility, recommendationIssues, payTypeFromComp, ratePct, describeRecommendation } from "./tech-review-raise";
+import { raiseEligibility, recommendationIssues, payTypeFromComp, ratePct, describeRecommendation, stepValue, recommendationCost } from "./tech-review-raise";
 
 test("eligibility follows the result; pending until scored", () => {
   assert.equal(raiseEligibility({ tier: null, ready: false, payType: "commission", currentRatePct: 24 }).state, "pending");
@@ -42,6 +42,13 @@ test("salary takes a dollar amount; hybrid takes either", () => {
   assert.deepEqual(recommendationIssues({ dollars: 1000 }, h, "hybrid"), []);
   assert.deepEqual(recommendationIssues({ commissionPct: 0.5 }, h, "hybrid"), []);
   assert.equal(recommendationIssues({}, raiseEligibility({ tier: "developing", ready: true, payType: "salary", currentRatePct: null }), "salary").length, 0);
+});
+
+test("what a step is worth a year", () => {
+  assert.equal(stepValue(0.5, 84026, 24), 1751);
+  assert.equal(stepValue(0.5, 84026, null), null);
+  assert.deepEqual(recommendationCost({ commissionPct: 0.5, dollars: 1000 }, 84026, 24), { commission: 1751, salary: 1000, total: 2751, unknown: false });
+  assert.deepEqual(recommendationCost({ none: true, reason: "x" }, 84026, 24), { commission: 0, salary: 0, total: 0, unknown: false });
 });
 
 test("pay type and rate parsing", () => {

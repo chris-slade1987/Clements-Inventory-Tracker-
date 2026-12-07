@@ -6,15 +6,15 @@ import { btn } from "@/components/ui";
 import {
   METRICS, RATING_ITEMS, COMMENT_PROMPTS, TIERS, BAND_LABEL, TARGET_REASONS, SPEED_LABEL,
   scoreReview, speedStatusFromData, tierWithoutOverrides, callbackBand, speedOutcome, daysUntilDue,
-  normRouteType, ROUTE_TYPE_LABEL, SEVERE_PATTERN_MIN,
+  normRouteType, ROUTE_TYPE_LABEL, SEVERE_PATTERN_MIN, serviceCancelPct,
   type Inputs, type MetricKey, type TargetOverride, type MetricResult, type Band,
 } from "@/lib/tech-review-score";
 import type { CompEstimate } from "@/lib/tech-review-comp";
 import {
   raiseEligibility, recommendationIssues, payTypeFromComp, ratePct, describeRecommendation,
-  PAY_TYPE_LABEL, COMMISSION_CAP_PCT, type PayType, type Recommendation, type Eligibility,
+  PAY_TYPE_LABEL, COMMISSION_CAP_PCT, stepValue, recommendationCost, type PayType, type Recommendation, type Eligibility,
 } from "@/lib/tech-review-raise";
-import { ScoreDial, MonthlyBars, Bullet, Donut, StackBar, DayTimeline, CompareBars, WeightRow, LineChart, money, pct, C } from "./Viz";
+import { ScoreDial, MonthlyBars, Bullet, Donut, StackBar, DayTimeline, WeightRow, LineChart, money, pct, C } from "./Viz";
 
 // ── Types handed down from the server page ───────────────────────────────────
 export type ReviewTech = {
@@ -28,9 +28,10 @@ export type ReviewTech = {
   flags: string[];
 };
 export type ReviewBench = {
-  avgMonthPest?: number | null; avgMonthLawn?: number | null; monthlyPestMedian?: number[]; monthlyLawnMedian?: number[];
+  serviceCancelPct?: number | null; avgMonthPest?: number | null; avgMonthLawn?: number | null; monthlyPestMedian?: number[]; monthlyLawnMedian?: number[];
   avgMonthPestLawn: number | null; growthPct: number | null; annualCancelPct: number | null; callbacksPct: number | null; idlePct: number | null; prodPerDay: number | null; severePer1k: number | null; monthlyPestLawnMedian: number[] };
 export type ReviewInspection = { id: string; month: number; date: string; grade: string; score: number; maxScore: number; scorePct: number; ratings: Record<string, number>; ratingIssues: Record<string, string>; checks: Record<string, boolean>; notes: string | null; inspectorName: string | null; vehicle: { name: string } | null; photos: { id: string; kind: string; photoUrl: string }[] };
+export type TechSales = { signed: number; firstYear: number; annual: number; open: number };
 export type ReviewState = {
   id: string; year: number; status: string; technicianName: string;
   targets: Partial<Record<MetricKey, TargetOverride>>; nextYear: Record<string, { target?: number | null; by?: string; note?: string }>;
@@ -78,7 +79,7 @@ function BandBadge({ band, state }: { band: Band | null; state?: MetricResult["s
 
 export default function TechReviewForm(props: {
   review: ReviewState; tech: ReviewTech; bench: ReviewBench; periodLabel: string; dueDate: string;
-  inspections: ReviewInspection[]; comp: { estimate: CompEstimate; paydaysYtd: number; paydaysFullYear: number; hireDate?: string; commissionRate?: string; payType?: string; currentBaseAnnual?: number; base?: number; commissions?: number } | null;
+  inspections: ReviewInspection[]; sales?: TechSales | null; frozen?: ReturnType<typeof scoreReview> | null; comp: { estimate: CompEstimate; paydaysYtd: number; paydaysFullYear: number; hireDate?: string; commissionRate?: string; payType?: string; currentBaseAnnual?: number; base?: number; commissions?: number } | null;
   canEdit: boolean; isTech: boolean; canReopen: boolean; canSeePay: boolean; viewerName: string; supervisorName: string | null; approverView: boolean;
 }) {
   const { tech, bench, canEdit, isTech } = props;
@@ -91,11 +92,13 @@ export default function TechReviewForm(props: {
 
   const inputs: Inputs = useMemo(() => ({
     routeType: normRouteType(tech.routeType),
-    values: { production: tech.production.avgMonth, growth: tech.production.growthPct, cancels: tech.cancels.annualPct, idle: tech.gps?.idlePct ?? null },
+    values: { production: tech.production.avgMonth, growth: tech.production.growthPct, cancels: serviceCancelPct(tech.cancels), idle: tech.gps?.idlePct ?? null },
     targets: rv.targets, exclusions: rv.exclusions, ratings: rv.ratings,
     speedStatus: speedStatusFromData(tech.speeding), speedingDecision: rv.speedingDecision,
   }), [tech, rv.targets, rv.exclusions, rv.ratings, rv.speedingDecision]);
-  const res = useMemo(() => scoreReview(inputs), [inputs]);
+  // An approved review keeps the result it was approved with, even if the rules change later.
+  const live = useMemo(() => scoreReview(inputs), [inputs]);
+  const res = locked && props.frozen ? props.frozen : live;
   const plainTier = useMemo(() => tierWithoutOverrides(inputs), [inputs]);
   const speed = speedOutcome(inputs.speedStatus, rv.speedingDecision);
 
@@ -152,6 +155,10 @@ export default function TechReviewForm(props: {
     ...METRICS.filter((m) => rv.exclusions[m.key]).map((m) => ({ k: `x-${m.key}`, text: `${m.label} left out as a data problem`, reason: rv.exclusions[m.key]!.reason })),
     ...(rv.speedingDecision === "overturned" ? [{ k: "sp", text: `Speeding ${SPEED_LABEL[inputs.speedStatus]} overturned`, reason: rv.speedingNote ?? undefined }] : []),
   ];
+  const [commentVer, setCommentVer] = useState(0);
+  const points = useMemo(() => talkingPoints(tech, res, props.sales ?? null, rv.ratings), [tech, res, props.sales, rv.ratings]);
+  // Data notes, minus the ones a card above already shows (COO 2026-12-07).
+  const notes = tech.flags.filter((f) => !/^Idling|^High callback|speeding events at|^Partial year \(\d+ months\)|open orders/i.test(f));
   const tierChanged = !!res.tier && !!plainTier && res.tier !== plainTier && overrides.length > 0;
 
   return (
@@ -178,6 +185,16 @@ export default function TechReviewForm(props: {
                   <div className="mt-0.5 text-lg font-light tabular-nums">{x.v}</div>
                 </div>
               ))}
+            </div>
+            {/* Score breakdown at a glance (COO 2026-12-07) */}
+            <div className="mt-3 flex flex-wrap gap-1.5" aria-label="How each scored item came out">
+              {[...res.metrics.map((m) => ({ k: m.key, l: m.label, w: ready ? m.effectiveWeight : m.weight, s: m.state === "scored" ? BAND_LABEL[m.band as Band] : m.state === "not_scored" ? "Not scored" : m.state === "excluded" ? "Left out" : m.state === "needs_target" ? "Needs target" : "No data", b: m.band })),
+                { k: "ratings", l: "Manager ratings", w: ready ? res.ratingsEffectiveWeight : 30, s: res.ratingsComplete ? `avg ${res.ratingsAvg!.toFixed(2)}` : "Not rated", b: res.ratingsComplete ? (res.ratingsAvg! >= 2.5 ? 3 : res.ratingsAvg! >= 2 ? 2 : 1) : null }]
+                .map((x) => (
+                  <span key={x.k} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] ${x.b === 3 ? "border-emerald-300/40 bg-emerald-400/15 text-emerald-50" : x.b === 2 ? "border-white/20 bg-white/10 text-white" : x.b === 1 ? "border-amber-300/40 bg-amber-300/15 text-amber-100" : "border-white/10 bg-white/5 text-[#a7bdb0]"}`}>
+                    <span className="opacity-80">{x.l}</span><b className="font-medium">{x.s}</b>{x.w ? <span className="opacity-60">{Math.round(x.w)}%</span> : null}
+                  </span>
+                ))}
             </div>
           </div>
           <div className="flex shrink-0 flex-col items-center gap-1">
@@ -248,12 +265,13 @@ export default function TechReviewForm(props: {
           <CustomersPanel tech={tech} />
           <CallbacksPanel tech={tech} bench={bench} />
           <DayPanel tech={tech} bench={bench} />
+          <SalesPanel sales={props.sales ?? null} isTech={isTech} />
         </div>
         <div className="mt-4"><InspectionsPanel items={props.inspections} /></div>
-        {!isTech && tech.flags.length ? (
+        {!isTech && notes.length ? (
           <Panel className="mt-4">
             <h3 className="text-sm font-medium text-ink">Data notes for the manager</h3>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">{tech.flags.map((f) => <li key={f}>{f}</li>)}</ul>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">{notes.map((f) => <li key={f}>{f}</li>)}</ul>
           </Panel>
         ) : null}
       </Section>
@@ -288,6 +306,18 @@ export default function TechReviewForm(props: {
             })}
           </div>
         </Panel>
+        {editable && !isTech ? (
+          <TalkingPoints points={points}
+            onAdd={(key, lines) => {
+              const cur = (rv.comments[key] ?? "").trim();
+              const add = lines.map((l) => `• ${l}`).filter((l) => !cur.includes(l)).join("\n");
+              if (!add) return;
+              const v = cur ? `${cur}\n${add}` : add;
+              setRv((x) => ({ ...x, comments: { ...x.comments, [key]: v } }));
+              setCommentVer((n) => n + 1);
+              send({ action: "save", patch: { comments: { [key]: v } } });
+            }} />
+        ) : null}
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           {COMMENT_PROMPTS.map((p, i) => (
             <Panel key={p.key} className={i === COMMENT_PROMPTS.length - 1 ? "lg:col-span-2" : ""}>
@@ -295,7 +325,7 @@ export default function TechReviewForm(props: {
                 <span className="text-sm font-medium text-ink">{p.label}</span>
                 <span className="block text-xs text-muted">{p.hint}</span>
                 {editable ? (
-                  <textarea rows={3} className="mt-2 w-full rounded-lg border border-line px-3 py-2 text-sm text-ink" defaultValue={rv.comments[p.key] ?? ""}
+                  <textarea key={`${p.key}-${commentVer}`} rows={3} className="mt-2 w-full rounded-lg border border-line px-3 py-2 text-sm text-ink" defaultValue={rv.comments[p.key] ?? ""}
                     onChange={(e) => { const v = e.target.value; setRv((x) => ({ ...x, comments: { ...x.comments, [p.key]: v } })); debounced(`c-${p.key}`, () => send({ action: "save", patch: { comments: { [p.key]: v } } })); }} />
                 ) : <p className="mt-2 whitespace-pre-wrap text-sm text-ink">{rv.comments[p.key] || <span className="text-muted">—</span>}</p>}
               </label>
@@ -324,8 +354,9 @@ export default function TechReviewForm(props: {
               <div>Vehicle inspections · 0% this year — scored from the 2027 review.</div>
             </div>
           </Panel>
-          <Panel className="flex flex-col items-center justify-center text-center">
-            <ScoreDial score={shownScore} label={tierLabel} sub="out of 3.00" onForest={false} />
+          <Panel className="flex flex-col justify-center">
+            <div className="text-[11px] uppercase tracking-wider text-muted">Result</div>
+            <div className="mt-1 flex items-baseline gap-2"><span className="text-4xl font-light tabular-nums text-ink">{shownScore != null ? shownScore.toFixed(2) : "—"}</span><span className="text-sm text-muted">of 3.00 · {tierLabel}</span></div>
             <div className="mt-2 text-sm text-ink">{!ready ? "Finish the four ratings to see the result" : res.increasePct == null ? "—" : res.increasePct > 0 ? `Eligible for an increase · guideline +${res.increasePct.toFixed(1)}%` : "Not eligible for an increase this year"}</div>
             {ready && res.capped ? <div className="mt-2 rounded-lg bg-amber-50 px-3 py-1.5 text-xs text-amber-900">Capped by the confirmed speeding {res.capped === "fail" ? "Fail" : "Caution"} (would have been {TIERS[res.rawTier!].label})</div> : null}
             <div className="mt-3 text-[11px] text-muted">Exceptional 2.60+ · +1.0% &nbsp;·&nbsp; Strong 2.00+ · +0.5% &nbsp;·&nbsp; Developing · none</div>
@@ -338,7 +369,8 @@ export default function TechReviewForm(props: {
         <Section id="increase" eyebrow="7 · Manager recommendation" title="Recommended increase"
           sub="Whether the technician is eligible, and the increase their manager recommends: a commission step for commission pay (capped at 30%), a dollar amount for salary or hybrid pay.">
           <RecommendPanel rec={rec} elig={elig} payType={payType} dataPayType={dataPayType} currentRate={currentRate}
-            currentBaseAnnual={props.comp?.currentBaseAnnual ?? null} issues={recIssues} editable={editable && !isTech} hasComp={!!props.comp}
+            currentBaseAnnual={props.comp?.currentBaseAnnual ?? null} issues={recIssues}
+            commissionsAnnual={props.comp?.estimate.earnings.find((x) => x.key === "commissions")?.value ?? null} editable={editable && !isTech} hasComp={!!props.comp}
             onSave={(next, debounce) => {
               setRv((s) => ({ ...s, recommendation: next }));
               const go = () => send({ action: "save", patch: { recommendation: next } });
@@ -536,7 +568,7 @@ function MetricCard({ k, tech, bench, result, rv, editable, isTech, onTarget, on
   onTarget: (o: TargetOverride | null) => Promise<boolean>; onExclude: (x: { reason: string } | null) => Promise<boolean>;
 }) {
   const def = METRICS.find((m) => m.key === k)!;
-  const median = k === "growth" ? bench.growthPct : k === "cancels" ? bench.annualCancelPct : bench.idlePct;
+  const median = k === "growth" ? bench.growthPct : k === "cancels" ? bench.serviceCancelPct ?? null : bench.idlePct;
   const max = k === "growth" ? Math.max(40, (result.value ?? 0) * 1.1) : k === "cancels" ? Math.max(30, (result.value ?? 0) * 1.1) : Math.max(50, (result.value ?? 0) * 1.1);
   return (
     <Panel>
@@ -579,12 +611,15 @@ function SafetyPanel({ tech, bench, rv, editable, isTech, onDecide }: {
           {(sp.severe ?? 0) > 0 && (sp.severe ?? 0) < SEVERE_PATTERN_MIN ? <p className="mt-2 rounded-lg bg-canvas px-2.5 py-1.5 text-[11px] text-ink">{sp.severe} severe event{sp.severe === 1 ? "" : "s"}: worth talking through, but not a pattern, so it doesn&rsquo;t affect the result.</p> : null}
         </div>
         <div className="min-w-0">
-          <div className="mb-1 text-xs text-muted">Severe events per 1,000 miles</div>
-          <CompareBars format={(n) => n.toFixed(2)} items={[
-            { label: "This technician", value: sp.severePer1k, color: out.effective === "fail" ? "#dc2626" : out.effective === "caution" ? "#e3b23c" : C.bar },
-            { label: "Company median", value: bench.severePer1k, color: "#a7bdb0" },
-            { label: "Pass line", value: 1.0, color: "#d9deda" },
-          ]} />
+          <div className="flex items-baseline justify-between gap-3">
+            <div className="text-xs text-muted">Severe events per 1,000 miles</div>
+            <div className="text-2xl font-light tabular-nums text-ink">{sp.severePer1k != null ? sp.severePer1k.toFixed(2) : "—"}</div>
+          </div>
+          <Bullet value={sp.severePer1k} meets={2.5} exceeds={1.0} better="lower" max={Math.max(4, Math.min(40, (sp.severePer1k ?? 0) * 1.15))} format={(n) => n.toFixed(2)} median={bench.severePer1k} />
+          <div className="mt-1 flex flex-wrap justify-between gap-x-3 text-[10.5px] text-muted">
+            <span>Pass: 1.0 or less</span><span>Caution: 1.0–2.5</span><span>Fail: over 2.5</span><span>Line = company median {bench.severePer1k != null ? bench.severePer1k.toFixed(2) : "—"}</span>
+          </div>
+          {(sp.severe ?? 0) < SEVERE_PATTERN_MIN && (sp.severePer1k ?? 0) > 1 ? <div className="mt-1 text-[11px] text-muted">Fewer than {SEVERE_PATTERN_MIN} severe events, so the rate doesn&rsquo;t count against the result.</div> : null}
           {sp.severeEvents.length ? (
             <div className="mt-4 overflow-x-auto">
               <table className="w-full min-w-[480px] text-sm">
@@ -618,6 +653,89 @@ function SafetyPanel({ tech, bench, rv, editable, isTech, onDecide }: {
           {isTech && out.effective !== "pass" && out.effective !== "none" ? <p className="mt-3 text-xs text-muted">Safe driving protects you, our customers and everyone on the road. Talk with your manager about a plan.</p> : null}
         </div>
       </div>
+    </Panel>
+  );
+}
+
+// ── Talking points drafted from the numbers (COO 2026-12-07) ─────────────────
+type Points = { strengths: string[]; workOn: string[] };
+function talkingPoints(tech: ReviewTech, res: ReturnType<typeof scoreReview>, sales: TechSales | null, ratings: ReviewState["ratings"]): Points {
+  const strengths: string[] = []; const workOn: string[] = [];
+  const m = (k: MetricKey) => res.metrics.find((x) => x.key === k)!;
+  const p = m("production");
+  if (p.state === "scored" && p.value != null && p.meets) {
+    const over = ((p.value - p.meets) / p.meets) * 100;
+    if (p.band === 3) strengths.push(`Production averaged ${money(p.value)} a month, ${Math.round(over)}% over the ${money(p.meets)} target.`);
+    else if (p.band === 2) strengths.push(`Production met the target: ${money(p.value)} a month against ${money(p.meets)}.`);
+    else workOn.push(`Production averaged ${money(p.value)} a month, ${Math.round(-over)}% short of the ${money(p.meets)} target. Agree on how to close the gap.`);
+  }
+  const g = m("growth");
+  if (g.state === "scored" && g.value != null) {
+    if (g.band === 3) strengths.push(`Grew the route ${g.value > 0 ? "+" : ""}${g.value.toFixed(1)}%, ahead of the +${g.exceeds ?? 7}% goal.`);
+    else if (g.band === 1) workOn.push(`Route production is down ${Math.abs(g.value).toFixed(1)}% from early in the year. Talk through what changed.`);
+  }
+  const c = m("cancels");
+  if (c.state === "scored" && c.value != null) {
+    const svc = tech.cancels.reasons.filter((r) => r.group === "Service-related").map((r) => `${r.count} ${r.reason.toLowerCase()}`).join(", ");
+    if (c.band === 3) strengths.push(`Very few customers left over the service: ${c.value.toFixed(1)}% a year${svc ? ` (${svc})` : ""}.`);
+    else if (c.band === 1) workOn.push(`Service-related cancellations ran ${c.value.toFixed(1)}% a year (target ${c.meets}%)${svc ? `: ${svc}` : ""}. Go through those customers together.`);
+  }
+  const i = m("idle");
+  if (i.state === "scored" && i.value != null) {
+    if (i.band === 3) strengths.push(`Low idle time: ${i.value.toFixed(1)}% of engine time.`);
+    else if (i.band === 1) workOn.push(`Idle time is ${i.value.toFixed(1)}% of engine time (target under ${i.meets}%). Turn the truck off when it's parked.`);
+  }
+  const sp = tech.speeding; const status = speedStatusFromData(sp);
+  if (status === "fail" || status === "caution") workOn.push(`Speeding: ${sp.severe ?? 0} severe events${sp.max ? `, up to ${sp.max} mph` : ""}${(sp.over80 ?? 0) > 0 ? `, ${sp.over80} at 80+ mph` : ""}. Slow down. This is a safety issue first.`);
+  else if ((sp.severe ?? 0) > 0) workOn.push(`${sp.severe} severe speeding event${sp.severe === 1 ? "" : "s"}: not a pattern, but worth a word.`);
+  else if (status === "pass") strengths.push("Clean driving: no severe speeding events.");
+  const cb = tech.callbacks.pctOfStops;
+  if (cb != null && cb < 2) strengths.push(`Very few callbacks: ${cb.toFixed(1)}% of stops.`);
+  if ((tech.accounts.net ?? 0) > 0) strengths.push(`The route gained ${tech.accounts.net} accounts on net this year.`);
+  if (sales && sales.signed > 0) strengths.push(`Sold ${sales.signed} agreement${sales.signed === 1 ? "" : "s"} worth ${money(sales.firstYear)} in first-year revenue.`);
+  for (const it of RATING_ITEMS) {
+    const s = ratings[it.key]?.score;
+    if (s === 3) strengths.push(`Exceeded expectations: ${it.label.toLowerCase()}.`);
+    if (s === 1) workOn.push(`Improvement needed: ${it.label.toLowerCase()}.`);
+  }
+  return { strengths, workOn };
+}
+
+function TalkingPoints({ points, onAdd }: { points: Points; onAdd: (key: string, lines: string[]) => void }) {
+  if (!points.strengths.length && !points.workOn.length) return null;
+  const col = (title: string, lines: string[], key: string, btn: string, tone: string) => (
+    <div className="min-w-0">
+      <div className={`text-xs font-medium uppercase tracking-wider ${tone}`}>{title}</div>
+      {lines.length ? <ul className="mt-1.5 space-y-1 text-sm text-ink">{lines.map((l) => <li key={l} className="flex gap-2"><span className="text-muted">•</span><span>{l}</span></li>)}</ul> : <p className="mt-1.5 text-sm text-muted">Nothing stands out.</p>}
+      {lines.length ? <button type="button" onClick={() => onAdd(key, lines)} className="mt-2 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-medium text-brand-800 hover:bg-brand-50">{btn}</button> : null}
+    </div>
+  );
+  return (
+    <Panel className="mt-4 border-brand-200">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-base font-medium text-ink">Suggested talking points</h3>
+        <span className="text-xs text-muted">Drafted from the numbers on this review. Add them to the comments below, then edit in your own words.</span>
+      </div>
+      <div className="mt-3 grid gap-5 md:grid-cols-2">
+        {col("Strengths", points.strengths, "success", "Add to \u201cQualities most instrumental\u201d", "text-emerald-800")}
+        {col("To work on", points.workOn, "improve", "Add to \u201cAreas for improvement\u201d", "text-amber-800")}
+      </div>
+    </Panel>
+  );
+}
+
+function SalesPanel({ sales, isTech }: { sales: TechSales | null; isTech: boolean }) {
+  return (
+    <Panel>
+      <h3 className="text-base font-medium text-ink">Sales {isTech ? "you" : "they"} brought in</h3>
+      <p className="mb-3 text-xs text-muted">Agreements sold through SmarterLaunch (live since Nov 1) and the November WorkWave Sales Center deals. A strength to recognize. Not scored.</p>
+      {sales && (sales.signed > 0 || sales.open > 0) ? (
+        <div className="grid grid-cols-3 gap-2 text-center">
+          {[{ l: "Signed", v: String(sales.signed) }, { l: "First-year $", v: money(sales.firstYear) }, { l: "Open quotes", v: String(sales.open) }].map((x) => (
+            <div key={x.l} className="rounded-xl bg-canvas px-2 py-2"><div className="text-lg font-light tabular-nums text-ink">{x.v}</div><div className="text-[10.5px] uppercase tracking-wider text-muted">{x.l}</div></div>
+          ))}
+        </div>
+      ) : <p className="text-sm text-muted">No sales on record yet this year.</p>}
     </Panel>
   );
 }
@@ -710,7 +828,7 @@ function CustomersPanel({ tech }: { tech: ReviewTech }) {
                   </li>
                 ))}
               </ul>
-              <p className="mt-2 text-xs text-muted">Only service-related reasons (unhappy, new vendor) say anything about the service. Moves, finances and unclear reasons are context.</p>
+              <p className="mt-2 text-xs text-muted">Only service-related reasons (unhappy, new vendor) count toward the score. Moves, finances and unclear reasons are for discussion.</p>
             </div>
           ) : null}
         </div>
@@ -759,9 +877,9 @@ function InspectionsPanel({ items }: { items: ReviewInspection[] }) {
 
 // The manager's recommended increase (COO 2026-12-07): eligibility from the result,
 // commission steps capped at 30%, a dollar amount for salary or hybrid pay.
-function RecommendPanel({ rec, elig, payType, dataPayType, currentRate, currentBaseAnnual, issues, editable, hasComp, onSave }: {
+function RecommendPanel({ rec, elig, payType, dataPayType, currentRate, currentBaseAnnual, commissionsAnnual, issues, editable, hasComp, onSave }: {
   rec: Recommendation; elig: Eligibility; payType: PayType | null; dataPayType: PayType | null; currentRate: number | null;
-  currentBaseAnnual: number | null; issues: string[]; editable: boolean; hasComp: boolean;
+  currentBaseAnnual: number | null; commissionsAnnual: number | null; issues: string[]; editable: boolean; hasComp: boolean;
   onSave: (next: Recommendation, debounce?: boolean) => void;
 }) {
   const [dollars, setDollars] = useState(rec.dollars != null ? String(rec.dollars) : "");
@@ -811,11 +929,12 @@ function RecommendPanel({ rec, elig, payType, dataPayType, currentRate, currentB
                     <button key={s.pct} type="button" disabled={!s.allowed} onClick={() => set({ commissionPct: rec.commissionPct === s.pct ? null : s.pct, none: false })} className={pill(rec.commissionPct === s.pct && !rec.none)}
                       title={!s.allowed ? `Would pass the ${COMMISSION_CAP_PCT}% cap` : undefined}>
                       +{s.pct}%{s.newRatePct != null ? <span className="opacity-75"> → {s.newRatePct}%</span> : null}
+                      {stepValue(s.pct, commissionsAnnual, currentRate) != null ? <span className="ml-1.5 text-xs opacity-75">≈ +{money(stepValue(s.pct, commissionsAnnual, currentRate))}/yr</span> : null}
                       {elig.guidelinePct === s.pct ? <span className="ml-1.5 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800">Guideline</span> : null}
                     </button>
                   ))}
                 </div>
-                <div className="mt-1 text-[11px] text-muted">Options run from +0.5% to +1.0%; the rate can&rsquo;t go past {COMMISSION_CAP_PCT}%.</div>
+                <div className="mt-1 text-[11px] text-muted">Options run from +0.5% to +1.0%; the rate can&rsquo;t go past {COMMISSION_CAP_PCT}%.{commissionsAnnual && currentRate ? ` Dollar values: annualized commissions (${money(commissionsAnnual)}) ÷ ${currentRate}% × the step.` : ""}</div>
               </div>
             ) : null}
             {elig.allowDollars ? (
@@ -841,11 +960,11 @@ function RecommendPanel({ rec, elig, payType, dataPayType, currentRate, currentB
             ) : null}
             <textarea className="min-h-[70px] w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink" placeholder="Note for HR (optional), e.g. effective date or what the increase is tied to" value={note}
               onChange={(e) => { setNote(e.target.value); set({ note: e.target.value }, true); }} />
-            {issues.length ? <ul className="list-disc space-y-0.5 rounded-xl bg-amber-50 py-2 pl-8 pr-3 text-xs text-amber-900">{issues.map((x) => <li key={x}>{x}</li>)}</ul> : <div className="text-xs text-emerald-800">Recommendation complete: {describeRecommendation(rec, currentRate)}</div>}
+            {issues.length ? <ul className="list-disc space-y-0.5 rounded-xl bg-amber-50 py-2 pl-8 pr-3 text-xs text-amber-900">{issues.map((x) => <li key={x}>{x}</li>)}</ul> : <div className="text-xs text-emerald-800">Recommendation complete: {describeRecommendation(rec, currentRate)}{(() => { const c = recommendationCost(rec, commissionsAnnual, currentRate); return c.total > 0 ? ` · about ${money(c.total)} a year` : ""; })()}</div>}
           </div>
         ) : (
           <div className="mt-4 text-sm text-ink">
-            <div className="text-lg font-light">{describeRecommendation(rec, currentRate)}</div>
+            <div className="text-lg font-light">{describeRecommendation(rec, currentRate)}{(() => { const c = recommendationCost(rec, commissionsAnnual, currentRate); return c.total > 0 ? <span className="text-sm text-muted"> · about {money(c.total)} a year</span> : null; })()}</div>
             {rec.reason ? <div className="mt-1 text-muted">Reason: {rec.reason}</div> : null}
             {rec.note ? <div className="mt-1 text-muted">Note: {rec.note}</div> : null}
             <div className="mt-2 text-[11px] text-muted">Recommended by the manager. Final pay changes are confirmed by HR.</div>
@@ -858,9 +977,9 @@ function RecommendPanel({ rec, elig, payType, dataPayType, currentRate, currentB
 
 function PayPanel({ comp }: { comp: { estimate: CompEstimate; paydaysYtd: number; paydaysFullYear: number; hireDate?: string; commissionRate?: string } }) {
   const e = comp.estimate;
-  const EARN: Record<string, string> = { base: "#74a96e", commissions: "#1f5836", bonus: "#2a78d6", vacation: "#a7bdb0" };
-  const SIDE: Record<string, string> = { takeHome: "#1f5836", taxes: "#a7bdb0", benefits: "#74a96e", k401: "#2a78d6", other: "#d9deda" };
-  const CO: Record<string, string> = { benefits: "#4f8a5f", k401: "#2a78d6", taxes: "#a7bdb0" };
+  const EARN: Record<string, string> = { base: "#74a96e", commissions: "#1f5836", bonus: "#4f8a5f", vacation: "#a7bdb0" };
+  const SIDE: Record<string, string> = { takeHome: "#1f5836", taxes: "#a7bdb0", benefits: "#74a96e", k401: "#4f8a5f", other: "#dce9df" };
+  const CO: Record<string, string> = { benefits: "#4f8a5f", k401: "#1f5836", taxes: "#a7bdb0" };
   return (
     <div className="space-y-4">
       <div className="surface-light overflow-hidden rounded-2xl border border-line shadow-sm">
@@ -882,7 +1001,8 @@ function PayPanel({ comp }: { comp: { estimate: CompEstimate; paydaysYtd: number
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel>
           <h3 className="text-base font-medium text-ink">What makes up your gross pay</h3>
-          <div className="mt-3"><Donut slices={e.earnings.map((x) => ({ key: x.key, label: x.label, value: Math.round(x.value), color: EARN[x.key] ?? "#d9deda" }))} center={money(e.gross)} centerSub="gross pay" format={money} /></div>
+          <div className="mt-3 text-3xl font-light tabular-nums text-ink">{money(e.gross)}<span className="ml-2 text-sm text-muted">gross pay a year</span></div>
+          <div className="mt-3"><StackBar parts={e.earnings.filter((x) => x.value > 0).map((x) => ({ key: x.key, label: x.label, value: Math.round(x.value), color: EARN[x.key] ?? "#d9deda" }))} /></div>
         </Panel>
         <Panel>
           <h3 className="text-base font-medium text-ink">Where your gross pay goes</h3>

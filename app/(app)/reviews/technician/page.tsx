@@ -9,6 +9,9 @@ import { scoreReview, TIERS, SPEED_LABEL, speedStatusFromData, daysUntilDue, nor
 
 const ROUTE_TYPE_SHORT = { pest: "Pest / GHP", lawn: "Lawn", service: "Service" } as const;
 import CompUploadCard from "@/components/tech-review/CompUploadCard";
+import { estimateComp, type CompYtd } from "@/lib/tech-review-comp";
+import { recommendationCost, ratePct, type Recommendation } from "@/lib/tech-review-raise";
+import { money } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +31,26 @@ export default async function TechReviewsPage() {
   if (!rows.length && !overseer) redirect(homePath(user));
   const data = await loadReviewData(REVIEW_YEAR);
   const byName = new Map(data?.technicians.map((t) => [t.technician, t]) ?? []);
-  const compNames = new Set((await prisma.techCompensation.findMany({ where: { year: REVIEW_YEAR }, select: { technicianName: true } })).map((c) => c.technicianName));
+  const compRows = await prisma.techCompensation.findMany({ where: { year: REVIEW_YEAR }, select: { technicianName: true, data: true } });
+  const compNames = new Set(compRows.map((c) => c.technicianName));
+  // Cost of the recommended increases, by branch — super admins and HR only, and only
+  // as branch totals (never an individual's pay on a shared view).
+  const seeCost = isSuperAdmin(user) || !!user.hrAccess;
+  const compBy = new Map(compRows.map((c) => { try { return [c.technicianName, JSON.parse(c.data) as CompYtd] as const; } catch { return [c.technicianName, null] as const; } }));
+  const cost = seeCost ? (() => {
+    const by: Record<string, { n: number; approved: number; commission: number; salary: number; unknown: number }> = {};
+    for (const r of rows) {
+      let rec: Recommendation = {}; try { rec = JSON.parse(r.recommendation || "{}"); } catch { rec = {}; }
+      if (!rec.none && rec.commissionPct == null && !(rec.dollars && rec.dollars > 0)) continue;
+      const c = compBy.get(r.technicianName) ?? null;
+      const commAnnual = c ? estimateComp(c).earnings.find((x) => x.key === "commissions")?.value ?? null : null;
+      const v = recommendationCost(rec, commAnnual, ratePct(c?.commissionRate));
+      const b = (by[r.branch ?? "other"] ??= { n: 0, approved: 0, commission: 0, salary: 0, unknown: 0 });
+      b.n++; if (r.status === "approved" || r.status === "acknowledged") b.approved++;
+      b.commission += v.commission; b.salary += v.salary; if (v.unknown) b.unknown++;
+    }
+    return by;
+  })() : null;
   const daysLeft = daysUntilDue(data?.dueDate ?? "2026-12-20");
   const done = rows.filter((r) => r.status === "approved" || r.status === "acknowledged").length;
   const items = rows.map((r) => {
@@ -61,6 +83,23 @@ export default async function TechReviewsPage() {
             );
           })}
         </div>
+      ) : null}
+      {cost ? (
+        <Card className="mb-6 p-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div className="text-sm font-medium text-ink">Recommended increases · cost a year</div>
+            <div className="text-xs text-muted">Branch totals from the managers&rsquo; recommendations (drafts and approved). Commission steps are valued at annualized commissions ÷ current rate × the step.</div>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-5">
+            {[...BRANCHES.map((b) => ({ k: b.key, l: b.label, v: cost[b.key] })), { k: "all", l: "Company", v: Object.values(cost).reduce((a, x) => ({ n: a.n + x.n, approved: a.approved + x.approved, commission: a.commission + x.commission, salary: a.salary + x.salary, unknown: a.unknown + x.unknown }), { n: 0, approved: 0, commission: 0, salary: 0, unknown: 0 }) }].map((x) => (
+              <div key={x.k} className={`rounded-xl border border-line px-3 py-2.5 ${x.k === "all" ? "bg-brand-50" : "bg-white"}`}>
+                <div className="text-[11px] uppercase tracking-wider text-muted">{x.l}</div>
+                <div className="mt-0.5 text-xl font-light tabular-nums text-ink">{money((x.v?.commission ?? 0) + (x.v?.salary ?? 0))}</div>
+                <div className="text-[11px] text-muted">{x.v?.n ?? 0} recommended · {x.v?.approved ?? 0} approved{x.v && (x.v.commission || x.v.salary) ? ` · commission ${money(x.v.commission)} / salary ${money(x.v.salary)}` : ""}{x.v?.unknown ? ` · ${x.v.unknown} not valued (no rate on file)` : ""}</div>
+              </div>
+            ))}
+          </div>
+        </Card>
       ) : null}
       <Card className="overflow-hidden p-0">
         <div className="overflow-x-auto">

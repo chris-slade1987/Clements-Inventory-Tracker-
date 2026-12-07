@@ -4,10 +4,11 @@ import { isSuperAdmin, type SessionUser } from "@/lib/auth";
 import { matchEmployeeByName } from "@/lib/people";
 import { postSystemThread, employeeRecipient, hrRecipients } from "@/lib/threads";
 import {
-  METRICS, RATING_ITEMS, COMMENT_PROMPTS, TIERS, scoreReview, speedStatusFromData, tierWithoutOverrides, normRouteType,
+  METRICS, RATING_ITEMS, COMMENT_PROMPTS, TIERS, scoreReview, speedStatusFromData, tierWithoutOverrides, normRouteType, serviceCancelPct,
   type Inputs, type MetricKey, type TargetOverride,
 } from "@/lib/tech-review-score";
 import { estimateComp, type CompYtd } from "@/lib/tech-review-comp";
+import { matchTechByLastName } from "@/lib/tech-review-match";
 import { raiseEligibility, recommendationIssues, payTypeFromComp, ratePct, describeRecommendation, RAISE_STEPS, type Recommendation } from "@/lib/tech-review-raise";
 
 // Annual technician review — server side (COO 2026-12-01). The KPI numbers come
@@ -35,6 +36,7 @@ export type TechData = {
   flags: string[];
 };
 export type Benchmarks = {
+  serviceCancelPct?: number | null;
   avgMonthPest?: number | null; avgMonthLawn?: number | null; monthlyPestMedian?: number[]; monthlyLawnMedian?: number[];
   avgMonthPestLawn: number | null; growthPct: number | null; annualCancelPct: number | null; callbacksPct: number | null; idlePct: number | null;
   prodPerDay: number | null; severePer1k: number | null; monthlyPestLawnMedian: number[]; cancelReasonMix: { reason: string; group: string; count: number }[];
@@ -64,7 +66,7 @@ async function run() {
   const emps = await prisma.employee.findMany({ where: { status: "active" }, select: { id: true, name: true, nickname: true, role: true, division: true, branch: true, routeNumber: true } });
   for (const t of data.technicians) {
     const byRoute = emps.filter((e) => e.routeNumber && e.routeNumber.replace(/^0+/, "") === t.route.replace(/^0+/, ""));
-    const employeeId = (byRoute.length === 1 ? byRoute[0].id : null) ?? matchEmployeeByName(t.technician, emps);
+    const employeeId = (byRoute.length === 1 ? byRoute[0].id : null) ?? matchEmployeeByName(t.technician, emps) ?? matchTechByLastName(t.technician, BRANCH_SLUG[t.branch] ?? null, emps);
     const branch = BRANCH_SLUG[t.branch] ?? null;
     const existing = await prisma.techReview.findUnique({ where: { year_technicianName: { year: data.year, technicianName: t.technician } } });
     if (!existing) await prisma.techReview.create({ data: { year: data.year, technicianName: t.technician, route: t.route, branch, employeeId } });
@@ -114,7 +116,7 @@ export async function reviewForEmployee(employeeId: string, year = REVIEW_YEAR) 
 export function inputsFor(t: TechData, r: { targets: string; exclusions: string; ratings: string; speedingDecision: string | null }): Inputs {
   return {
     routeType: normRouteType(t.routeType),
-    values: { production: t.production.avgMonth, growth: t.production.growthPct, cancels: t.cancels.annualPct, idle: t.gps?.idlePct ?? null },
+    values: { production: t.production.avgMonth, growth: t.production.growthPct, cancels: serviceCancelPct(t.cancels), idle: t.gps?.idlePct ?? null },
     targets: parse(r.targets, {}),
     exclusions: parse(r.exclusions, {}),
     ratings: parse(r.ratings, {}),
@@ -128,6 +130,24 @@ export async function compFor(year: number, technicianName: string) {
   if (!row) return null;
   const ytd = parse<CompYtd | null>(row.data, null);
   return ytd ? { ytd, estimate: estimateComp(ytd), uploadedAt: row.uploadedAt.toISOString() } : null;
+}
+
+/** Sales the technician brought in this year (SmarterLaunch since Nov 1, plus the
+ *  November WorkWave Sales Center deals) — a strength to recognize, never scored. */
+export async function techSalesFor(employeeId: string | null, technicianName: string, year: number) {
+  const range = { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) };
+  const who = [...(employeeId ? [{ sellerEmployeeId: employeeId }] : []), { sellerName: technicianName }];
+  const rows = await prisma.salesLead.findMany({
+    where: { origin: { in: ["smarterlaunch", "salescenter"] }, OR: who, AND: [{ OR: [{ stage: "closed", wonAt: range }, { stage: "proposal", sentAt: range }] }] },
+    select: { stage: true, firstYearValue: true, value: true, recurringAnnualValue: true, wonAt: true, origin: true },
+  }).catch(() => []);
+  const won = rows.filter((r) => r.stage === "closed");
+  return {
+    signed: won.length,
+    firstYear: Math.round(won.reduce((s, r) => s + (r.firstYearValue ?? r.value ?? 0), 0)),
+    annual: Math.round(won.reduce((s, r) => s + (r.recurringAnnualValue ?? 0), 0)),
+    open: rows.filter((r) => r.stage === "proposal").length,
+  };
 }
 
 export async function inspectionsFor(employeeId: string | null, technicianName: string, year: number) {
