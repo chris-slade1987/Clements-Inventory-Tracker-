@@ -5,14 +5,16 @@ import { requireUser, homePath, isSuperAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { branchLabel, BRANCHES } from "@/lib/management";
 import { reviewsForUser, loadReviewData, inputsFor, REVIEW_YEAR } from "@/lib/tech-review";
-import { scoreReview, TIERS, SPEED_LABEL, speedStatusFromData, daysUntilDue } from "@/lib/tech-review-score";
+import { scoreReview, TIERS, SPEED_LABEL, speedStatusFromData, daysUntilDue, normRouteType } from "@/lib/tech-review-score";
+
+const ROUTE_TYPE_SHORT = { pest: "Pest / GHP", lawn: "Lawn", service: "Service" } as const;
 import CompUploadCard from "@/components/tech-review/CompUploadCard";
 
 export const dynamic = "force-dynamic";
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   not_started: { label: "Not started", cls: "bg-slate-100 text-slate-600" },
-  in_progress: { label: "In progress", cls: "bg-amber-100 text-amber-800" },
+  in_progress: { label: "Draft", cls: "bg-amber-100 text-amber-800" },
   approved: { label: "Approved", cls: "bg-brand-100 text-brand-800" },
   acknowledged: { label: "Signed by both", cls: "bg-emerald-100 text-emerald-800" },
 };
@@ -53,7 +55,7 @@ export default async function TechReviewsPage() {
                   <div className="bg-amber-300" style={{ width: `${(n(["in_progress"]) / list.length) * 100}%` }} />
                 </div>
                 <div className="mt-2 grid grid-cols-2 gap-x-2 text-[11px] text-muted">
-                  <span>Not started {n(["not_started"])}</span><span>In progress {n(["in_progress"])}</span><span>Approved {n(["approved"])}</span><span>Signed {n(["acknowledged"])}</span>
+                  <span>Not started {n(["not_started"])}</span><span>Draft {n(["in_progress"])}</span><span>Approved {n(["approved"])}</span><span>Signed {n(["acknowledged"])}</span>
                 </div>
               </Card>
             );
@@ -71,10 +73,10 @@ export default async function TechReviewsPage() {
               </tr>
             </thead>
             <tbody>
-              {items.map(({ r, res, speed }) => (
+              {items.map(({ r, t, res, speed }) => (
                 <tr key={r.id} className="border-b border-line last:border-0 hover:bg-brand-50/50">
                   <td className="px-4 py-2.5"><Link href={`/reviews/technician/${r.id}`} className="font-medium text-ink hover:underline">{r.technicianName}</Link>{!r.employeeId ? <span className="ml-2 whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-[10px] text-amber-800" title="Not linked to an employee profile yet, so it won't show on a profile or to the technician">No profile link</span> : null}</td>
-                  <td className="px-3 py-2.5 tabular-nums text-muted">{r.route}</td>
+                  <td className="px-3 py-2.5 tabular-nums text-muted">{r.route}{t ? <div className="text-[10.5px]">{ROUTE_TYPE_SHORT[normRouteType(t.routeType)]}</div> : null}</td>
                   <td className="whitespace-nowrap px-3 py-2.5 text-muted">{r.branch ? branchLabel(r.branch) : "—"}</td>
                   <td className={`whitespace-nowrap px-3 py-2.5 ${speed === "fail" ? "text-red-700" : speed === "caution" ? "text-amber-700" : "text-muted"}`}>{SPEED_LABEL[speed]}{(speed === "fail" || speed === "caution") && !r.speedingDecision ? " · to check" : ""}</td>
                   <td className="px-3 py-2.5 text-right tabular-nums text-ink">{r.score != null ? r.score.toFixed(2) : res?.ratingsComplete && res.score != null ? res.score.toFixed(2) : "—"}</td>

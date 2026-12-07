@@ -6,6 +6,7 @@ import { btn } from "@/components/ui";
 import {
   METRICS, RATING_ITEMS, COMMENT_PROMPTS, TIERS, BAND_LABEL, TARGET_REASONS, SPEED_LABEL,
   scoreReview, speedStatusFromData, tierWithoutOverrides, callbackBand, speedOutcome, daysUntilDue,
+  normRouteType, ROUTE_TYPE_LABEL, SEVERE_PATTERN_MIN,
   type Inputs, type MetricKey, type TargetOverride, type MetricResult, type Band,
 } from "@/lib/tech-review-score";
 import type { CompEstimate } from "@/lib/tech-review-comp";
@@ -13,7 +14,7 @@ import { ScoreDial, MonthlyBars, Bullet, Donut, StackBar, DayTimeline, CompareBa
 
 // ── Types handed down from the server page ───────────────────────────────────
 export type ReviewTech = {
-  route: string; branch: string; technician: string; routeType: "pest_lawn" | "service"; monthsWorked: number | null;
+  route: string; branch: string; technician: string; routeType: string; monthsWorked: number | null;
   production: { avgMonth: number | null; avgMonthFullCredit: number | null; months: number[]; growthPct: number | null; growthVsBranch: number | null; branchGrowthMedian: number | null };
   accounts: { gains: number | null; losses: number | null; net: number | null; netValue: number | null; activeEst: number | null; openOrders: number | null };
   cancels: { annualPct: number | null; all: number | null; service: number | null; life: number | null; unclear: number | null; servicePer100: number | null; reasons: { reason: string; group: string; count: number }[] };
@@ -22,7 +23,9 @@ export type ReviewTech = {
   speeding: { miles: number | null; events: number | null; severe: number | null; max: number | null; over80: number | null; per1k: number | null; severePer1k: number | null; severeEvents: { date: string; time: string; limit: number; speed: number; where: string }[] };
   flags: string[];
 };
-export type ReviewBench = { avgMonthPestLawn: number | null; growthPct: number | null; annualCancelPct: number | null; callbacksPct: number | null; idlePct: number | null; prodPerDay: number | null; severePer1k: number | null; monthlyPestLawnMedian: number[] };
+export type ReviewBench = {
+  avgMonthPest?: number | null; avgMonthLawn?: number | null; monthlyPestMedian?: number[]; monthlyLawnMedian?: number[];
+  avgMonthPestLawn: number | null; growthPct: number | null; annualCancelPct: number | null; callbacksPct: number | null; idlePct: number | null; prodPerDay: number | null; severePer1k: number | null; monthlyPestLawnMedian: number[] };
 export type ReviewInspection = { id: string; month: number; date: string; grade: string; score: number; maxScore: number; scorePct: number; ratings: Record<string, number>; ratingIssues: Record<string, string>; checks: Record<string, boolean>; notes: string | null; inspectorName: string | null; vehicle: { name: string } | null; photos: { id: string; kind: string; photoUrl: string }[] };
 export type ReviewState = {
   id: string; year: number; status: string; technicianName: string;
@@ -31,6 +34,8 @@ export type ReviewState = {
   ratings: Record<string, { score?: number | null; note?: string }>; comments: Record<string, string>;
   overrideLog: { at: string; by: string; field: string; before: unknown; after: unknown; reason?: string }[];
   approvedAt: string | null; approvedByName: string | null; acknowledgedAt: string | null; acknowledgedName: string | null;
+  /** Last time the draft was saved (null = never opened for editing). */
+  savedAt?: string | null;
 };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"];
@@ -60,6 +65,7 @@ function BandBadge({ band, state }: { band: Band | null; state?: MetricResult["s
   if (state === "excluded") return <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">Left out · data problem</span>;
   if (state === "no_data") return <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">Not enough history</span>;
   if (state === "needs_target") return <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">Needs a target</span>;
+  if (state === "not_scored") return <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">Not scored · service route</span>;
   if (band == null) return null;
   const cls = band === 3 ? "bg-emerald-600 text-white" : band === 2 ? "bg-brand-100 text-brand-800" : "bg-amber-100 text-amber-800";
   return <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${cls}`}>{BAND_LABEL[band]}</span>;
@@ -79,7 +85,7 @@ export default function TechReviewForm(props: {
   const [err, setErr] = useState<string | null>(null);
 
   const inputs: Inputs = useMemo(() => ({
-    routeType: tech.routeType,
+    routeType: normRouteType(tech.routeType),
     values: { production: tech.production.avgMonth, growth: tech.production.growthPct, cancels: tech.cancels.annualPct, idle: tech.gps?.idlePct ?? null },
     targets: rv.targets, exclusions: rv.exclusions, ratings: rv.ratings,
     speedStatus: speedStatusFromData(tech.speeding), speedingDecision: rv.speedingDecision,
@@ -88,20 +94,41 @@ export default function TechReviewForm(props: {
   const plainTier = useMemo(() => tierWithoutOverrides(inputs), [inputs]);
   const speed = speedOutcome(inputs.speedStatus, rv.speedingDecision);
 
+  const [savedAt, setSavedAt] = useState<string | null>(props.review.savedAt ?? null);
   async function send(body: unknown): Promise<boolean> {
     setSaving("saving"); setErr(null);
     const r = await fetch(`/api/tech-reviews/${rv.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     if (!r.ok) { const j = await r.json().catch(() => ({})); setErr(j.error ?? "Couldn't save"); setSaving("error"); return false; }
-    setSaving("saved"); return true;
+    setSaving("saved"); setSavedAt(new Date().toISOString());
+    setRv((s) => (s.status === "not_started" ? { ...s, status: "in_progress" } : s));
+    return true;
   }
   async function save(patch: Record<string, unknown>, local: Partial<ReviewState>, logField?: { field: string; before: unknown; after: unknown; reason?: string }) {
     const ok = await send({ action: "save", patch });
     if (ok) setRv((s) => ({ ...s, ...local, status: s.status === "not_started" ? "in_progress" : s.status, overrideLog: logField ? [...s.overrideLog, { at: new Date().toISOString(), by: props.viewerName, ...logField }] : s.overrideLog }));
     return ok;
   }
-  // Debounced saves for typing (ratings notes, comments).
+  // Debounced saves for typing (ratings notes, comments). Pending saves are kept so
+  // "Save draft" (and leaving the page) can flush them right away.
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
-  function debounced(key: string, fn: () => void) { clearTimeout(timers.current[key]); timers.current[key] = setTimeout(fn, 700); }
+  const pending = useRef<Record<string, () => void>>({});
+  function debounced(key: string, fn: () => void) {
+    clearTimeout(timers.current[key]);
+    pending.current[key] = fn;
+    timers.current[key] = setTimeout(() => { delete pending.current[key]; fn(); }, 700);
+  }
+  function flushPending() {
+    for (const [k, fn] of Object.entries(pending.current)) { clearTimeout(timers.current[k]); delete pending.current[k]; fn(); }
+  }
+  async function saveDraft() {
+    flushPending();
+    await send({ action: "save", patch: {} });
+  }
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => { if (Object.keys(pending.current).length) { flushPending(); e.preventDefault(); } };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  });
 
   const daysLeft = daysUntilDue(props.dueDate);
   const ready = res.ratingsComplete || locked;
@@ -124,7 +151,7 @@ export default function TechReviewForm(props: {
             <div className="text-[11px] uppercase tracking-[0.18em] text-[#a7bdb0]">{props.review.year} annual technician review · {props.periodLabel}</div>
             <h1 className="mt-1 text-3xl font-light tracking-tight sm:text-4xl">{tech.technician}</h1>
             <div className="mt-2 flex flex-wrap gap-2 text-xs">
-              {[`Route ${tech.route}`, tech.branch, tech.routeType === "service" ? "Service route" : "Pest & lawn route", tech.monthsWorked ? `${tech.monthsWorked} months on route` : null, props.supervisorName ? `Manager: ${props.supervisorName}` : null]
+              {[`Route ${tech.route}`, tech.branch, ROUTE_TYPE_LABEL[normRouteType(tech.routeType)], tech.monthsWorked ? `${tech.monthsWorked} months on route` : null, props.supervisorName ? `Manager: ${props.supervisorName}` : null]
                 .filter(Boolean).map((t) => <span key={t as string} className="rounded-full border border-white/15 bg-white/5 px-2.5 py-1">{t}</span>)}
             </div>
             <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -132,7 +159,7 @@ export default function TechReviewForm(props: {
                 { l: "Avg monthly production", v: money(tech.production.avgMonth) },
                 { l: "Route growth", v: fmtMetric("growth", tech.production.growthPct) },
                 { l: "Driving safety", v: SPEED_LABEL[speed.effective] + (speed.pending ? " · to check" : "") },
-                { l: "Status", v: rv.status === "acknowledged" ? "Signed by both" : rv.status === "approved" ? "Approved" : rv.status === "in_progress" ? "In progress" : "Not started" },
+                { l: "Status", v: rv.status === "acknowledged" ? "Signed by both" : rv.status === "approved" ? "Approved" : rv.status === "in_progress" ? "Draft" : "Not started" },
               ].map((x) => (
                 <div key={x.l} className="rounded-xl border border-white/10 bg-white/[.04] px-3 py-2.5">
                   <div className="text-[10.5px] uppercase tracking-wider text-[#a7bdb0]">{x.l}</div>
@@ -155,7 +182,22 @@ export default function TechReviewForm(props: {
 
       {/* ── Save state / errors / approver view ── */}
       {err ? <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">{err}</div> : null}
-      {editable ? <div className="sticky top-2 z-30 -mt-4 flex justify-end"><span className="surface-light rounded-full border border-line px-3 py-1 text-xs text-muted shadow-sm">{saving === "saving" ? "Saving…" : saving === "saved" ? "All changes saved" : saving === "error" ? "Not saved" : "Changes save automatically"}</span></div> : null}
+      {editable ? (
+        <div className="sticky top-2 z-30 -mt-4 flex justify-end">
+          <div className="surface-light flex items-center gap-3 rounded-full border border-line bg-white py-1 pl-4 pr-1 text-xs text-muted shadow-sm">
+            <span>
+              <span className="font-medium text-ink">Draft</span>
+              {" · "}{saving === "saving" ? "Saving…" : saving === "error" ? "Not saved" : savedAt ? `Saved ${new Date(savedAt).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : "Not saved yet"}
+            </span>
+            <button type="button" onClick={saveDraft} disabled={saving === "saving"} className="rounded-full bg-brand-700 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-brand-800 disabled:opacity-60">Save draft</button>
+          </div>
+        </div>
+      ) : null}
+      {editable && !isTech ? (
+        <Panel className="border-brand-200 bg-brand-50/60">
+          <p className="text-sm text-ink"><b className="font-medium">This review is a draft until you approve it.</b> Fill it in ahead of the meeting: rate, write notes, adjust targets, and come back as often as you like. Every change saves as you go, and <b className="font-medium">Save draft</b> saves anything still being typed. The technician can&rsquo;t see the review until you approve it.</p>
+        </Panel>
+      ) : null}
       {!isTech && overrides.length ? (
         <Panel className={tierChanged ? "border-amber-300 bg-amber-50/60" : ""}>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -167,7 +209,7 @@ export default function TechReviewForm(props: {
       ) : null}
 
       {/* ── 1. Driving safety (gate) ── */}
-      <Section id="safety" eyebrow="1 · High priority" title="Driving safety" sub="Verizon Connect speeding events, Aug 31 – Nov 30, per 1,000 miles driven. Severe means 20+ mph over the limit or 80+ mph. This isn't averaged into the score; it decides the most the result can be.">
+      <Section id="safety" eyebrow="1 · High priority" title="Driving safety" sub="Verizon Connect speeding events, Aug 31 – Nov 30, per 1,000 miles driven. Severe means 20+ mph over the limit or 80+ mph. It's the pattern that counts: two or three severe events are for discussion and don't lower the result. This isn't averaged into the score; it decides the most the result can be.">
         <SafetyPanel tech={tech} bench={bench} rv={rv} editable={editable} isTech={isTech}
           onDecide={async (d, note) => save({ speedingDecision: d, speedingNote: note }, { speedingDecision: d, speedingNote: note }, { field: "speeding", before: rv.speedingDecision ?? "pending", after: d ?? "pending", reason: note })} />
       </Section>
@@ -191,10 +233,9 @@ export default function TechReviewForm(props: {
       {/* ── 3. Discussion only ── */}
       <Section id="discussion" eyebrow="3 · Discussion only — not scored" title="Patterns to talk through" sub="These help the conversation. None of them changes the score this year.">
         <div className="grid gap-4 lg:grid-cols-2">
+          <CustomersPanel tech={tech} />
           <CallbacksPanel tech={tech} bench={bench} />
-          <CancelReasonsPanel tech={tech} />
           <DayPanel tech={tech} bench={bench} />
-          <AccountsPanel tech={tech} />
         </div>
         <div className="mt-4"><InspectionsPanel items={props.inspections} /></div>
         {!isTech && tech.flags.length ? (
@@ -395,7 +436,11 @@ function ProductionPanel({ tech, bench, result, rv, editable, isTech, onTarget, 
   const first = months.findIndex((v) => v > 0);
   const labels = MONTHS.slice(first < 0 ? 0 : first);
   const vals = months.slice(first < 0 ? 0 : first);
-  const med = bench.monthlyPestLawnMedian.slice(first < 0 ? 0 : first);
+  const rt = normRouteType(tech.routeType);
+  const medAvg = rt === "lawn" ? bench.avgMonthLawn ?? null : rt === "pest" ? bench.avgMonthPest ?? bench.avgMonthPestLawn : null;
+  const medMonthly = rt === "lawn" ? bench.monthlyLawnMedian : rt === "pest" ? bench.monthlyPestMedian ?? bench.monthlyPestLawnMedian : undefined;
+  const medLabel = rt === "lawn" ? "company lawn-route median" : "company pest-route median";
+  const med = medMonthly ? medMonthly.slice(first < 0 ? 0 : first) : undefined;
   const cum = vals.map((_, i) => vals.slice(0, i + 1).reduce((a, b) => a + b, 0));
   const pace = result.meets != null ? vals.map((_, i) => result.meets! * (i + 1)) : null;
   const ny = rv.nextYear.production ?? {};
@@ -403,17 +448,17 @@ function ProductionPanel({ tech, bench, result, rv, editable, isTech, onTarget, 
     <Panel>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2"><h3 className="text-base font-medium text-ink">Monthly production</h3><span className="text-xs text-muted">30% of the score</span></div>
+          <div className="flex items-center gap-2"><h3 className="text-base font-medium text-ink">Monthly production</h3><span className="text-xs text-muted">{result.state === "not_scored" ? "Not scored on a service route" : `30% of the score · ${rt === "lawn" ? "lawn target $25,000" : rt === "pest" ? "pest/GHP target $17,500" : "manager-set target"}`}</span></div>
           <div className="mt-1 flex items-baseline gap-3">
             <span className="text-4xl font-light tabular-nums text-ink">{money(tech.production.avgMonth)}</span>
-            <span className="text-sm text-muted">average a month · company median {money(bench.avgMonthPestLawn)}</span>
+            <span className="text-sm text-muted">average a month{medAvg != null ? ` · ${medLabel} ${money(medAvg)}` : ""}</span>
           </div>
         </div>
         <BandBadge band={result.band} state={result.state} />
       </div>
       <div className="mt-4 grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div>
-          <div className="mb-1 text-xs text-muted">Production by month · lighter bars are below target · dotted line = company pest &amp; lawn median</div>
+          <div className="mb-1 text-xs text-muted">Production by month{result.meets != null ? " · lighter bars are below target" : ""}{med ? ` · dotted line = ${medLabel}` : ""}</div>
           <MonthlyBars values={vals} labels={labels} target={result.meets} goal={result.exceeds} median={med} />
         </div>
         <div>
@@ -424,7 +469,8 @@ function ProductionPanel({ tech, bench, result, rv, editable, isTech, onTarget, 
           ]} />
         </div>
       </div>
-      <Bullet value={tech.production.avgMonth} meets={result.meets} exceeds={result.exceeds} better="higher" max={Math.max(30000, (tech.production.avgMonth ?? 0) * 1.1)} format={money} median={bench.avgMonthPestLawn} />
+      <Bullet value={tech.production.avgMonth} meets={result.meets} exceeds={result.exceeds} better="higher" max={Math.max(30000, (result.exceeds ?? 0) * 1.1, (tech.production.avgMonth ?? 0) * 1.1)} format={money} median={medAvg} />
+      {result.state === "not_scored" ? <p className="mt-2 text-xs text-muted">{result.note}. A manager can still set a target below if one fits this route.</p> : null}
       <TargetControls k="production" result={result} rv={rv} editable={editable} isTech={isTech} onTarget={onTarget} onExclude={onExclude} />
       <NextYear ny={ny} editable={editable} onSave={onNextYear} />
       {tech.production.avgMonthFullCredit && tech.production.avgMonth && tech.production.avgMonthFullCredit - tech.production.avgMonth > 50 ? (
@@ -503,7 +549,8 @@ function SafetyPanel({ tech, bench, rv, editable, isTech, onDecide }: {
               <div key={x.l} className="rounded-xl bg-canvas px-2 py-2"><div className="text-lg font-light tabular-nums text-ink">{x.v}</div><div className="text-[10.5px] uppercase tracking-wider text-muted">{x.l}</div></div>
             ))}
           </div>
-          <p className="mt-3 text-[11px] leading-relaxed text-muted">Pass: 1.0 or fewer severe events per 1,000 miles and no 80+ mph. Caution: 1.0–2.5, or one 80+ mph event (caps the result at Strong). Fail: over 2.5, or three or more 80+ mph events (no increase).</p>
+          <p className="mt-3 text-[11px] leading-relaxed text-muted">Severe events count only as a pattern ({SEVERE_PATTERN_MIN} or more); fewer are for discussion. Pass: 1.0 or fewer severe events per 1,000 miles and no 80+ mph. Caution: 1.0–2.5 with a pattern, or one 80+ mph event (caps the result at Strong). Fail: over 2.5 with a pattern, or three or more 80+ mph events (no increase).</p>
+          {(sp.severe ?? 0) > 0 && (sp.severe ?? 0) < SEVERE_PATTERN_MIN ? <p className="mt-2 rounded-lg bg-canvas px-2.5 py-1.5 text-[11px] text-ink">{sp.severe} severe event{sp.severe === 1 ? "" : "s"}: worth talking through, but not a pattern, so it doesn&rsquo;t affect the result.</p> : null}
         </div>
         <div className="min-w-0">
           <div className="mb-1 text-xs text-muted">Severe events per 1,000 miles</div>
@@ -565,21 +612,6 @@ function CallbacksPanel({ tech, bench }: { tech: ReviewTech; bench: ReviewBench 
   );
 }
 
-function CancelReasonsPanel({ tech }: { tech: ReviewTech }) {
-  const slices = tech.cancels.reasons.map((r) => ({ key: r.reason, label: r.reason, value: r.count, color: GROUP_COLOR[r.group] ?? "#d9deda", group: r.group }))
-    .sort((a, b) => ["Service-related", "Life event", "Unclear"].indexOf(a.group!) - ["Service-related", "Life event", "Unclear"].indexOf(b.group!) || b.value - a.value);
-  const total = slices.reduce((s, x) => s + x.value, 0);
-  const svc = tech.cancels.service ?? 0;
-  return (
-    <Panel>
-      <h3 className="text-base font-medium text-ink">Why customers cancelled</h3>
-      <p className="mb-3 text-xs text-muted">Jan–Nov, by cancel reason. Only service-related reasons (Unhappy, New vendor) say anything about the service; moves, finances and unclear reasons are context.</p>
-      <Donut slices={slices} center={total ? `${Math.round((svc / total) * 100)}%` : "0"} centerSub="service-related" />
-      <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-muted">{Object.entries(GROUP_COLOR).map(([g, c]) => <span key={g} className="inline-flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: c }} />{g}</span>)}</div>
-    </Panel>
-  );
-}
-
 function DayPanel({ tech, bench }: { tech: ReviewTech; bench: ReviewBench }) {
   const g = tech.gps;
   return (
@@ -607,14 +639,60 @@ function DayPanel({ tech, bench }: { tech: ReviewTech; bench: ReviewBench }) {
   );
 }
 
-function AccountsPanel({ tech }: { tech: ReviewTech }) {
+// Accounts gained and lost + why customers cancelled, in one place (COO 2026-12-07).
+function CustomersPanel({ tech }: { tech: ReviewTech }) {
   const a = tech.accounts;
+  const order = ["Service-related", "Life event", "Unclear"];
+  const slices = tech.cancels.reasons.map((r) => ({ key: r.reason, label: r.reason, value: r.count, color: GROUP_COLOR[r.group] ?? "#d9deda", group: r.group }))
+    .sort((x, y) => order.indexOf(x.group!) - order.indexOf(y.group!) || y.value - x.value);
+  const total = slices.reduce((s, x) => s + x.value, 0);
+  const groups = order.map((g) => ({ g, n: slices.filter((x) => x.group === g).reduce((s, x) => s + x.value, 0) })).filter((x) => x.n > 0);
+  const top = Math.max(a.gains ?? 0, a.losses ?? 0, 1);
+  const net = a.net ?? null;
   return (
-    <Panel>
-      <h3 className="text-base font-medium text-ink">Accounts on the route</h3>
-      <p className="mb-3 text-xs text-muted">From PestPac Gain &amp; Loss. Route transfers show up as gains and losses, so read this as context.</p>
-      <CompareBars format={(n) => n.toLocaleString()} items={[{ label: "Gained", value: a.gains, color: C.bar }, { label: "Lost", value: a.losses, color: "#a7bdb0" }, { label: "Open orders", value: a.openOrders, color: "#d9deda" }]} />
-      <div className="mt-2 text-sm text-muted">Net {a.net != null ? (a.net > 0 ? `+${a.net}` : a.net) : "—"} accounts · {a.netValue != null ? `${a.netValue >= 0 ? "+" : "−"}${money(Math.abs(a.netValue))} a year` : ""}</div>
+    <Panel className="lg:col-span-2">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h3 className="text-base font-medium text-ink">Customers gained and lost</h3>
+          <p className="text-xs text-muted">Jan–Nov. Accounts gained and lost come from PestPac Gain &amp; Loss; route transfers count there too, so read them as context. The reasons are from the route&rsquo;s cancelled services.</p>
+        </div>
+        {net != null ? <span className={`rounded-full px-3 py-1 text-xs font-medium ${net > 0 ? "bg-emerald-50 text-emerald-800" : net < 0 ? "bg-amber-50 text-amber-900" : "bg-slate-100 text-slate-700"}`}>Net {net > 0 ? `+${net}` : net} accounts{a.netValue != null ? ` · ${a.netValue >= 0 ? "+" : "−"}${money(Math.abs(a.netValue))} a year` : ""}</span> : null}
+      </div>
+      <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div>
+          <div className="space-y-3">
+            {[{ l: "Gained", v: a.gains, c: C.bar }, { l: "Lost", v: a.losses, c: "#a7bdb0" }].map((x) => (
+              <div key={x.l}>
+                <div className="flex items-baseline justify-between text-sm"><span className="text-ink">{x.l}</span><span className="text-2xl font-light tabular-nums text-ink">{x.v ?? "—"}</span></div>
+                <div className="mt-1 h-3 overflow-hidden rounded-full bg-[#eef1ef]"><div className="h-full rounded-full" style={{ width: `${((x.v ?? 0) / top) * 100}%`, background: x.c }} /></div>
+              </div>
+            ))}
+          </div>
+          {groups.length ? (
+            <div className="mt-5">
+              <div className="mb-1.5 text-xs text-muted">Why they cancelled · {total} cancelled service{total === 1 ? "" : "s"}</div>
+              <div className="flex h-3 w-full overflow-hidden rounded-full">
+                {groups.map((x) => <div key={x.g} className="h-full border-r-2 border-white last:border-r-0" style={{ width: `${(x.n / total) * 100}%`, background: GROUP_COLOR[x.g] }} title={`${x.g}: ${x.n}`} />)}
+              </div>
+              <ul className="mt-2 space-y-1 text-sm">
+                {groups.map((x) => (
+                  <li key={x.g} className="flex items-center gap-2">
+                    <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: GROUP_COLOR[x.g] }} />
+                    <span className="flex-1 text-ink">{x.g}</span>
+                    <span className="tabular-nums text-ink">{x.n}</span>
+                    <span className="w-10 text-right tabular-nums text-muted">{Math.round((x.n / total) * 100)}%</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-xs text-muted">Only service-related reasons (unhappy, new vendor) say anything about the service. Moves, finances and unclear reasons are context.</p>
+            </div>
+          ) : null}
+        </div>
+        <div>
+          <div className="mb-2 text-xs text-muted">Every cancel reason</div>
+          <Donut slices={slices} center={total ? `${Math.round(((tech.cancels.service ?? 0) / total) * 100)}%` : "0"} centerSub="service-related" />
+        </div>
+      </div>
     </Panel>
   );
 }

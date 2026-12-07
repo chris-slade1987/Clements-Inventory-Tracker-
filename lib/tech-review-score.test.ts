@@ -7,7 +7,7 @@ import { estimateComp, parseCompCsv } from "./tech-review-comp";
 
 const allThree = { communication: { score: 3 }, uniform: { score: 3 }, vehicle: { score: 3 }, customer: { score: 3 } };
 const base: Inputs = {
-  routeType: "pest_lawn",
+  routeType: "pest",
   values: { production: 20000, growth: 9, cancels: 7, idle: 18 },
   ratings: allThree, speedStatus: "pass",
 };
@@ -58,9 +58,21 @@ test("no history (null) is left out, not scored", () => {
   assert.equal(r.metrics.find((x) => x.key === "growth")!.state, "no_data");
 });
 
-test("service routes must have a manager-set production target before approval", () => {
+test("service routes: production isn't scored (no blocker) unless a manager sets a target", () => {
   const r = scoreReview({ ...base, routeType: "service" });
-  assert.ok(r.blockers.some((b) => /target/.test(b)));
+  const p = r.metrics.find((x) => x.key === "production")!;
+  assert.equal(p.state, "not_scored");
+  assert.deepEqual(r.blockers, []);
+  assert.equal(p.effectiveWeight, 0);
+  const t = scoreReview({ ...base, routeType: "service", values: { ...base.values, production: 5000 }, targets: { production: { meets: 4000, exceeds: null, reason: "Service route" } } });
+  assert.equal(t.metrics.find((x) => x.key === "production")!.band, 2);
+});
+
+test("lawn routes: $25K Met, $27K Exceeds; pest stays $17.5K / $19K", () => {
+  const lawn = (v: number) => scoreReview({ ...base, routeType: "lawn", values: { ...base.values, production: v } }).metrics[0].band;
+  assert.equal(lawn(24999), 1); assert.equal(lawn(25000), 2); assert.equal(lawn(27000), 3);
+  assert.equal(scoreReview({ ...base, values: { ...base.values, production: 20000 } }).metrics[0].band, 3);
+  assert.equal(scoreReview({ ...base, routeType: "pest_lawn", values: { ...base.values, production: 17500 } }).metrics[0].band, 2);
 });
 
 test("speeding gate: pending blocks; confirmed Caution caps at Strong; confirmed Fail = no increase; overturned = pass", () => {
@@ -94,6 +106,14 @@ test("speed status from data", () => {
   assert.equal(speedStatusFromData({ severePer1k: 0.2, over80: 3, miles: 3000 }), "fail");
   assert.equal(speedStatusFromData({ severePer1k: 2.6, over80: 0, miles: 3000 }), "fail");
   assert.equal(speedStatusFromData({ severePer1k: null, over80: 0, miles: 100 }), "none");
+});
+
+test("speeding is a pattern: 2-3 severe events never lower the result; 4+ do; 80+ unchanged", () => {
+  assert.equal(speedStatusFromData({ severePer1k: 1.4, over80: 0, miles: 1400, severe: 2 }), "pass");
+  assert.equal(speedStatusFromData({ severePer1k: 3.0, over80: 0, miles: 1000, severe: 3 }), "pass");
+  assert.equal(speedStatusFromData({ severePer1k: 1.4, over80: 0, miles: 2800, severe: 4 }), "caution");
+  assert.equal(speedStatusFromData({ severePer1k: 3.0, over80: 0, miles: 2000, severe: 6 }), "fail");
+  assert.equal(speedStatusFromData({ severePer1k: 0.5, over80: 1, miles: 2000, severe: 1 }), "caution");
 });
 
 test("compensation: annualized to 26 paydays; take-home = gross less withholdings", () => {

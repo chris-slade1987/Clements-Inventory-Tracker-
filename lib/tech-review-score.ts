@@ -16,11 +16,24 @@
 //     into an automatic "Meets".
 //   • Callbacks never count against a technician (weight 0, discussion only).
 //     Vehicle inspections are discussion only for 2026 (scored from 2027).
+//
+// COO changes (2026-12-07):
+//   • Production targets depend on the kind of route: pest/GHP $17,500 (goal
+//     $19,000), lawn $25,000 (goal $27,000). Service routes (Potter, Schultz)
+//     rise and fall with the work that comes in, so their production is not
+//     scored at all (no blocker) unless a manager chooses to set a target.
+//   • Speeding is about a PATTERN: severe events count toward Caution / Fail only
+//     from SEVERE_PATTERN_MIN (4) events up. Two or three (e.g. 50 in a 35) are
+//     shown for discussion but never lower the result. 80+ mph rules unchanged.
 
 export type MetricKey = "production" | "growth" | "cancels" | "idle";
 export type Band = 3 | 2 | 1;
 export type Tier = "exceptional" | "strong" | "developing";
 export type SpeedStatus = "pass" | "caution" | "fail" | "none";
+export type RouteType = "pest" | "lawn" | "service";
+/** Older data said "pest_lawn" for every non-service route. */
+export const normRouteType = (t: string | null | undefined): RouteType => (t === "service" ? "service" : t === "lawn" ? "lawn" : "pest");
+export const ROUTE_TYPE_LABEL: Record<RouteType, string> = { pest: "Pest control / GHP route", lawn: "Lawn route", service: "Service route" };
 
 export type MetricDef = {
   key: MetricKey;
@@ -29,7 +42,7 @@ export type MetricDef = {
   better: "higher" | "lower";
   unit: "money" | "pct";
   /** Default thresholds; `null` meets = the manager must set one (service routes). */
-  defaults: (routeType: "pest_lawn" | "service") => { meets: number | null; exceeds: number | null };
+  defaults: (routeType: RouteType) => { meets: number | null; exceeds: number | null };
   /** "under 20%" is strict; "8% or less" is not. */
   strict?: boolean;
   blurb: string;
@@ -38,7 +51,7 @@ export type MetricDef = {
 export const METRICS: MetricDef[] = [
   {
     key: "production", label: "Monthly production", weight: 30, better: "higher", unit: "money",
-    defaults: (t) => (t === "service" ? { meets: null, exceeds: null } : { meets: 17500, exceeds: 19000 }),
+    defaults: (t) => (t === "service" ? { meets: null, exceeds: null } : t === "lawn" ? { meets: 25000, exceeds: 27000 } : { meets: 17500, exceeds: 19000 }),
     blurb: "Average production per month worked, two-technician jobs split evenly.",
   },
   {
@@ -96,7 +109,7 @@ export const TARGET_REASONS = [
 
 export type TargetOverride = { meets: number | null; exceeds: number | null; reasonCode?: string; reason?: string };
 export type Inputs = {
-  routeType: "pest_lawn" | "service";
+  routeType: RouteType | "pest_lawn";
   values: Record<MetricKey, number | null>;
   targets?: Partial<Record<MetricKey, TargetOverride>>;
   exclusions?: Partial<Record<MetricKey, { reason: string }>>;
@@ -109,7 +122,7 @@ export type MetricResult = {
   key: MetricKey; label: string; weight: number; value: number | null;
   meets: number | null; exceeds: number | null; overridden: boolean;
   band: Band | null;
-  state: "scored" | "excluded" | "no_data" | "needs_target";
+  state: "scored" | "excluded" | "no_data" | "needs_target" | "not_scored";
   note?: string;
   effectiveWeight: number; // after re-weighting
 };
@@ -153,8 +166,9 @@ export function speedOutcome(status: SpeedStatus, decision?: "confirmed" | "over
 
 export function scoreReview(inp: Inputs): ScoreResult {
   const blockers: string[] = [];
+  const routeType = normRouteType(inp.routeType);
   const metrics: MetricResult[] = METRICS.map((def) => {
-    const d = def.defaults(inp.routeType);
+    const d = def.defaults(routeType);
     const o = inp.targets?.[def.key];
     const meets = o && o.meets != null ? o.meets : d.meets;
     const exceeds = o ? (o.exceeds ?? null) : d.exceeds;
@@ -164,6 +178,9 @@ export function scoreReview(inp: Inputs): ScoreResult {
     if (inp.exclusions?.[def.key]) return { ...base, band: null, state: "excluded" as const, note: inp.exclusions[def.key]!.reason };
     if (value == null) return { ...base, band: null, state: "no_data" as const, note: "Not enough history to measure" };
     if (meets == null) {
+      if (routeType === "service" && def.key === "production") {
+        return { ...base, band: null, state: "not_scored" as const, note: "Service route: production rises and falls with the work that comes in, so it isn't scored" };
+      }
       blockers.push(`Set a ${def.label.toLowerCase()} target`);
       return { ...base, band: null, state: "needs_target" as const };
     }
@@ -211,12 +228,17 @@ export function callbackBand(pct: number | null): { label: string; tone: "good" 
   return { label: "Typical (2–4%)", tone: "neutral" };
 }
 
+/** Severe events (20+ over or 80+) only count once they form a pattern (COO 2026-12-07). */
+export const SEVERE_PATTERN_MIN = 4;
+
 /** Speeding status from the data (before the manager's check). */
-export function speedStatusFromData(sp: { severePer1k: number | null; over80: number | null; miles: number | null } | null): SpeedStatus {
+export function speedStatusFromData(sp: { severePer1k: number | null; over80: number | null; miles: number | null; severe?: number | null } | null): SpeedStatus {
   if (!sp || sp.severePer1k == null) return "none";
   const o80 = sp.over80 ?? 0;
-  if (sp.severePer1k > 2.5 || o80 >= 3) return "fail";
-  if (sp.severePer1k > 1.0 || o80 >= 1) return "caution";
+  // A handful of severe events is a conversation, not a mark against the result.
+  const pattern = sp.severe == null || sp.severe >= SEVERE_PATTERN_MIN;
+  if ((pattern && sp.severePer1k > 2.5) || o80 >= 3) return "fail";
+  if ((pattern && sp.severePer1k > 1.0) || o80 >= 1) return "caution";
   return "pass";
 }
 

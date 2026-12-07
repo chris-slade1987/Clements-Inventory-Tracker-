@@ -42,6 +42,7 @@ export default async function TechReviewPage({ params }: { params: Promise<{ id:
     ratings: parse(r.ratings, {}), comments: parse(r.comments, {}), overrideLog: parse(r.overrideLog, []),
     approvedAt: r.approvedAt?.toISOString() ?? null, approvedByName: r.approvedByName,
     acknowledgedAt: r.acknowledgedAt?.toISOString() ?? null, acknowledgedName: r.acknowledgedName,
+    savedAt: r.status === "not_started" ? null : r.updatedAt.toISOString(),
   };
   const back = isTech ? "/me/route" : "/reviews/technician";
   return (

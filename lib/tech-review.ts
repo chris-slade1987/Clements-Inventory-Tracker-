@@ -4,7 +4,7 @@ import { isSuperAdmin, type SessionUser } from "@/lib/auth";
 import { matchEmployeeByName } from "@/lib/people";
 import { postSystemThread, employeeRecipient, hrRecipients } from "@/lib/threads";
 import {
-  METRICS, RATING_ITEMS, COMMENT_PROMPTS, TIERS, scoreReview, speedStatusFromData, tierWithoutOverrides,
+  METRICS, RATING_ITEMS, COMMENT_PROMPTS, TIERS, scoreReview, speedStatusFromData, tierWithoutOverrides, normRouteType,
   type Inputs, type MetricKey, type TargetOverride,
 } from "@/lib/tech-review-score";
 import { estimateComp, type CompYtd } from "@/lib/tech-review-comp";
@@ -24,7 +24,7 @@ export const REVIEW_YEAR = 2026;
 const BRANCH_SLUG: Record<string, string> = { "Vero Beach": "vero", Stuart: "stuart", Orlando: "orlando", Naples: "naples" };
 
 export type TechData = {
-  route: string; branch: string; technician: string; routeType: "pest_lawn" | "service"; status: string; monthsWorked: number | null;
+  route: string; branch: string; technician: string; routeType: "pest" | "lawn" | "service" | "pest_lawn"; status: string; monthsWorked: number | null;
   production: { avgMonth: number | null; avgMonthFullCredit: number | null; months: number[]; growthPct: number | null; growthVsBranch: number | null; branchGrowthMedian: number | null };
   accounts: { gains: number | null; losses: number | null; net: number | null; netValue: number | null; activeEst: number | null; openOrders: number | null };
   cancels: { annualPct: number | null; all: number | null; service: number | null; life: number | null; unclear: number | null; servicePer100: number | null; reasons: { reason: string; group: string; count: number }[] };
@@ -34,6 +34,7 @@ export type TechData = {
   flags: string[];
 };
 export type Benchmarks = {
+  avgMonthPest?: number | null; avgMonthLawn?: number | null; monthlyPestMedian?: number[]; monthlyLawnMedian?: number[];
   avgMonthPestLawn: number | null; growthPct: number | null; annualCancelPct: number | null; callbacksPct: number | null; idlePct: number | null;
   prodPerDay: number | null; severePer1k: number | null; monthlyPestLawnMedian: number[]; cancelReasonMix: { reason: string; group: string; count: number }[];
 };
@@ -111,7 +112,7 @@ export async function reviewForEmployee(employeeId: string, year = REVIEW_YEAR) 
 // ── The bundle a review page renders ─────────────────────────────────────────
 export function inputsFor(t: TechData, r: { targets: string; exclusions: string; ratings: string; speedingDecision: string | null }): Inputs {
   return {
-    routeType: t.routeType,
+    routeType: normRouteType(t.routeType),
     values: { production: t.production.avgMonth, growth: t.production.growthPct, cancels: t.cancels.annualPct, idle: t.gps?.idlePct ?? null },
     targets: parse(r.targets, {}),
     exclusions: parse(r.exclusions, {}),

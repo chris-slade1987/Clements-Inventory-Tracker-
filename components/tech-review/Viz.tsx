@@ -168,7 +168,8 @@ export function Donut({ slices, center, centerSub, size = 170, format = (n: numb
           const a0 = -Math.PI / 2 + (starts[i] / total) * 2 * Math.PI;
           const a1 = -Math.PI / 2 + ((starts[i] + s.value) / total) * 2 * Math.PI - (slices.length > 1 ? 0.0001 : 0);
           const large = a1 - a0 > Math.PI ? 1 : 0;
-          const p = (rad: number, a: number) => `${cx + rad * Math.cos(a)},${cy + rad * Math.sin(a)}`;
+          // Rounded so the server and browser draw the same path (no hydration mismatch).
+          const p = (rad: number, a: number) => `${(cx + rad * Math.cos(a)).toFixed(2)},${(cy + rad * Math.sin(a)).toFixed(2)}`;
           const d = slices.length === 1
             ? `M ${cx - R},${cy} A ${R} ${R} 0 1 1 ${cx + R},${cy} A ${R} ${R} 0 1 1 ${cx - R},${cy} M ${cx - r},${cy} A ${r} ${r} 0 1 0 ${cx + r},${cy} A ${r} ${r} 0 1 0 ${cx - r},${cy}`
             : `M ${p(R, a0)} A ${R} ${R} 0 ${large} 1 ${p(R, a1)} L ${p(r, a1)} A ${r} ${r} 0 ${large} 0 ${p(r, a0)} Z`;

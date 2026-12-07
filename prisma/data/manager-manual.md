@@ -187,18 +187,23 @@ To help guide you, a checklist and set of procedures follow this section. These 
 
 Every technician's annual review is completed in the portal. Open **My Branch → Technician Reviews** (or the **"Annual technician reviews"** item on your dashboard, or the **2026 annual technician review** card on the technician's profile). You see the technicians on your branch, plus any technician who reports to you on the org chart. Reviews are due **Sunday, December 20**.
 
-Each review is already filled in with the technician's numbers for January 1 – November 30. These come from PestPac (production, Gain & Loss, open orders, cancels with reasons, callbacks) and Verizon Connect (GPS days and speeding). Two-technician jobs are split evenly between the two technicians. **You can't edit the numbers.** Your job is to check them, set fair targets, and add your judgment:
+Each review is already filled in with the technician's numbers for January 1 – November 30. These come from PestPac (production, Gain & Loss, cancels with reasons, callbacks) and Verizon Connect (GPS days and speeding). Two-technician jobs are split evenly between the two technicians. **You can't edit the numbers.** Your job is to check them, set fair targets, and add your judgment.
 
-- **Driving safety comes first.** Speeding is shown per 1,000 miles as **Pass**, **Caution** or **Fail**, with the severe events listed. A Caution or Fail must be **confirmed or overturned** before you can approve. Overturn only for a GPS error or the wrong driver on the truck, and say what you checked. A confirmed Caution caps the result at Strong. A confirmed Fail means no increase.
+**Work on it as a draft ahead of the meeting.** Open the review any time before you sit down with the technician: rate, write notes, adjust targets, and come back as often as you like. Every change saves as you go; the bar at the top says **Draft** with the time it was last saved, and **Save draft** saves anything you're still typing. The technician can't see the review until you approve it. The review list shows it as **Draft** until then.
+
+
+- **Driving safety comes first.** Speeding is shown per 1,000 miles as **Pass**, **Caution** or **Fail**, with the severe events listed (20+ mph over the limit, or 80+ mph). It's the **pattern** that counts: severe events lower the result only when there are four or more. Two or three (for example 50 in a 35) are there to talk through and don't affect the result. One 80+ mph event is still a Caution. A Caution or Fail must be **confirmed or overturned** before you can approve. Overturn only for a GPS error or the wrong driver on the truck, and say what you checked. A confirmed Caution caps the result at Strong. A confirmed Fail means no increase.
 - **Scored items:** monthly production (30%), route growth (15%), cancellations a year (15%), idle time (10%), and your four ratings (30%).
   - Each scored item is **Exceeds**, **Met** or **Below** its target.
-  - Company targets for pest and lawn routes are $17,500 a month minimum and $19,000 as the goal, +7% growth, under 12% cancellations a year, and idle under 20% (best) or up to 25%.
-  - Service routes have no company production target, so you set one.
+  - Production targets depend on the kind of route: **pest control / GHP** $17,500 a month minimum and $19,000 as the goal; **lawn** $25,000 minimum and $27,000 as the goal. The review header shows which kind of route it is.
+  - **Service routes** (route 12, Matt Potter, and route 29, John Schultz) rise and fall with the work that comes in, so production **isn't scored** on them and the other items carry the weight. You can still set a production target if one fits.
+  - Every route: +7% growth, under 12% cancellations a year, and idle under 20% (best) or up to 25%.
 - **Changing a target.** Use **Change target** on any scored item, for example a small or acquired route, or a technician new to Clements. Pick a reason and explain it in a sentence. At or above your target counts as **Met**. Your target is shown on the technician's copy as set by the manager, with your reason. You can also record **next year's production target** with a date and a note. It carries forward to the next review.
 - **Mark as a data problem.** Use this when a number is wrong, for example cancels pushed up by an account transfer. That item drops out of the score and the other weights scale up. It never counts as Met. A reason is required.
 - **Discussion only, not scored:**
   - **Callbacks** never count against a technician. The form says so, and they're shown as a % of stops: under 2% very good, over 4% worth a conversation.
-  - Cancel reasons (pie chart), a typical day from GPS, and accounts on the route.
+  - **Customers gained and lost:** accounts gained and lost on the route with the net change, and why customers cancelled (service-related, life event or unclear, plus every reason), all in one tile.
+  - A typical day from GPS.
   - **Vehicle inspections:** for discussion this year, scored from the 2027 review.
 - **Ratings and comments.** Rate the four items from the paper form, 3 / 2 / 1: communication with the operations team, uniform, vehicle upkeep, and customer interaction. Then fill in the comment prompts. Everything saves as you go.
 - **Compensation.** The review shows the technician's pay as an **annualized estimate**: gross pay (base, commissions, bonuses, vacation), what's withheld (taxes, their share of benefits, their 401(k), other deductions), take-home pay, and what the company pays on top (its share of benefits, the 401(k) match, and estimated employer payroll taxes). Pay is visible only to the technician, their manager, super admins and HR.
