@@ -20,7 +20,7 @@ export default async function ProfileReviewCard({ employeeId, user }: { employee
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
         <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${r.status === "acknowledged" ? "bg-emerald-100 text-emerald-800" : r.status === "approved" ? "bg-brand-100 text-brand-800" : r.status === "in_progress" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>{label}</span>
         <span className="text-muted">Route {r.route}</span>
-        {tier && r.score != null ? <span className="text-ink">{tier.label} · {r.score.toFixed(2)} of 3{tier.increase ? ` · +${tier.increase.toFixed(1)}% commission` : ""}</span> : null}
+        {tier && r.score != null ? <span className="text-ink">{tier.label} · {r.score.toFixed(2)} of 3{tier.increase ? " · eligible for an increase (see the review)" : ""}</span> : null}
         {r.approvedAt ? <span className="text-xs text-muted">Approved by {r.approvedByName} on {r.approvedAt.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" })}</span> : null}
       </div>
     </Card>

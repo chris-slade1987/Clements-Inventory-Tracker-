@@ -43,6 +43,7 @@ export default async function TechReviewPage({ params }: { params: Promise<{ id:
     approvedAt: r.approvedAt?.toISOString() ?? null, approvedByName: r.approvedByName,
     acknowledgedAt: r.acknowledgedAt?.toISOString() ?? null, acknowledgedName: r.acknowledgedName,
     savedAt: r.status === "not_started" ? null : r.updatedAt.toISOString(),
+    recommendation: parse(r.recommendation, {}),
   };
   const back = isTech ? "/me/route" : "/reviews/technician";
   return (
@@ -54,7 +55,7 @@ export default async function TechReviewPage({ params }: { params: Promise<{ id:
       <TechReviewForm
         review={review} tech={tech} bench={bench} periodLabel={snap?.periodLabel ?? file.periodLabel} dueDate={file.dueDate}
         inspections={inspections}
-        comp={comp ? { estimate: comp.estimate, paydaysYtd: comp.ytd.paydaysYtd, paydaysFullYear: comp.ytd.paydaysFullYear, hireDate: comp.ytd.hireDate, commissionRate: comp.ytd.commissionRate } : null}
+        comp={comp ? { estimate: comp.estimate, paydaysYtd: comp.ytd.paydaysYtd, paydaysFullYear: comp.ytd.paydaysFullYear, hireDate: comp.ytd.hireDate, commissionRate: comp.ytd.commissionRate, payType: comp.ytd.payType, currentBaseAnnual: comp.ytd.currentBaseAnnual, base: comp.ytd.base, commissions: comp.ytd.commissions } : null}
         canEdit={canEdit} isTech={isTech} canReopen={isSuperAdmin(user)} canSeePay viewerName={user.name}
         supervisorName={supervisor} approverView={canEdit}
       />

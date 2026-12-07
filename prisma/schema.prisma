@@ -1491,6 +1491,7 @@ model TechReview {
   targets          String    @default("{}") // { metricKey: { meets, exceeds, reasonCode, reason } }
   nextYear         String    @default("{}") @map("next_year") // { production: { target, by, note } }
   exclusions       String    @default("{}") // { metricKey: { reason } }
+  recommendation   String    @default("{}") // manager's recommended increase (lib/tech-review-raise): { payType?, commissionPct?, dollars?, none?, reason?, note? }
   speedingDecision String?   @map("speeding_decision") // confirmed | overturned
   speedingNote     String?   @map("speeding_note")
   ratings          String    @default("{}") // { communication|uniform|vehicle|customer: { score: 1-3, note } }

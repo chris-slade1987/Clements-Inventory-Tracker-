@@ -13,6 +13,10 @@
 
 export type CompYtd = {
   position?: string; hireDate?: string; commissionRate?: string;
+  /** Current pay structure from the last three paychecks (commission | salary | hybrid). */
+  payType?: string;
+  /** Current base pay a year (last three paychecks' salary/hourly × 26). */
+  currentBaseAnnual?: number;
   paydaysYtd: number; paydaysFullYear: number;
   gross: number; base: number; commissions: number; bonus: number; vacation: number;
   taxesWithheld: number; employeeBenefits: number; employee401k: number; otherDeductions: number; takeHome: number;
@@ -94,6 +98,7 @@ export function parseCompCsv(text: string): { technician: string; data: CompYtd 
       technician: g("technician"),
       data: {
         position: g("position") || undefined, hireDate: g("hire_date") || undefined, commissionRate: g("commission_rate") || undefined,
+        payType: g("pay_type") || undefined, currentBaseAnnual: g("current_base_annual") ? num(g("current_base_annual")) : undefined,
         paydaysYtd: num(g("paydays_ytd")), paydaysFullYear: num(g("paydays_full_year")) || 26,
         gross: num(g("ytd_gross")), base: num(g("ytd_base")), commissions: num(g("ytd_commissions")), bonus: num(g("ytd_bonus")), vacation: num(g("ytd_vacation")),
         taxesWithheld: num(g("ytd_taxes_withheld")), employeeBenefits: num(g("ytd_employee_benefits")), employee401k: num(g("ytd_employee_401k")),

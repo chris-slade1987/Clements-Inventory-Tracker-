@@ -45,7 +45,8 @@ const DOCS: DocSeed[] = [
     audience: "manager",
     file: "manager-manual.md",
     summary: "Manager-only operating reference, reconciled against what the Clements Command & Control portal does today.",
-    effective: "Version 80 · Last updated December 7, 2026",
+    effective: "Version 81 · Last updated December 7, 2026",
+    // v81: Technician reviews — Recommended increase (eligibility from the result; commission +0.5–1.0% capped at 30%; salary/hybrid dollar amount). (Label only.)
     // v80: Technician reviews — draft before the meeting (Save draft), speeding counts as a pattern (4+ severe), lawn $25K / pest $17.5K targets, service routes not scored on production, one Customers gained and lost tile. (Label only.)
     // v79: November 2026 includes WorkWave Sales Center sales (pre-SmarterLaunch), tagged and dated Nov 1. (Label only.)
     // v78: Checked in = on hand and dispensable at that warehouse (even pending catalog approval); unmatched invoice lines are received, never skipped. (Label only.)

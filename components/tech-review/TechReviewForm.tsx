@@ -10,6 +10,10 @@ import {
   type Inputs, type MetricKey, type TargetOverride, type MetricResult, type Band,
 } from "@/lib/tech-review-score";
 import type { CompEstimate } from "@/lib/tech-review-comp";
+import {
+  raiseEligibility, recommendationIssues, payTypeFromComp, ratePct, describeRecommendation,
+  PAY_TYPE_LABEL, COMMISSION_CAP_PCT, type PayType, type Recommendation, type Eligibility,
+} from "@/lib/tech-review-raise";
 import { ScoreDial, MonthlyBars, Bullet, Donut, StackBar, DayTimeline, CompareBars, WeightRow, LineChart, money, pct, C } from "./Viz";
 
 // ── Types handed down from the server page ───────────────────────────────────
@@ -36,6 +40,7 @@ export type ReviewState = {
   approvedAt: string | null; approvedByName: string | null; acknowledgedAt: string | null; acknowledgedName: string | null;
   /** Last time the draft was saved (null = never opened for editing). */
   savedAt?: string | null;
+  recommendation?: Recommendation;
 };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"];
@@ -73,7 +78,7 @@ function BandBadge({ band, state }: { band: Band | null; state?: MetricResult["s
 
 export default function TechReviewForm(props: {
   review: ReviewState; tech: ReviewTech; bench: ReviewBench; periodLabel: string; dueDate: string;
-  inspections: ReviewInspection[]; comp: { estimate: CompEstimate; paydaysYtd: number; paydaysFullYear: number; hireDate?: string; commissionRate?: string } | null;
+  inspections: ReviewInspection[]; comp: { estimate: CompEstimate; paydaysYtd: number; paydaysFullYear: number; hireDate?: string; commissionRate?: string; payType?: string; currentBaseAnnual?: number; base?: number; commissions?: number } | null;
   canEdit: boolean; isTech: boolean; canReopen: boolean; canSeePay: boolean; viewerName: string; supervisorName: string | null; approverView: boolean;
 }) {
   const { tech, bench, canEdit, isTech } = props;
@@ -134,7 +139,14 @@ export default function TechReviewForm(props: {
   const ready = res.ratingsComplete || locked;
   const shownScore = ready ? res.score : null;
   const tierLabel = ready && res.tier ? TIERS[res.tier].label : "In progress";
-  const tierSub = ready && res.increasePct != null ? (res.increasePct > 0 ? `+${res.increasePct.toFixed(1)}% commission` : "No increase") : "Score shows once rated";
+  // The manager's recommended increase (COO 2026-12-07).
+  const rec = rv.recommendation ?? {};
+  const dataPayType = payTypeFromComp(props.comp ? { payType: props.comp.payType, commissionRate: props.comp.commissionRate, base: props.comp.base, commissions: props.comp.commissions } : null);
+  const payType: PayType | null = rec.payType ?? dataPayType;
+  const currentRate = ratePct(props.comp?.commissionRate);
+  const elig = raiseEligibility({ tier: res.tier, ready: res.ratingsComplete, payType, currentRatePct: currentRate });
+  const recIssues = recommendationIssues(rec, elig, payType);
+  const tierSub = ready && res.increasePct != null ? (res.increasePct > 0 ? "Eligible for an increase" : "No increase") : "Score shows once rated";
   const overrides = [
     ...METRICS.filter((m) => rv.targets[m.key]).map((m) => ({ k: `t-${m.key}`, text: `${m.label} target set to ${fmtTarget(m.key, rv.targets[m.key]!.meets)}${rv.targets[m.key]!.exceeds != null ? ` (goal ${fmtTarget(m.key, rv.targets[m.key]!.exceeds ?? null)})` : ""}`, reason: rv.targets[m.key]!.reason })),
     ...METRICS.filter((m) => rv.exclusions[m.key]).map((m) => ({ k: `x-${m.key}`, text: `${m.label} left out as a data problem`, reason: rv.exclusions[m.key]!.reason })),
@@ -174,7 +186,7 @@ export default function TechReviewForm(props: {
           </div>
         </div>
         <nav className="flex gap-1 overflow-x-auto border-t border-white/10 px-3 py-2 text-xs sm:px-5">
-          {[["safety", "Safety"], ["performance", "Performance"], ["discussion", "Discussion"], ["ratings", "Ratings & comments"], ...(props.canSeePay ? [["pay", "Compensation"]] : []), ["summary", "Score"], ["signoff", "Sign-off"]].map(([id, l]) => (
+          {[["safety", "Safety"], ["performance", "Performance"], ["discussion", "Discussion"], ["ratings", "Ratings & comments"], ...(props.canSeePay ? [["pay", "Compensation"]] : []), ["summary", "Score"], ...(props.canSeePay && (!isTech || locked) ? [["increase", "Increase"]] : []), ["signoff", "Sign-off"]].map(([id, l]) => (
             <a key={id} href={`#${id}`} className="shrink-0 rounded-full px-3 py-1.5 text-[#cfe0d6] hover:bg-white/10 hover:text-white">{l}</a>
           ))}
         </nav>
@@ -314,16 +326,30 @@ export default function TechReviewForm(props: {
           </Panel>
           <Panel className="flex flex-col items-center justify-center text-center">
             <ScoreDial score={shownScore} label={tierLabel} sub="out of 3.00" onForest={false} />
-            <div className="mt-2 text-sm text-ink">{!ready ? "Finish the four ratings to see the result" : res.increasePct == null ? "—" : res.increasePct > 0 ? `Qualifies for a +${res.increasePct.toFixed(1)}% commission increase` : "No commission increase this year"}</div>
+            <div className="mt-2 text-sm text-ink">{!ready ? "Finish the four ratings to see the result" : res.increasePct == null ? "—" : res.increasePct > 0 ? `Eligible for an increase · guideline +${res.increasePct.toFixed(1)}%` : "Not eligible for an increase this year"}</div>
             {ready && res.capped ? <div className="mt-2 rounded-lg bg-amber-50 px-3 py-1.5 text-xs text-amber-900">Capped by the confirmed speeding {res.capped === "fail" ? "Fail" : "Caution"} (would have been {TIERS[res.rawTier!].label})</div> : null}
             <div className="mt-3 text-[11px] text-muted">Exceptional 2.60+ · +1.0% &nbsp;·&nbsp; Strong 2.00+ · +0.5% &nbsp;·&nbsp; Developing · none</div>
           </Panel>
         </div>
       </Section>
 
-      {/* ── 7. Sign-off ── */}
-      <Section id="signoff" eyebrow="7 · Sign-off" title="Certification and acknowledgment">
-        <SignOff rv={rv} blockers={res.blockers} editable={editable} canEdit={canEdit} isTech={isTech} canReopen={props.canReopen} viewerName={props.viewerName}
+      {/* ── 7. Recommended increase ── */}
+      {props.canSeePay && (!isTech || locked) ? (
+        <Section id="increase" eyebrow="7 · Manager recommendation" title="Recommended increase"
+          sub="Whether the technician is eligible, and the increase their manager recommends: a commission step for commission pay (capped at 30%), a dollar amount for salary or hybrid pay.">
+          <RecommendPanel rec={rec} elig={elig} payType={payType} dataPayType={dataPayType} currentRate={currentRate}
+            currentBaseAnnual={props.comp?.currentBaseAnnual ?? null} issues={recIssues} editable={editable && !isTech} hasComp={!!props.comp}
+            onSave={(next, debounce) => {
+              setRv((s) => ({ ...s, recommendation: next }));
+              const go = () => send({ action: "save", patch: { recommendation: next } });
+              if (debounce) debounced("rec", go); else go();
+            }} />
+        </Section>
+      ) : null}
+
+      {/* ── 8. Sign-off ── */}
+      <Section id="signoff" eyebrow="8 · Sign-off" title="Certification and acknowledgment">
+        <SignOff rv={rv} blockers={[...res.blockers, ...recIssues]} editable={editable} canEdit={canEdit} isTech={isTech} canReopen={props.canReopen} viewerName={props.viewerName}
           onApprove={async (name) => { if (await send({ action: "approve", signedName: name })) router.refresh(); }}
           onAck={async (name) => { if (await send({ action: "acknowledge", signedName: name })) router.refresh(); }}
           onReopen={async (reason) => { if (await send({ action: "reopen", reason })) router.refresh(); }} />
@@ -727,6 +753,105 @@ function InspectionsPanel({ items }: { items: ReviewInspection[] }) {
           })}
         </div>
       ) : <p className="mt-3 text-sm text-muted">No vehicle inspections on file for this technician yet this year.</p>}
+    </Panel>
+  );
+}
+
+// The manager's recommended increase (COO 2026-12-07): eligibility from the result,
+// commission steps capped at 30%, a dollar amount for salary or hybrid pay.
+function RecommendPanel({ rec, elig, payType, dataPayType, currentRate, currentBaseAnnual, issues, editable, hasComp, onSave }: {
+  rec: Recommendation; elig: Eligibility; payType: PayType | null; dataPayType: PayType | null; currentRate: number | null;
+  currentBaseAnnual: number | null; issues: string[]; editable: boolean; hasComp: boolean;
+  onSave: (next: Recommendation, debounce?: boolean) => void;
+}) {
+  const [dollars, setDollars] = useState(rec.dollars != null ? String(rec.dollars) : "");
+  const [reason, setReason] = useState(rec.reason ?? "");
+  const [note, setNote] = useState(rec.note ?? "");
+  const set = (patch: Partial<Recommendation>, debounce = false) => onSave({ ...rec, ...patch }, debounce);
+  const tone = elig.state === "eligible" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : elig.state === "not_eligible" ? "border-slate-200 bg-slate-50 text-slate-700" : "border-amber-200 bg-amber-50 text-amber-900";
+  const d = Number(dollars.replace(/[$,\s]/g, ""));
+  const needReason = rec.none || (rec.commissionPct != null && elig.guidelinePct != null && Math.abs(rec.commissionPct - elig.guidelinePct) > 1e-9);
+  const pill = (on: boolean) => `h-11 rounded-xl border px-4 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${on ? "border-brand-700 bg-brand-700 text-white" : "border-line bg-white text-ink hover:bg-brand-50"}`;
+  return (
+    <Panel>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="text-[11px] uppercase tracking-wider text-muted">Current pay</div>
+          <div className="mt-0.5 text-lg font-light text-ink">
+            {payType ? PAY_TYPE_LABEL[payType] : "Not on file"}
+            {payType !== "salary" && currentRate != null ? <span className="text-muted"> · {currentRate}% commission</span> : null}
+            {payType !== "commission" && currentBaseAnnual ? <span className="text-muted"> · base about {money(currentBaseAnnual)} a year</span> : null}
+          </div>
+          <div className="text-xs text-muted">{rec.payType && rec.payType !== dataPayType ? `Changed by the manager (payroll shows ${dataPayType ? PAY_TYPE_LABEL[dataPayType].toLowerCase() : "nothing"})` : hasComp ? "From the last three paychecks" : "Pay data not loaded yet; pick the pay type"}</div>
+        </div>
+        {editable ? (
+          <label className="text-xs text-muted">Pay type
+            <select className="ml-2 rounded-lg border border-line bg-white px-2 py-1.5 text-sm text-ink" value={payType ?? ""}
+              onChange={(e) => set({ payType: (e.target.value || null) as PayType | null, commissionPct: null, dollars: null })}>
+              <option value="">Choose…</option>
+              {(["commission", "salary", "hybrid"] as PayType[]).map((p) => <option key={p} value={p}>{PAY_TYPE_LABEL[p]}</option>)}
+            </select>
+          </label>
+        ) : null}
+      </div>
+
+      <div className={`mt-4 rounded-xl border px-4 py-3 text-sm ${tone}`}>
+        <b className="font-medium">{elig.state === "eligible" ? "Eligible for an increase" : elig.state === "not_eligible" ? "Not eligible" : "Eligibility pending"}.</b> {elig.reason}
+        {elig.state === "eligible" && !elig.capChecked && payType !== "salary" ? <span className="block text-xs opacity-80">The current commission rate isn&rsquo;t on file, so the {COMMISSION_CAP_PCT}% cap can&rsquo;t be checked.</span> : null}
+      </div>
+
+      {elig.state === "eligible" ? (
+        editable ? (
+          <div className="mt-4 space-y-4">
+            {elig.allowCommission ? (
+              <div>
+                <div className="mb-1.5 text-sm text-ink">Commission increase</div>
+                <div className="flex flex-wrap gap-2">
+                  {elig.steps.map((s) => (
+                    <button key={s.pct} type="button" disabled={!s.allowed} onClick={() => set({ commissionPct: rec.commissionPct === s.pct ? null : s.pct, none: false })} className={pill(rec.commissionPct === s.pct && !rec.none)}
+                      title={!s.allowed ? `Would pass the ${COMMISSION_CAP_PCT}% cap` : undefined}>
+                      +{s.pct}%{s.newRatePct != null ? <span className="opacity-75"> → {s.newRatePct}%</span> : null}
+                      {elig.guidelinePct === s.pct ? <span className="ml-1.5 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800">Guideline</span> : null}
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-1 text-[11px] text-muted">Options run from +0.5% to +1.0%; the rate can&rsquo;t go past {COMMISSION_CAP_PCT}%.</div>
+              </div>
+            ) : null}
+            {elig.allowDollars ? (
+              <div>
+                <label className="mb-1.5 block text-sm text-ink" htmlFor="rec-dollars">Salary increase{payType === "hybrid" ? " (optional with a commission step)" : ""}</label>
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex items-center rounded-xl border border-line bg-white px-3">
+                    <span className="text-muted">$</span>
+                    <input id="rec-dollars" inputMode="decimal" className="h-11 w-36 bg-transparent px-1 text-sm text-ink outline-none" placeholder="0" value={dollars}
+                      onChange={(e) => { setDollars(e.target.value); const v = Number(e.target.value.replace(/[$,\s]/g, "")); set({ dollars: e.target.value.trim() === "" ? null : Number.isFinite(v) ? v : null, none: false }, true); }} />
+                    <span className="text-xs text-muted">a year</span>
+                  </div>
+                  {d > 0 ? <span className="text-xs text-muted">≈ {money(d / 26)} per paycheck{currentBaseAnnual ? ` · new base about ${money(currentBaseAnnual + d)} (+${((d / currentBaseAnnual) * 100).toFixed(1)}%)` : ""}</span> : null}
+                </div>
+              </div>
+            ) : null}
+            <div>
+              <button type="button" onClick={() => { set({ none: !rec.none, commissionPct: null, dollars: null }); setDollars(""); }} className={pill(!!rec.none)}>No increase recommended</button>
+            </div>
+            {needReason ? (
+              <input className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink" placeholder={rec.none ? "Why no increase? (required)" : "Why different from the guideline? (required)"} value={reason}
+                onChange={(e) => { setReason(e.target.value); set({ reason: e.target.value }, true); }} />
+            ) : null}
+            <textarea className="min-h-[70px] w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink" placeholder="Note for HR (optional), e.g. effective date or what the increase is tied to" value={note}
+              onChange={(e) => { setNote(e.target.value); set({ note: e.target.value }, true); }} />
+            {issues.length ? <ul className="list-disc space-y-0.5 rounded-xl bg-amber-50 py-2 pl-8 pr-3 text-xs text-amber-900">{issues.map((x) => <li key={x}>{x}</li>)}</ul> : <div className="text-xs text-emerald-800">Recommendation complete: {describeRecommendation(rec, currentRate)}</div>}
+          </div>
+        ) : (
+          <div className="mt-4 text-sm text-ink">
+            <div className="text-lg font-light">{describeRecommendation(rec, currentRate)}</div>
+            {rec.reason ? <div className="mt-1 text-muted">Reason: {rec.reason}</div> : null}
+            {rec.note ? <div className="mt-1 text-muted">Note: {rec.note}</div> : null}
+            <div className="mt-2 text-[11px] text-muted">Recommended by the manager. Final pay changes are confirmed by HR.</div>
+          </div>
+        )
+      ) : null}
     </Panel>
   );
 }

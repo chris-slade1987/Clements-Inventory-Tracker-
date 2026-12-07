@@ -209,9 +209,17 @@ Each review is already filled in with the technician's numbers for January 1 –
 - **Compensation.** The review shows the technician's pay as an **annualized estimate**: gross pay (base, commissions, bonuses, vacation), what's withheld (taxes, their share of benefits, their 401(k), other deductions), take-home pay, and what the company pays on top (its share of benefits, the 401(k) match, and estimated employer payroll taxes). Pay is visible only to the technician, their manager, super admins and HR.
 
 The result is a weighted score out of 3:
-- **Exceptional**, 2.60 and up: a +1.0% commission increase.
-- **Strong**, 2.00 and up: +0.5%.
-- **Developing:** no increase.
+- **Exceptional**, 2.60 and up: eligible for an increase; the guideline is +1.0%.
+- **Strong**, 2.00 and up: eligible; the guideline is +0.5%.
+- **Developing:** not eligible for an increase.
+
+**Recommended increase.** Below the result, recommend the technician's increase. The review shows their current pay (commission, salary, or salary plus commission, from their last three paychecks; correct it if it's wrong) and whether they're eligible:
+- **Commission:** pick +0.5%, +0.75% or +1.0%. The new rate can't go past **30%**, so a technician already at 30% isn't eligible for a commission increase.
+- **Salary:** enter the increase as a dollar amount a year; the review shows it per paycheck and the new base.
+- **Salary plus commission (hybrid):** a commission step, a dollar amount, or both.
+- The result's guideline step is marked. Choosing a different step, or **No increase recommended** for an eligible technician, needs a reason. Add a note for HR if it helps (for example the effective date).
+
+You can't approve an eligible technician's review until the recommendation is filled in. HR's approval notice includes it, and final pay changes are confirmed by HR.
 
 The approver sees a list of every override at the top, and any override that changed the result is highlighted. Every change is logged with a reason.
 
