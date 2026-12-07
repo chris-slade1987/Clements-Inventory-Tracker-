@@ -18,6 +18,12 @@ import type { TxnLine, ParsedPnl } from "@/lib/expenses/parse";
 // the portal (rows, no marker) is NEVER overwritten — the marker is just stamped.
 //
 // 2026-11 rev 1 — COO 2026-11-30: November QBO (accrual, run 11/30) + Paychex 11/13, 11/27.
+// 2026-12 rev 1 — COO 2026-12-07: December QBO month to date (accrual, run 12/7); no
+//                 December payroll had been run yet.
+const MONTHS = [
+  () => import("@/prisma/data/expenses/2026-11.json"),
+  () => import("@/prisma/data/expenses/2026-12.json"),
+];
 
 const SEED_BY = "Loaded from chat (COO)";
 export const EXPENSES_SEED_ERROR_KEY = "expenses_seed_error";
@@ -45,17 +51,28 @@ export async function ensureExpensesSeed(): Promise<void> {
 
 async function run(): Promise<void> {
   try {
-    const data = (await import("@/prisma/data/expenses/2026-11.json")).default as unknown as SeedFile;
+    for (const load of MONTHS) await loadMonth((await load()).default as unknown as SeedFile);
+    await prisma.setting.deleteMany({ where: { key: EXPENSES_SEED_ERROR_KEY } });
+    _ran = true;
+  } catch (e) {
+    console.error("ensureExpensesSeed failed (non-fatal):", e);
+    // Shown to super admins on the Expenses page so a failed load is never silent.
+    const msg = String(e instanceof Error ? e.message : e).slice(0, 800);
+    await prisma.setting.upsert({ where: { key: EXPENSES_SEED_ERROR_KEY }, update: { value: msg }, create: { key: EXPENSES_SEED_ERROR_KEY, value: msg } }).catch(() => {});
+  }
+}
+
+async function loadMonth(data: SeedFile): Promise<void> {
     const rev = String(data.revision ?? 1);
     const markerKey = `expenses_seed_rev:${data.periodKey}`;
     const marker = await prisma.setting.findUnique({ where: { key: markerKey } });
-    if (marker?.value === rev) { _ran = true; return; }
+    if (marker?.value === rev) return;
     const stamp = () => prisma.setting.upsert({ where: { key: markerKey }, update: { value: rev }, create: { key: markerKey, value: rev } });
 
     // First time and the month was already uploaded in the portal → keep the real upload.
     if (!marker) {
       const real = await prisma.expenseUpload.count({ where: { periodKey: data.periodKey, kind: "qbo_txn", NOT: { uploadedBy: SEED_BY } } });
-      if (real > 0) { await stamp(); _ran = true; return; }
+      if (real > 0) { await stamp(); return; }
     }
 
     const p = data.periodKey;
@@ -79,13 +96,5 @@ async function run(): Promise<void> {
       await prisma.payrollLine.createMany({ data: pr.rows.map((r) => ({ uploadId: up.id, periodKey: pr.checkDate.slice(0, 7), checkDate: pr.checkDate, periodStart: pr.periodStart, periodEnd: pr.periodEnd, deptCode: r.deptCode, dept: r.dept, employeeName: `${BRANCH_NAME[r.branch]} — ${r.dept} (branch total)`, branch: r.branch, gross: r.gross })) });
     }
     await stamp();
-    await prisma.setting.deleteMany({ where: { key: EXPENSES_SEED_ERROR_KEY } });
-    _ran = true;
     console.log(`ensureExpensesSeed: loaded ${p} rev ${rev}`);
-  } catch (e) {
-    console.error("ensureExpensesSeed failed (non-fatal):", e);
-    // Shown to super admins on the Expenses page so a failed load is never silent.
-    const msg = String(e instanceof Error ? e.message : e).slice(0, 800);
-    await prisma.setting.upsert({ where: { key: EXPENSES_SEED_ERROR_KEY }, update: { value: msg }, create: { key: EXPENSES_SEED_ERROR_KEY, value: msg } }).catch(() => {});
-  }
 }
