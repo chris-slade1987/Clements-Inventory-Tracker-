@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { fail } from "@/lib/http";
 import { getSessionUser } from "@/lib/auth";
 import { BRANCHES } from "@/lib/management";
-import { addScorecardComment, canAccessScorecardCoaching } from "@/lib/scorecard-coaching";
+import { addScorecardComment } from "@/lib/scorecard-coaching";
+import { scorecardAccess } from "@/lib/review-access";
 
 export const runtime = "nodejs";
 export const maxDuration = 20;
@@ -28,8 +29,9 @@ export async function POST(req: Request) {
   if (!year || ![1, 2, 3, 4].includes(quarter) || !BRANCHES.some((b) => b.key === branch))
     return NextResponse.json({ error: "Missing or invalid scorecard period." }, { status: 400 });
 
-  if (!canAccessScorecardCoaching(user, branch))
-    return NextResponse.json({ error: "You can only coach on your own branch's scorecard." }, { status: 403 });
+  // Coaching notes are part of the manager's review — same audience (COO 2026-12-08).
+  if (!(await scorecardAccess(user, branch)).see)
+    return NextResponse.json({ error: "Only the manager reviewed, their supervisor, or a super admin can add notes to this review." }, { status: 403 });
 
   try {
     const comment = await addScorecardComment({

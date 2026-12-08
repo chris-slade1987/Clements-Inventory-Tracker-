@@ -45,7 +45,8 @@ const DOCS: DocSeed[] = [
     audience: "manager",
     file: "manager-manual.md",
     summary: "Manager-only operating reference, reconciled against what the Clements Command & Control portal does today.",
-    effective: "Version 83 · Last updated December 7, 2026",
+    effective: "Version 84 · Last updated December 8, 2026",
+    // v84: Reviews are private — any review (new-hire, manager scorecard, Sales Director, annual technician) is seen only by the person reviewed, the supervisor giving it and super admins. (Label only.)
     // v83: Technician reviews — four performance standards are Met / Not met with definitions; Not met requires a corrective action. (Label only.)
     // v82: Technician reviews — service-related cancellations only (3% / 1.5%), score chips in the header, talking points, technician sales, step $ value + branch cost of raises. (Label only.)
     // v81: Technician reviews — Recommended increase (eligibility from the result; commission +0.5–1.0% capped at 30%; salary/hybrid dollar amount). (Label only.)

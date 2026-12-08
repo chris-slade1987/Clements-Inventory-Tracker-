@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser, isSuperAdmin } from "@/lib/auth";
-import { isHrDirector, getHrEmail } from "@/lib/personnel";
+import { getHrEmail } from "@/lib/personnel";
 import {
   REVIEW_LABEL,
   isReviewTemplate,
@@ -63,13 +63,12 @@ export async function POST(req: Request) {
   if (!review) return NextResponse.json({ error: "Review not found." }, { status: 404 });
 
   // Who may ADMINISTER a review (assign, reschedule, reopen, reset, sign on
-  // behalf, final approval): the HR director OR any super admin (Chris, Julie,
-  // April) — Julie now has the same rights as Chris and April. `hr` is kept for
-  // HR-email routing (getHrEmail / hrRecipients) which stays HR-specific.
-  const hrDir = isHrDirector(user);
-  const hr = hrDir || isSuperAdmin(user);
-  // HR for template management = admin/HR director/super admin OR anyone with the HR flag.
-  const hrManage = hr || !!user.hrAccess;
+  // behalf, final approval): super admins only (Chris, Julie, April). COO
+  // 2026-12-08: a review is seen only by its reviewer, the person reviewed, their
+  // direct supervisor and super admins — an HR flag or a team-scoped admin role
+  // no longer reaches someone else's review (see lib/review-access.ts).
+  const hr = isSuperAdmin(user);
+  const hrManage = hr;
   const isReviewer = !!review.reviewerUserId && review.reviewerUserId === user.id;
   const isSubjectEmployee = !!user.employeeId && user.employeeId === review.employeeId;
   const label = REVIEW_LABEL[review.type] ?? "review";

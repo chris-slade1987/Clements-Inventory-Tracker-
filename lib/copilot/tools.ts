@@ -28,6 +28,7 @@ import {
   QUARTER_MONTHS,
 } from "@/lib/scorecard";
 import { buildAdvisorScorecard } from "@/lib/scorecard-advisor";
+import { scorecardAccess } from "@/lib/review-access";
 import { currentPeriodKey } from "@/lib/sales";
 import { employeeRoster, matchEmployeeByName } from "@/lib/people";
 import { orgTileData, searchOrg } from "@/lib/org-chart";
@@ -387,6 +388,10 @@ const getScorecard: CopilotTool = {
     // Manager / exec → a branch's quarterly manager scorecard.
     const { branch } = scopeBranch(ctx, str(input.branch), { companyOk: false });
     if (!branch) return { error: "Tell me which branch's scorecard you want (vero, stuart, orlando, or naples)." };
+    // The manager scorecard is that manager's quarterly review — only the manager,
+    // their direct supervisor and super admins may see it (COO 2026-12-08).
+    if (!(await scorecardAccess(ctx.user, branch)).see)
+      return { error: "That branch's manager scorecard is a private review — only the branch manager, their direct supervisor and super admins can see it." };
     const now = new Date();
     const year = now.getUTCFullYear();
     const quarter = Math.floor(now.getUTCMonth() / 3) + 1;

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, PageHeader } from "@/components/ui";
-import { requireUser, isBoardObserver, homePath } from "@/lib/auth";
+import { requireUser, isBoardObserver, homePath, isSuperAdmin } from "@/lib/auth";
 import { isHrDirector } from "@/lib/personnel";
 import { allReviews } from "@/lib/review";
 import { employeeRoster } from "@/lib/people";
@@ -43,7 +43,7 @@ export default async function HrHomePage() {
     canAts ? candidatesAwaitingDecision() : Promise.resolve([]),
     canAts ? overdueInterviews() : Promise.resolve([]),
     canPreHire ? listPreHires() : Promise.resolve([]),
-    hr ? allReviews() : Promise.resolve([]),
+    isSuperAdmin(user) ? allReviews() : Promise.resolve([]), // reviews: super admins only (COO 2026-12-08)
     hr ? formerEmployees() : Promise.resolve([]),
     canPto || hr ? handbookAckRoster() : Promise.resolve({ version: 0, rows: [] }),
     canAts ? jobsAwaitingCloseout() : Promise.resolve([]),

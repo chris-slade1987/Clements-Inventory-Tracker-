@@ -5,8 +5,9 @@ import { requireUser, isBoardObserver, scopedBranch, branchLocked, isSuperAdmin 
 import ScorecardTabs from "./ScorecardTabs";
 import { BRANCHES, branchLabel } from "@/lib/management";
 import { buildScorecardRows, getScorecardReview, listArchivedReviews, matchBranchManagerEmployee, branchManagerEmail, lastSignEmail, serializeScorecardReview } from "@/lib/scorecard";
-import { listScorecardComments, canAccessScorecardCoaching } from "@/lib/scorecard-coaching";
+import { listScorecardComments } from "@/lib/scorecard-coaching";
 import { listPeriods } from "@/lib/management";
+import { visibleScorecardBranches } from "@/lib/review-access";
 import ScorecardClient, { type ArchivedLite } from "./ScorecardClient";
 
 export const dynamic = "force-dynamic";
@@ -38,9 +39,22 @@ export default async function ScorecardsPage({
   const quarter = [1, 2, 3, 4].includes(Number(sp.quarter)) ? Number(sp.quarter) : 2;
   const requested = BRANCHES.find((b) => b.key === sp.branch)?.key ?? null;
   const locked = branchLocked(user);
-  const branch = scopedBranch(user, requested) ?? BRANCHES[0].key;
-  // Branch managers only see their own branch in the selector.
-  const visibleBranches = locked ? BRANCHES.filter((b) => b.key === branch) : BRANCHES;
+  // A manager review is visible only to the manager reviewed, their direct
+  // supervisor and super admins (COO 2026-12-08) — so the branch selector lists
+  // only the branches whose review this user may open.
+  const scoped = scopedBranch(user, requested);
+  const access = await visibleScorecardBranches(user, (locked && scoped ? BRANCHES.filter((b) => b.key === scoped) : BRANCHES).map((b) => b.key));
+  const visibleBranches = BRANCHES.filter((b) => access.has(b.key));
+  if (visibleBranches.length === 0) {
+    return (
+      <>
+        <PageHeader title="Manager Scorecards" subtitle="Quarterly branch-manager review" />
+        <EmptyState title="Manager reviews are private" hint="A quarterly manager review is visible only to the branch manager being reviewed, their direct supervisor, and super admins." />
+      </>
+    );
+  }
+  const branch = visibleBranches.find((b) => b.key === (requested ?? scoped))?.key ?? visibleBranches[0].key;
+  const acc = access.get(branch)!;
 
   const [rows, review, archivedRows, mgr, comments] = await Promise.all([
     buildScorecardRows(year, quarter, branch),
@@ -63,7 +77,7 @@ export default async function ScorecardsPage({
     managerEmail: string | null;
     lastEmail: { status: string; at: string; error: string | null } | null;
   } | null = null;
-  if (user.role === "admin" && review && review.status === "final") {
+  if (acc.conduct && review && review.status === "final") {
     const envBase = process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL;
     const h = await headers();
     const host = h.get("host");
@@ -96,15 +110,15 @@ export default async function ScorecardsPage({
         years={years}
         branches={visibleBranches.map((b) => ({ key: b.key, label: b.label }))}
         rows={rows}
-        canEdit={user.role === "admin"}
-        canSign={user.role === "admin" || user.role === "manager"}
-        canFinalize={user.role === "admin"}
+        canEdit={acc.conduct}
+        canSign={acc.conduct || acc.isReviewee}
+        canFinalize={acc.conduct}
         review={serializeScorecardReview(review)}
         archived={archived}
         suggestedManagerName={mgr?.name ?? ""}
         signInfo={signInfo}
         comments={comments}
-        canCoach={canAccessScorecardCoaching(user, branch)}
+        canCoach={acc.see}
         coachViewerName={user.name}
       />
     </>

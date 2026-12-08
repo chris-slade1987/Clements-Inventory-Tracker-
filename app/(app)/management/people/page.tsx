@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, PageHeader, EmptyState } from "@/components/ui";
-import { requireUser, isBoardObserver, scopedBranch, branchLocked } from "@/lib/auth";
+import { requireUser, isBoardObserver, scopedBranch, branchLocked, isSuperAdmin } from "@/lib/auth";
 import { isHrDirector } from "@/lib/personnel";
 import { allReviews } from "@/lib/review";
 import { BRANCHES, branchLabel } from "@/lib/management";
@@ -44,7 +44,7 @@ export default async function PeoplePage({
   // Admin Lite sees only its own team (org-chart subtree); full admin / HR see all.
   const scope = await visibleEmployeeIds(user);
   const roster = (await employeeRoster(branch ?? undefined)).filter((e) => !scope || scope.has(e.id));
-  const reviews = hr ? await allReviews() : [];
+  const reviews = isSuperAdmin(user) ? await allReviews() : []; // reviews: super admins only (COO 2026-12-08)
   const reviewsNeedAction = reviews.filter((r) => r.status === "due" || r.status === "pending_approval").length;
   const former = hr ? await formerEmployees(branch ?? undefined) : [];
 

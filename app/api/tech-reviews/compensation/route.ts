@@ -10,7 +10,7 @@ export const runtime = "nodejs";
 // person's own review — never in the repo, never on a shared or grouped view.
 export async function POST(req: Request) {
   const user = await getSessionUser();
-  if (!user || !(isSuperAdmin(user) || user.hrAccess)) return NextResponse.json({ error: "Super admins and HR only." }, { status: 403 });
+  if (!user || !isSuperAdmin(user)) return NextResponse.json({ error: "Super admins only." }, { status: 403 });
   const body = await req.json().catch(() => null);
   const text = typeof body?.csv === "string" ? body.csv : "";
   if (!text.trim()) return NextResponse.json({ error: "Choose the compensation CSV." }, { status: 400 });

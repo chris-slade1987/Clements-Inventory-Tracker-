@@ -13,6 +13,7 @@ import { getProductionRollup } from "@/lib/branch-production-ingest";
 import KpiSummaryButton from "@/components/KpiSummaryButton";
 import { buildScorecardRows, weightedScore, bonusEarned, MANAGER_BONUS_TARGET, getScorecardReview } from "@/lib/scorecard";
 import ScorecardStrip, { type ScorecardStripData } from "@/components/ScorecardStrip";
+import { scorecardAccess } from "@/lib/review-access";
 
 // Executive dashboard — OVERVIEW tab. The role-scoped operating budget-vs-actual-
 // vs-forecast dashboard over real MBR data (headline KPIs, pacing to budget, FY
@@ -88,7 +89,10 @@ export async function OverviewPanel({
   // bonus, and each metric's Met/Not — sourced identically to the scorecard itself.
   // Branch scope only (a company view has no single scorecard). Non-fatal.
   let scorecard: ScorecardStripData | null = null;
-  if (!isCompany && branch) {
+  // The scorecard is the branch manager's quarterly review, so the strip (score,
+  // bonus) shows only to that manager, their direct supervisor and super admins
+  // (COO 2026-12-08).
+  if (!isCompany && branch && (await scorecardAccess(user, branch)).see) {
     const q = Math.floor((period.month - 1) / 3) + 1;
     try {
       const [rows, review] = await Promise.all([

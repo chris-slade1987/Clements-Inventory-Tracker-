@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
+import { scorecardAccess } from "@/lib/review-access";
 
 export const runtime = "nodejs";
 export const maxDuration = 20;
@@ -8,8 +9,7 @@ export const maxDuration = 20;
 // Upsert one metric's target / Met-Not-Met / note for a (quarter, branch).
 export async function POST(req: Request) {
   const user = await getSessionUser();
-  if (!user || user.role !== "admin")
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!user) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const body = await req.json().catch(() => null);
   const year = Number(body?.year);
@@ -18,6 +18,11 @@ export async function POST(req: Request) {
   const metricKey = String(body?.metricKey ?? "");
   if (!year || !quarter || !branch || !metricKey)
     return NextResponse.json({ error: "Missing key fields." }, { status: 400 });
+
+  // Scoring a manager's quarter is part of their review: their direct supervisor
+  // or a super admin only (COO 2026-12-08).
+  if (!(await scorecardAccess(user, branch)).conduct)
+    return NextResponse.json({ error: "Only the manager's supervisor or a super admin can score this review." }, { status: 403 });
 
   // Once the review for this period is archived, the scorecard is locked.
   const review = await prisma.scorecardReview.findUnique({ where: { year_quarter_branch: { year, quarter, branch } }, select: { status: true } });

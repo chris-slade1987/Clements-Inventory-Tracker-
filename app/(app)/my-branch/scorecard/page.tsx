@@ -4,8 +4,9 @@ import PrintButton from "@/components/PrintButton";
 import { requireUser, scopedBranch, branchLocked } from "@/lib/auth";
 import { BRANCHES, branchLabel, listPeriods } from "@/lib/management";
 import { buildScorecardRows, getScorecardReview, matchBranchManagerEmployee, serializeScorecardReview } from "@/lib/scorecard";
-import { listScorecardComments, canAccessScorecardCoaching } from "@/lib/scorecard-coaching";
+import { listScorecardComments } from "@/lib/scorecard-coaching";
 import ScorecardClient from "@/app/(app)/management/scorecards/ScorecardClient";
+import { visibleScorecardBranches } from "@/lib/review-access";
 
 export const dynamic = "force-dynamic";
 
@@ -24,12 +25,23 @@ export default async function MyScorecardPage({
   const now = new Date();
   const year = Number(sp.year) || years[0] || now.getFullYear();
   const quarter = [1, 2, 3, 4].includes(Number(sp.quarter)) ? Number(sp.quarter) : Math.floor(now.getMonth() / 3) + 1;
-  const branch = scopedBranch(user, BRANCHES.find((b) => b.key === sp.branch)?.key ?? null) ?? BRANCHES[0].key;
-  // Branch managers are pinned to their own branch; admins/exec may browse every
-  // branch's scorecard from here too (not just their default).
-  const branchOptions = branchLocked(user)
-    ? [{ key: branch, label: branchLabel(branch) }]
-    : BRANCHES.map((b) => ({ key: b.key, label: b.label }));
+  const requested = BRANCHES.find((b) => b.key === sp.branch)?.key ?? null;
+  const scoped = scopedBranch(user, requested);
+  // The scorecard is the branch manager's quarterly review: visible only to that
+  // manager, their direct supervisor and super admins (COO 2026-12-08). Branch-locked
+  // logins are still pinned to their own branch.
+  const access = await visibleScorecardBranches(user, (branchLocked(user) && scoped ? BRANCHES.filter((b) => b.key === scoped) : BRANCHES).map((b) => b.key));
+  const branchOptions = BRANCHES.filter((b) => access.has(b.key)).map((b) => ({ key: b.key, label: b.label }));
+  if (branchOptions.length === 0) {
+    return (
+      <>
+        <PageHeader title="My Scorecard" subtitle="Quarterly manager review" />
+        <EmptyState title="Manager reviews are private" hint="A quarterly manager review is visible only to the branch manager being reviewed, their direct supervisor, and super admins." />
+      </>
+    );
+  }
+  const branch = branchOptions.find((b) => b.key === (requested ?? scoped))?.key ?? branchOptions[0].key;
+  const acc = access.get(branch)!;
 
   if (years.length === 0) {
     return (
@@ -73,14 +85,14 @@ export default async function MyScorecardPage({
         years={years.length ? years : [year]}
         branches={branchOptions}
         rows={rows}
-        canEdit={user.role === "admin"}
-        canSign={user.role === "admin" || user.role === "manager"}
-        canFinalize={user.role === "admin"}
+        canEdit={acc.conduct}
+        canSign={acc.conduct || acc.isReviewee}
+        canFinalize={acc.conduct}
         review={serializeScorecardReview(review)}
         suggestedManagerName={mgr?.name ?? ""}
         basePath="/my-branch/scorecard"
         comments={comments}
-        canCoach={canAccessScorecardCoaching(user, branch)}
+        canCoach={acc.see}
         coachViewerName={user.name}
       />
     </>

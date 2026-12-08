@@ -23,19 +23,19 @@ const STATUS: Record<string, { label: string; cls: string }> = {
 };
 
 // Annual technician reviews — the manager's queue (their branch / the techs they
-// supervise) and, for super admins / HR, every branch's progress.
+// supervise) and, for super admins, every branch's progress.
 export default async function TechReviewsPage() {
   const user = await requireUser();
   const rows = await reviewsForUser(user);
-  const overseer = user.role === "admin" || user.hrAccess || user.seniorLeadership;
+  const overseer = isSuperAdmin(user); // every branch: super admins only (COO 2026-12-08)
   if (!rows.length && !overseer) redirect(homePath(user));
   const data = await loadReviewData(REVIEW_YEAR);
   const byName = new Map(data?.technicians.map((t) => [t.technician, t]) ?? []);
   const compRows = await prisma.techCompensation.findMany({ where: { year: REVIEW_YEAR }, select: { technicianName: true, data: true } });
   const compNames = new Set(compRows.map((c) => c.technicianName));
-  // Cost of the recommended increases, by branch — super admins and HR only, and only
+  // Cost of the recommended increases, by branch — super admins only, and only
   // as branch totals (never an individual's pay on a shared view).
-  const seeCost = isSuperAdmin(user) || !!user.hrAccess;
+  const seeCost = isSuperAdmin(user);
   const compBy = new Map(compRows.map((c) => { try { return [c.technicianName, JSON.parse(c.data) as CompYtd] as const; } catch { return [c.technicianName, null] as const; } }));
   const cost = seeCost ? (() => {
     const by: Record<string, { n: number; approved: number; commission: number; salary: number; unknown: number }> = {};
@@ -129,7 +129,7 @@ export default async function TechReviewsPage() {
         </div>
       </Card>
       <p className="mt-3 text-xs text-muted">Scores update as managers fill in ratings and confirm targets; the result is final once the manager approves. Callbacks never count against a technician.</p>
-      {isSuperAdmin(user) || user.hrAccess ? <div className="mt-6"><CompUploadCard loaded={compNames.size} total={rows.length} /></div> : null}
+      {isSuperAdmin(user) ? <div className="mt-6"><CompUploadCard loaded={compNames.size} total={rows.length} /></div> : null}
     </>
   );
 }

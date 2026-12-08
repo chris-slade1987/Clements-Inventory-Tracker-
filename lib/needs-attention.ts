@@ -204,7 +204,7 @@ const hrQueuesSource: AttentionSource = {
         canAts ? candidatesAwaitingDecision() : Promise.resolve([]),
         canAts ? overdueInterviews() : Promise.resolve([]),
         canPreHire ? listPreHires() : Promise.resolve([]),
-        hr ? allReviews() : Promise.resolve([]),
+        isSuperAdmin(user) ? allReviews() : Promise.resolve([]), // reviews: super admins only (COO 2026-12-08)
         canPto || hr ? handbookAckRoster() : Promise.resolve({ version: 0, rows: [] }),
         canAts ? jobsAwaitingCloseout() : Promise.resolve([]),
       ]);

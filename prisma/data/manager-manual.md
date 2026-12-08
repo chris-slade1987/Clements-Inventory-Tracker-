@@ -185,7 +185,7 @@ To help guide you, a checklist and set of procedures follow this section. These 
 
 ### Annual technician reviews (due December 20)
 
-Every technician's annual review is completed in the portal. Open **My Branch → Technician Reviews** (or the **"Annual technician reviews"** item on your dashboard, or the **2026 annual technician review** card on the technician's profile). You see the technicians on your branch, plus any technician who reports to you on the org chart. Reviews are due **Sunday, December 20**.
+Every technician's annual review is completed in the portal. Open **My Branch → Technician Reviews** (or the **"Annual technician reviews"** item on your dashboard, or the **2026 annual technician review** card on the technician's profile). You see the technicians who report to you on the org chart; a technician with no supervisor on file shows for their branch's manager. Reviews are private (see *Who can see a review* below). Reviews are due **Sunday, December 20**.
 
 Each review is already filled in with the technician's numbers for January 1 – November 30. These come from PestPac (production, Gain & Loss, cancels with reasons, callbacks) and Verizon Connect (GPS days and speeding). Two-technician jobs are split evenly between the two technicians. **You can't edit the numbers.** Your job is to check them, set fair targets, and add your judgment.
 
@@ -226,11 +226,28 @@ The result is a weighted score out of 3:
 - Each commission step shows what it's worth a year (annualized commissions ÷ the current rate × the step).
 - The result's guideline step is marked. Choosing a different step, or **No increase recommended** for an eligible technician, needs a reason. Add a note for HR if it helps (for example the effective date).
 
-You can't approve an eligible technician's review until the recommendation is filled in. HR's approval notice includes it, and final pay changes are confirmed by HR. Super admins and HR see the **cost of the recommended increases** by branch at the top of the review list (branch totals only).
+You can't approve an eligible technician's review until the recommendation is filled in. The approval notice to the super admins includes it, and final pay changes are confirmed by HR. Super admins see the **cost of the recommended increases** by branch at the top of the review list (branch totals only).
 
 The approver sees a list of every override at the top, and any override that changed the result is highlighted. Every change is logged with a reason.
 
-When everything's done, type your name and **Approve**. This is your certification that the review is fair and accurate. The review then **locks**. HR is notified, and the technician gets an in-app notice to read the review and **sign to acknowledge** it. Only a super admin can reopen an approved review, and they must give a reason. The signed review stays on the technician's profile for you and leadership.
+When everything's done, type your name and **Approve**. This is your certification that the review is fair and accurate. The review then **locks**. The super admins are notified, and the technician gets an in-app notice to read the review and **sign to acknowledge** it. Only a super admin can reopen an approved review, and they must give a reason. The signed review stays on the technician's profile for you, the technician and the super admins.
+
+### Who can see a review
+
+Every review in the portal is private: the 30- and 60-day new-hire reviews, your quarterly manager scorecard, the Sales Director's quarterly review, and the annual technician reviews. A review can be opened only by:
+
+- the person being reviewed;
+- the supervisor giving the review (the assigned reviewer, or the person's direct supervisor on the org chart); and
+- the super admins (Chris, Julie and April).
+
+No one else can see it, whatever their role, including HR, senior leadership and other managers in the branch, unless the person reviewed reports directly to them. In practice:
+
+- **New-hire reviews.** The reviewer the super admins assign fills in and signs the review, and the new hire reads and signs it. The new hire's direct supervisor can read it. The list of every new-hire review (**People / HR → New-hire reviews**) is for super admins only.
+- **Your quarterly scorecard** (**My Branch → Scorecard**) is your review. Only you, your direct supervisor and the super admins can see it, including the score, bonus, coaching notes and archived quarters in the **Branch Hub**. Your supervisor or a super admin scores and publishes it; you sign your line. A later manager of the branch doesn't see a predecessor's scorecards.
+- **Annual technician reviews.** The technician's direct supervisor completes the review, and the technician reads it once it's approved.
+- **Profiles.** Filed reviews on a person's profile (and their printouts) show only to the same people. Other personnel records are unchanged.
+
+If you supervise someone but can't open their review, the org chart probably doesn't list you as their supervisor. Ask a super admin to fix the reporting line in **People / HR → Org chart**.
 
 ## Weather Ops
 

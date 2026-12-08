@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, PageHeader, EmptyState } from "@/components/ui";
 import { requireUser, homePath, isSuperAdmin } from "@/lib/auth";
-import { isHrDirector } from "@/lib/personnel";
 import { allReviews, reviewerCandidates, REVIEW_LABEL, STATUS_LABEL, templateForEmployee } from "@/lib/review";
 import { branchLabel } from "@/lib/management";
 import { dateShort } from "@/lib/format";
@@ -21,8 +20,10 @@ const STATUS_STYLE: Record<string, string> = {
 
 export default async function ReviewsPage() {
   const user = await requireUser();
-  // HR director OR any super admin (Chris, Julie, April).
-  if (!isHrDirector(user) && !isSuperAdmin(user)) redirect(homePath(user));
+  // Every review in the company: super admins only (Chris, Julie, April) — COO
+  // 2026-12-08, reviews are seen only by the reviewer, the reviewee, their direct
+  // supervisor and super admins.
+  if (!isSuperAdmin(user)) redirect(homePath(user));
 
   const [reviews, candidates] = await Promise.all([allReviews(), reviewerCandidates()]);
   const now = Date.now();

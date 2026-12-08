@@ -9,6 +9,7 @@ import {
 } from "@/lib/branch-hub";
 import { AddDocButton, AddContactButton, EditDocButton, DeleteX, RepairButton } from "./BranchHubClient";
 import { listArchivedReviews } from "@/lib/scorecard";
+import { reviewAudience, scorecardAccess } from "@/lib/review-access";
 import { listQcInspections, qcTypeShort } from "@/lib/qc";
 import { signedAuditsForBranch } from "@/lib/audit";
 
@@ -25,12 +26,18 @@ export default async function BranchHubPage({ searchParams }: { searchParams: Pr
   const branch = scopedBranch(user, requested) ?? BRANCHES[0].key;
   const locked = branchLocked(user);
 
-  const [docGroups, contactGroups, operators, employees, archivedScorecards, qcInspections, branchAudits] = await Promise.all([
+  const [docGroups, contactGroups, operators, employees, archivedAll, qcInspections, branchAudits] = await Promise.all([
     branchDocuments(branch), branchContacts(branch), certifiedOperators(branch), listEmployees(),
     listArchivedReviews([branch]),
     listQcInspections(branch, 12),
     signedAuditsForBranch(branch),
   ]);
+
+  // A filed manager review is seen only by that manager, their direct supervisor
+  // and super admins (COO 2026-12-08) — a later manager doesn't see a predecessor's.
+  const reviewAud = await reviewAudience(user);
+  const archivedScorecards = [];
+  for (const r of archivedAll) if ((await scorecardAccess(user, branch, r.managerName, reviewAud)).see) archivedScorecards.push(r);
 
   const docCats = BRANCH_DOC_CATEGORIES.map((c) => ({ key: c.key as string, label: c.label }));
   const contactCatOpts = CONTACT_CATEGORIES.map((c) => ({ key: c.key as string, label: c.label }));
@@ -54,8 +61,8 @@ export default async function BranchHubPage({ searchParams }: { searchParams: Pr
         </div>
       ) : null}
 
-      {/* Archived quarterly scorecards — branch-scoped, so a new manager still
-          sees prior cards. Read-only; opens the completed scorecard. */}
+      {/* Archived quarterly scorecards — only the manager reviewed, their supervisor
+          and super admins see them. Read-only; opens the completed scorecard. */}
       <Card className="p-4 mb-5">
         <div className="flex items-center justify-between">
           <div className="text-sm font-medium text-ink">Archived quarterly scorecards</div>

@@ -2,7 +2,8 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { isSuperAdmin, type SessionUser } from "@/lib/auth";
 import { matchEmployeeByName } from "@/lib/people";
-import { postSystemThread, employeeRecipient, hrRecipients } from "@/lib/threads";
+import { postSystemThread, employeeRecipient } from "@/lib/threads";
+import { reviewAudience, canConductReview, superAdminRecipients } from "@/lib/review-access";
 import {
   METRICS, RATING_ITEMS, COMMENT_PROMPTS, TIERS, scoreReview, speedStatusFromData, tierWithoutOverrides, normRouteType, serviceCancelPct,
   type Inputs, type MetricKey, type TargetOverride,
@@ -78,33 +79,45 @@ async function run() {
 }
 
 // ── Access ─────────────────────────────────────────────────────────────────────
-type ReviewLite = { branch: string | null; employeeId: string | null; status: string };
+// COO 2026-12-08: a review is seen only by the supervisor providing it, the person
+// reviewed and super admins — nobody else unless the technician is their direct
+// report. So the technician's direct supervisor on the org chart conducts it; when
+// no supervisor is on file, the technician's branch manager stands in (so no review
+// is orphaned). HR flags, senior leadership and team-scoped admins get no access by
+// role alone. The technician sees their own once it's approved.
+type ReviewLite = { branch: string | null; employeeId: string | null; status: string; approvedByUserId?: string | null };
 async function supervisorOf(employeeId: string | null): Promise<{ id: string; name: string } | null> {
   if (!employeeId) return null;
   const e = await prisma.employee.findUnique({ where: { id: employeeId }, select: { reportsTo: { select: { id: true, name: true } } } });
   return e?.reportsTo ?? null;
 }
+function branchStandIn(user: SessionUser, r: ReviewLite, hasSupervisor: boolean): boolean {
+  return !hasSupervisor && user.role === "manager" && !!user.branch && user.branch === r.branch;
+}
 export async function canEditReview(user: SessionUser, r: ReviewLite): Promise<boolean> {
-  if (user.role === "admin") return true;
-  if (user.role === "manager" && user.branch && user.branch === r.branch) return true;
-  const sup = await supervisorOf(r.employeeId);
-  return !!sup && !!user.employeeId && sup.id === user.employeeId;
+  const a = await reviewAudience(user);
+  if (canConductReview(a, { employeeId: r.employeeId, reviewerUserId: r.approvedByUserId ?? null })) return true;
+  return branchStandIn(user, r, !!(await supervisorOf(r.employeeId)));
 }
 export async function canViewReview(user: SessionUser, r: ReviewLite): Promise<boolean> {
   if (await canEditReview(user, r)) return true;
-  if (user.hrAccess || user.seniorLeadership) return true;
   return !!user.employeeId && user.employeeId === r.employeeId && (r.status === "approved" || r.status === "acknowledged");
 }
 
-/** Reviews this user should complete (or monitor, for admins). */
+/** Reviews this user should complete (all of them for super admins). */
 export async function reviewsForUser(user: SessionUser, year = REVIEW_YEAR) {
   await ensureTechReviews();
   const all = await prisma.techReview.findMany({ where: { year }, orderBy: [{ branch: "asc" }, { technicianName: "asc" }] });
-  if (user.role === "admin" || user.hrAccess || user.seniorLeadership) return all;
-  const supervised = user.employeeId
-    ? new Set((await prisma.employee.findMany({ where: { reportsToId: user.employeeId }, select: { id: true } })).map((e) => e.id))
-    : new Set<string>();
-  return all.filter((r) => (user.role === "manager" && user.branch && r.branch === user.branch) || (r.employeeId && supervised.has(r.employeeId)));
+  const a = await reviewAudience(user);
+  if (a.superAdmin) return all;
+  const ids = all.map((r) => r.employeeId).filter((x): x is string => !!x);
+  const withSupervisor = new Set(
+    (await prisma.employee.findMany({ where: { id: { in: ids }, reportsToId: { not: null } }, select: { id: true } })).map((e) => e.id),
+  );
+  return all.filter((r) =>
+    canConductReview(a, { employeeId: r.employeeId, reviewerUserId: r.approvedByUserId }) ||
+    branchStandIn(user, r, !!r.employeeId && withSupervisor.has(r.employeeId)),
+  );
 }
 
 export async function reviewForEmployee(employeeId: string, year = REVIEW_YEAR) {
@@ -283,11 +296,11 @@ export async function approveReview(id: string, user: SessionUser, signedName: s
     data: { status: "approved", score: res.score, tier: res.tier, increasePct: res.increasePct, snapshot: JSON.stringify(snapshot),
       approvedAt: new Date(), approvedByUserId: user.id, approvedByName: signedName.trim() },
   });
-  // Notify HR (April) and the technician — best-effort.
+  // Notify the super admins (Chris, Julie, April) and the technician — best-effort.
   try {
     const href = `/reviews/technician/${id}`;
     const tierLabel = res.tier ? TIERS[res.tier].label : "";
-    const hr = await hrRecipients(user.id);
+    const hr = await superAdminRecipients(user.id); // reviews: super admins only (COO 2026-12-08)
     if (hr.length) await postSystemThread({
       subject: `Annual review approved: ${r.technicianName}`,
       body: `${signedName.trim()} approved ${r.technicianName}'s ${r.year} annual review (route ${r.route}). Result: ${tierLabel}. Recommended increase: ${recLine}${rec.reason ? ` (${rec.reason})` : ""}.`,
@@ -326,7 +339,7 @@ export async function reopenReview(id: string, user: SessionUser, reason: string
 }
 
 export async function uploadCompensation(user: SessionUser, rows: { technician: string; data: CompYtd }[], year = REVIEW_YEAR) {
-  if (!isSuperAdmin(user) && !user.hrAccess) throw new Error("Super admins and HR only");
+  if (!isSuperAdmin(user)) throw new Error("Super admins only");
   const data = await loadReviewData(year);
   const known = new Set(data?.technicians.map((t) => t.technician) ?? []);
   const saved: string[] = []; const unknown: string[] = [];

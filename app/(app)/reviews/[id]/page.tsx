@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { PageHeader, Card } from "@/components/ui";
 import PrintButton from "@/components/PrintButton";
 import { requireUser, homePath, isSuperAdmin } from "@/lib/auth";
-import { isHrDirector } from "@/lib/personnel";
+import { reviewAudience, canSeeReview } from "@/lib/review-access";
 import { REVIEW_LABEL, STATUS_LABEL, parseResponses, reviewById, getReviewForm, templateForEmployee } from "@/lib/review";
 import { branchLabel } from "@/lib/management";
 import { dateShort } from "@/lib/format";
@@ -18,12 +18,15 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   const review = await reviewById(id);
   if (!review) notFound();
 
-  // HR director OR any super admin may administer a review (Julie = Chris = April).
-  const hr = isHrDirector(user) || isSuperAdmin(user);
-  const canManageTemplate = hr || !!user.hrAccess; // HR director / super admin OR HR-flag holders
+  // COO 2026-12-08: a review is visible ONLY to the reviewer, the person reviewed,
+  // their direct supervisor (org chart) and super admins. Super admins administer it;
+  // the direct supervisor (when not the assigned reviewer) gets a read-only view.
+  const hr = isSuperAdmin(user);
+  const canManageTemplate = hr;
   const isReviewer = !!review.reviewerUserId && review.reviewerUserId === user.id;
   const isSubjectEmployee = !!user.employeeId && user.employeeId === review.employeeId;
-  if (!hr && !isReviewer && !isSubjectEmployee) redirect(homePath(user));
+  const audience = await reviewAudience(user);
+  if (!canSeeReview(audience, { employeeId: review.employeeId, reviewerUserId: review.reviewerUserId })) redirect(homePath(user));
 
   const resolvedTemplate = review.template ?? templateForEmployee(review.employee) ?? "technician";
   const form = getReviewForm(resolvedTemplate, review.type);

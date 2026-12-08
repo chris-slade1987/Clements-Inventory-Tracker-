@@ -1,5 +1,6 @@
 import Link from "next/link";
 import ProfileReviewCard from "@/components/tech-review/ProfileReviewCard";
+import { reviewAudience, canSeeReview, visibleRecords } from "@/lib/review-access";
 import { notFound, redirect } from "next/navigation";
 import { Card, PageHeader } from "@/components/ui";
 import PrintButton from "@/components/PrintButton";
@@ -55,7 +56,11 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
   if (scope && !scope.has(id)) notFound();
   const detail = await employeeDetail(id);
   if (!detail) notFound();
-  const { employee: e, inspections, rideAlongs, training, records, assigned, branchAudits, avgPct, grade } = detail;
+  const { employee: e, inspections, rideAlongs, training, assigned, branchAudits, avgPct, grade } = detail;
+  // Reviews (and filed review records) are seen only by the reviewer, the person
+  // reviewed, their direct supervisor and super admins (COO 2026-12-08).
+  const audience = await reviewAudience(user);
+  const records = visibleRecords(audience, detail.records);
   const login = await prisma.user.findFirst({ where: { employeeId: e.id }, select: { id: true, accessLevel: true, email: true } });
   // Reporting line — supervisor + direct reports (reflects org-chart moves).
   const supervisor = e.reportsToId
@@ -66,7 +71,7 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
     select: { id: true, name: true, title: true, role: true },
     orderBy: { name: "asc" },
   });
-  const reviews = await reviewsForEmployee(e.id);
+  const reviews = (await reviewsForEmployee(e.id)).filter((r) => canSeeReview(audience, r));
   const empReminders = await remindersForEmployee(e.id);
   const licenses = await documentsForEmployee(e.id);
   const sep = await separationForEmployee(e.id);

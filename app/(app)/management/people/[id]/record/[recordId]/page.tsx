@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { visibleEmployeeIds } from "@/lib/org";
 import PrintButton from "@/components/PrintButton";
 import RecordDocument from "@/components/RecordDocument";
+import { reviewAudience, visibleRecords } from "@/lib/review-access";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,9 @@ export default async function RecordPrintPage({ params }: { params: Promise<{ id
     const scope = await visibleEmployeeIds(user);
     if (scope && !scope.has(id)) notFound();
   }
+  // A filed review (new-hire, scorecard, Sales Director, annual technician) is seen
+  // only by the person reviewed, their direct supervisor and super admins.
+  if (!visibleRecords(await reviewAudience(user), [record]).length) notFound();
 
   return (
     <>

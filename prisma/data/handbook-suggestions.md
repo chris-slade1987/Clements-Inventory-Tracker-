@@ -252,3 +252,23 @@ Questions for HR/legal:
 1. Should the handbook mention the annual technician review alongside the semi-annual review?
 2. Should the handbook describe the commission-increase tiers or the speeding gate as policy, or should they stay as operating practice?
 3. The employee acknowledgment says "I have reviewed and discussed the contents of this evaluation with my supervisor." Is any further language needed, for example that a signature means receipt, not agreement?
+
+---
+
+### Employment file access vs. portal review privacy (2026-12-08)
+
+*For HR/legal review. The handbook was not changed.*
+
+The handbook's personnel-file passage says: "Your immediate supervisor, Director of Human Resources and the Executive Team are entitled to view your employment file."
+
+The portal now applies a narrower rule to **reviews** (30/60-day new-hire reviews, the quarterly manager scorecard, the Sales Director quarterly review and the annual technician review). A review, including its filed copy on the profile, is visible only to:
+
+- the person reviewed;
+- the supervisor giving it (the assigned reviewer, or the person's direct supervisor on the org chart); and
+- the super admins (Chris, Julie, April; April is the Director of HR).
+
+Other Executive Team members, senior leadership, HR-flag holders and other managers no longer see a review unless the person reports directly to them. Other personnel records (write-ups, notes, recognition, accidents) are unchanged.
+
+Questions for HR/legal:
+1. Should the handbook say that performance reviews are restricted to the employee, their supervisor and designated administrators, or is the broader "Executive Team" wording intended to stay as policy?
+2. If the Executive Team must keep access to reviews as policy, should the portal rule be widened to match? Engineering would need a decision on who counts as the Executive Team.

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
-import { getSessionUser, branchLocked } from "@/lib/auth";
+import { getSessionUser, branchLocked, isSuperAdmin } from "@/lib/auth";
+import { scorecardAccess } from "@/lib/review-access";
 import {
   hasRequiredSignatures,
   finalizeScorecard,
@@ -41,8 +42,7 @@ function reqBase(req: Request): string {
 //               stakeholders that the published version changed.
 export async function POST(req: Request) {
   const user = await getSessionUser();
-  if (!user || (user.role !== "admin" && user.role !== "manager"))
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!user) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const body = await req.json().catch(() => null);
   const action = str(body?.action);
@@ -53,7 +53,7 @@ export async function POST(req: Request) {
   // ---- prepareQuarter (admin) — bulk-draft EVERY branch for the quarter -------
   // No single branch; seeds each branch's draft Met/Not from the computed numbers.
   if (action === "prepareQuarter") {
-    if (user.role !== "admin") return NextResponse.json({ error: "Admin only." }, { status: 403 });
+    if (!isSuperAdmin(user)) return NextResponse.json({ error: "Admin only." }, { status: 403 });
     if (!year || !quarter) return NextResponse.json({ error: "Missing year or quarter." }, { status: 400 });
     const { prepareQuarter } = await import("@/lib/scorecard-prepare");
     const results = await prepareQuarter(year, quarter);
@@ -72,10 +72,15 @@ export async function POST(req: Request) {
     include: { signatures: true },
   });
   const isArchived = existing?.status === "archived";
+  // Manager reviews are seen only by the manager reviewed, their direct supervisor
+  // and super admins (COO 2026-12-08). The supervisor or a super admin conducts it;
+  // the manager signs their own line.
+  const acc = await scorecardAccess(user, branch, existing?.managerName ?? null);
+  if (!acc.see) return NextResponse.json({ error: "Only the manager reviewed, their supervisor, or a super admin can open this review." }, { status: 403 });
 
   // ---- reopen (admin only) — un-archive a completed review to edit it --------
   if (action === "reopen") {
-    if (user.role !== "admin") return NextResponse.json({ error: "Admin only." }, { status: 403 });
+    if (!acc.conduct) return NextResponse.json({ error: "Only the manager's supervisor or a super admin can do that." }, { status: 403 });
     if (!existing || existing.status !== "archived")
       return NextResponse.json({ error: "Only an archived review can be reopened." }, { status: 400 });
     // Clear signatures + token: an edit invalidates the prior sign-off, so both
@@ -104,7 +109,7 @@ export async function POST(req: Request) {
 
   // ---- save (header + narrative) — DRAFT only --------------------------------
   if (action === "save") {
-    if (user.role !== "admin") return NextResponse.json({ error: "Admin only." }, { status: 403 });
+    if (!acc.conduct) return NextResponse.json({ error: "Only the manager's supervisor or a super admin can do that." }, { status: 403 });
     if (existing && existing.status !== "draft")
       return NextResponse.json({ error: "Published — reopen to a draft before editing." }, { status: 409 });
     const data: Record<string, unknown> = {};
@@ -125,7 +130,7 @@ export async function POST(req: Request) {
 
   // ---- publish (draft → final) — supervisor signs, manager is emailed --------
   if (action === "publish") {
-    if (user.role !== "admin") return NextResponse.json({ error: "Admin only." }, { status: 403 });
+    if (!acc.conduct) return NextResponse.json({ error: "Only the manager's supervisor or a super admin can do that." }, { status: 403 });
     const supervisorName = str(body?.supervisorName) ?? user.name;
     const supervisorTitle = str(body?.supervisorTitle) ?? "Supervisor";
     if (existing && existing.status === "final")
@@ -150,7 +155,7 @@ export async function POST(req: Request) {
 
   // ---- resend (admin) — re-email the manager the sign link for a FINAL review -
   if (action === "resend") {
-    if (user.role !== "admin") return NextResponse.json({ error: "Admin only." }, { status: 403 });
+    if (!acc.conduct) return NextResponse.json({ error: "Only the manager's supervisor or a super admin can do that." }, { status: 403 });
     if (!existing || existing.status !== "final")
       return NextResponse.json({ error: "Only a published scorecard that is awaiting the manager's signature can be resent." }, { status: 400 });
     // Reuse the live token; mint a fresh one only if it was consumed/cleared.
@@ -165,7 +170,7 @@ export async function POST(req: Request) {
 
   // ---- unpublish (admin) — FINAL → draft to correct an unsigned scorecard -----
   if (action === "unpublish") {
-    if (user.role !== "admin") return NextResponse.json({ error: "Admin only." }, { status: 403 });
+    if (!acc.conduct) return NextResponse.json({ error: "Only the manager's supervisor or a super admin can do that." }, { status: 403 });
     if (!existing || existing.status !== "final")
       return NextResponse.json({ error: "Only a published scorecard that is awaiting the manager's signature can be un-published." }, { status: 400 });
     // The manager hasn't signed (a signed pair auto-archives), so nothing was
@@ -189,8 +194,10 @@ export async function POST(req: Request) {
     // an admin/exec — never by the branch manager themselves. This stops a manager
     // self-signing both lines, which would finalize the review and trigger the
     // bonus-payout notice. A branch-locked manager may only sign the manager line.
-    if (role === "reviewer" && branchLocked(user))
+    if (role === "reviewer" && (!acc.conduct || branchLocked(user)))
       return NextResponse.json({ error: "The supervisor signature must come from the reviewer assigned by HR, not the branch manager." }, { status: 403 });
+    if (role === "manager" && !acc.conduct && !acc.isReviewee)
+      return NextResponse.json({ error: "Only the manager reviewed (or their supervisor) can sign the manager line." }, { status: 403 });
     if (!typedName) return NextResponse.json({ error: "Type the signer's full name." }, { status: 400 });
 
     const review = existing ?? await prisma.scorecardReview.create({ data: { year, quarter, branch } });

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import ProfileReviewCard from "@/components/tech-review/ProfileReviewCard";
+import { reviewAudience, canSeeReview, visibleRecords } from "@/lib/review-access";
 import { notFound, redirect } from "next/navigation";
 import { Card, PageHeader } from "@/components/ui";
 import { requireUser, branchLocked } from "@/lib/auth";
@@ -50,13 +51,17 @@ export default async function TeamMemberPage({ params }: { params: Promise<{ id:
   const { id } = await params;
   const detail = await employeeDetail(id);
   if (!detail) notFound();
-  const { employee: e, inspections, rideAlongs, training, records, assigned, avgPct, grade } = detail;
+  const { employee: e, inspections, rideAlongs, training, assigned, avgPct, grade } = detail;
+  // Reviews (and filed review records) are seen only by the reviewer, the person
+  // reviewed, their direct supervisor and super admins (COO 2026-12-08).
+  const audience = await reviewAudience(user);
+  const records = visibleRecords(audience, detail.records);
   const routeNumber = e.routeNumber ?? routeNumberFor({ name: e.name, nickname: e.nickname, branch: e.branch });
 
   // Branch-scoped: a branch manager may only open profiles of their own team.
   if (branchLocked(user) && e.branch !== user.branch) redirect("/my-branch/team");
 
-  const [reviews, empReminders, licenses, empAbsences, supervisor, directReports] = await Promise.all([
+  const [allReviews, empReminders, licenses, empAbsences, supervisor, directReports] = await Promise.all([
     reviewsForEmployee(e.id),
     remindersForEmployee(e.id),
     documentsForEmployee(e.id),
@@ -70,6 +75,8 @@ export default async function TeamMemberPage({ params }: { params: Promise<{ id:
       orderBy: { name: "asc" },
     }),
   ]);
+
+  const reviews = allReviews.filter((r) => canSeeReview(audience, r));
 
   const canManage = user.role === "admin" || user.hrAccess || (user.role === "manager" && !!user.branch && user.branch === e.branch);
 
