@@ -116,6 +116,10 @@ export default function CheckInClient({
   );
   const [subtotal, setSubtotal] = useState<number | null>(initialDraft?.subtotal ?? null);
   const [total, setTotal] = useState<number | null>(initialDraft?.total ?? null);
+  // Tax & freight from the invoice footer (reader), saved on the invoice so the
+  // Purchases report can include or exclude them.
+  const [salesTax, setSalesTax] = useState<number | null>(null);
+  const [freight, setFreight] = useState<number | null>(null);
   const [filePath, setFilePath] = useState<string | null>(initialDraft?.filePath ?? null);
   const [lines, setLines] = useState<ReviewLine[] | null>(() =>
     initialDraft ? (initialDraft.lines.length ? initialDraft.lines.map((l) => toReviewLine(l)) : [blankLine()]) : null
@@ -190,6 +194,8 @@ export default function CheckInClient({
     setInvoiceDate(new Date().toISOString().slice(0, 10));
     setSubtotal(null);
     setTotal(null);
+    setSalesTax(null);
+    setFreight(null);
     setFilePath(null);
     setError(null);
     setLines([blankLine()]);
@@ -274,6 +280,8 @@ export default function CheckInClient({
       setInvoiceDate(inv.invoiceDate ?? new Date().toISOString().slice(0, 10));
       setSubtotal(inv.subtotal ?? null);
       setTotal(inv.total ?? null);
+      setSalesTax(inv.salesTax ?? null);
+      setFreight(inv.freight ?? null);
       setFilePath(data.filePath ?? null);
       setLines(
         inv.lines.map((l: ReviewLine & { description: string }, i: number) => ({
@@ -345,6 +353,8 @@ export default function CheckInClient({
         invoiceDate,
         subtotal,
         total,
+        salesTax,
+        freight,
         allowDuplicate: opts?.allowDuplicate ?? false,
         lines: lines.map((l) => ({
           productId: l.productId && l.productId !== "__new__" ? l.productId : null,
@@ -424,6 +434,8 @@ export default function CheckInClient({
     setInvoiceDate("");
     setSubtotal(null);
     setTotal(null);
+    setSalesTax(null);
+    setFreight(null);
     setError(null);
     setChatMessages([]);
     setChatInput("");

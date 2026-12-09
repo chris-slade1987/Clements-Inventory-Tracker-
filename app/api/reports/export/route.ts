@@ -2,15 +2,11 @@ import { getSessionUser, branchLocked, type SessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
   dispersalsDetail,
-  last3MonthsRange,
   onHandByProduct,
   onHandSnapshot,
   parseFilters,
   productCostMap,
-  purchasesDetail,
-  spendByCategory,
-  spendByDistributor,
-  spendMonthlyTrend,
+  purchasesReport,
   warehouseMetrics,
   type ReportFilters,
 } from "@/lib/reporting";
@@ -42,7 +38,8 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const sp = Object.fromEntries(url.searchParams.entries());
   const filters = parseFilters(sp);
-  const view = sp.view ?? "overview";
+  // Spend was folded into Purchases (COO 2026-12-09).
+  const view = sp.view === "spend" ? "purchases" : sp.view ?? "overview";
 
   if (view === "overview") return overviewCsv(filters);
 
@@ -52,23 +49,16 @@ export async function GET(req: Request) {
   const now = new Date();
   let from = filters.from;
   let to = filters.to;
-  if ((view === "purchases" || view === "dispersals" || view === "spend") && !from && !to) {
-    if (view === "spend") {
-      const r = last3MonthsRange(now);
-      from = r.from;
-      to = r.to;
-    } else {
-      // Match the page: Purchases/Dispersals default to THIS month (through today).
-      from = new Date(now.getFullYear(), now.getMonth(), 1);
-      to = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
-    }
+  if ((view === "purchases" || view === "dispersals") && !from && !to) {
+    // Match the page: Purchases/Dispersals default to THIS month (through today).
+    from = new Date(now.getFullYear(), now.getMonth(), 1);
+    to = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
   }
   const asOf = view === "onhand" ? filters.asOf ?? now : filters.asOf;
   const scoped: ReportFilters = { ...filters, from, to, asOf, warehouseId: detailWarehouseId };
 
   if (view === "purchases") return purchasesCsv(scoped);
   if (view === "dispersals") return dispersalsCsv(scoped);
-  if (view === "spend") return spendCsv(scoped);
   if (view === "onhand") return onhandCsv(scoped, user, locked);
   return overviewCsv(filters);
 }
@@ -102,37 +92,46 @@ async function overviewCsv(filters: ReportFilters): Promise<Response> {
   return respond(lines, "clements-report.csv");
 }
 
-// ---- Purchases detail -------------------------------------------------
+// ---- Purchases (one report: detail + spend summaries) ---------------
 async function purchasesCsv(f: ReportFilters): Promise<Response> {
-  const detail = await purchasesDetail(f);
+  const rep = await purchasesReport(f, !!f.taxFreight);
+  const tf = rep.includeTaxFreight;
   const lines: string[] = [];
-  lines.push("CanopyOS — Purchases (check-in) detail");
+  lines.push("CanopyOS — Purchases (check-in)");
   lines.push(row(["Range", f.from ? d10(f.from) : "all", "to", f.to ? d10(f.to) : "all"]));
+  lines.push(row(["Tax & freight", tf ? "included" : rep.taxFreightBlocked && f.taxFreight ? "excluded (category/product filter on)" : "excluded"]));
   lines.push("");
-  lines.push(row(["Date", "Distributor", "Invoice #", "Branch", "Product", "Qty", "Unit", "Unit cost", "Line total"]));
-  for (const inv of detail.invoices) {
+  lines.push(row(["Products $", m2(rep.productTotal), "Tax & freight $", tf ? m2(rep.taxFreightTotal) : "", "Total $", m2(rep.total), "Invoices", rep.invoices.length]));
+  lines.push("");
+  lines.push("By month");
+  lines.push(row(["Month", "Products $", ...(tf ? ["Tax & freight $"] : []), "Total $"]));
+  for (const m of rep.byMonth) lines.push(row([m.label, m2(m.products), ...(tf ? [m2(m.taxFreight)] : []), m2(m.total)]));
+  lines.push("");
+  lines.push("By distributor");
+  lines.push(row(["Distributor", "Invoices", "Products $", ...(tf ? ["Tax & freight $"] : []), "Total $"]));
+  for (const d of rep.byDistributor) lines.push(row([d.label, d.invoices, m2(d.products), ...(tf ? [m2(d.taxFreight)] : []), m2(d.total)]));
+  lines.push("");
+  lines.push("By chemical category");
+  lines.push(row(["Category", "Total $"]));
+  for (const c of rep.byCategory) lines.push(row([c.category, m2(c.total)]));
+  lines.push("");
+  lines.push("By branch");
+  lines.push(row(["Branch", "Products $", ...(tf ? ["Tax & freight $"] : []), "Total $"]));
+  for (const b of rep.branchTotals) lines.push(row([b.warehouseName, m2(b.products), ...(tf ? [m2(b.taxFreight)] : []), m2(b.total)]));
+  lines.push(row(["Grand total", m2(rep.productTotal), ...(tf ? [m2(rep.taxFreightTotal)] : []), m2(rep.total)]));
+  lines.push("");
+  lines.push("Invoice lines");
+  lines.push(row(["Date", "Distributor", "Invoice #", "Branch", "Product", "Category", "Qty", "Unit", "Unit cost", "Line total"]));
+  for (const inv of rep.invoices) {
     for (const l of inv.lines) {
-      lines.push(
-        row([
-          d10(l.date),
-          l.distributor,
-          l.invoiceNumber,
-          l.warehouseName,
-          l.product,
-          l.qty,
-          l.unit ?? "",
-          l.unitCost == null ? "" : m2(l.unitCost),
-          m2(l.lineTotal),
-        ])
-      );
+      lines.push(row([d10(l.date), l.distributor, l.invoiceNumber, l.warehouseName, l.product, l.category, l.qty, l.unit ?? "", l.unitCost == null ? "" : m2(l.unitCost), m2(l.lineTotal)]));
     }
-    lines.push(row(["", "", inv.invoiceNumber, "", "Invoice subtotal", "", "", "", m2(inv.subtotal)]));
+    lines.push(row(["", "", inv.invoiceNumber, "", "Products subtotal", "", "", "", "", m2(inv.subtotal)]));
+    if (tf) {
+      lines.push(row(["", "", inv.invoiceNumber, "", "Tax & freight", "", "", "", "", m2(inv.taxFreight)]));
+      lines.push(row(["", "", inv.invoiceNumber, "", "Invoice total", "", "", "", "", m2(inv.subtotal + inv.taxFreight)]));
+    }
   }
-  lines.push("");
-  lines.push("Branch subtotals");
-  lines.push(row(["Branch", "Purchases $"]));
-  for (const b of detail.byBranch) lines.push(row([b.warehouseName, m2(b.subtotal)]));
-  lines.push(row(["Grand total", m2(detail.grandTotal)]));
   return respond(lines, "clements-purchases.csv");
 }
 
@@ -155,34 +154,6 @@ async function dispersalsCsv(f: ReportFilters): Promise<Response> {
     lines.push(row([d10(l.date), l.warehouseName, l.technician, l.product, l.qty, l.unit ?? "", m2(l.value)]));
   }
   return respond(lines, "clements-dispersals.csv");
-}
-
-// ---- Spend by distributor / category ----------------------------------
-async function spendCsv(f: ReportFilters): Promise<Response> {
-  const from = f.from ?? new Date(0);
-  const [byDistributor, byCategory, trend] = await Promise.all([
-    spendByDistributor(from, f.to, f.warehouseId, f.distributor),
-    spendByCategory(from, f.to, f.warehouseId, f.distributor),
-    spendMonthlyTrend(from, f.to, f.warehouseId, f.distributor),
-  ]);
-  const lines: string[] = [];
-  lines.push("CanopyOS — Spend by distributor / category");
-  lines.push(row(["Range", f.from ? d10(f.from) : "all", "to", f.to ? d10(f.to) : "all"]));
-  lines.push("");
-  lines.push("Spend by distributor");
-  lines.push(row(["Distributor", "Invoices", "Total $"]));
-  for (const d of byDistributor) lines.push(row([d.distributor, d.invoices, m2(d.total)]));
-  lines.push(row(["Total", byDistributor.reduce((s, r) => s + r.invoices, 0), m2(byDistributor.reduce((s, r) => s + r.total, 0))]));
-  lines.push("");
-  lines.push("Spend by category");
-  lines.push(row(["Category", "Total $"]));
-  for (const c of byCategory) lines.push(row([c.label, m2(c.value)]));
-  lines.push(row(["Total", m2(byCategory.reduce((s, r) => s + r.value, 0))]));
-  lines.push("");
-  lines.push("Monthly trend");
-  lines.push(row(["Month", "Total $"]));
-  for (const t of trend) lines.push(row([t.label, m2(t.total)]));
-  return respond(lines, "clements-spend.csv");
 }
 
 // ---- On-hand snapshot -------------------------------------------------

@@ -9,13 +9,15 @@ const EXTRACT_PROMPT = `You are reading a distributor invoice for a pest-control
   "distributor": string | null,
   "subtotal": number | null,
   "total": number | null,
+  "sales_tax": number | null,      // sales tax charged on the invoice
+  "freight": number | null,        // freight / shipping / delivery / fuel surcharge charges
   "lines": [
     { "description": string, "quantity": number, "unit": string | null, "unit_price": number | null, "line_total": number | null }
   ]
 }
 
 Rules:
-- Only include real product line items (skip tax, freight, and subtotal rows).
+- Only include real product line items (skip tax, freight, and subtotal rows) — report tax and freight in sales_tax and freight instead.
 - quantity and prices are numbers (no currency symbols).
 - If a field is unknown, use null.
 - Respond with ONLY the JSON object, no prose, no code fences.`;
@@ -115,6 +117,8 @@ function normalize(raw: Record<string, unknown>): ParsedInvoice {
     distributor: raw.distributor != null ? String(raw.distributor) : null,
     subtotal: num(raw.subtotal),
     total: num(raw.total),
+    salesTax: num(raw.sales_tax),
+    freight: num(raw.freight),
     lines,
     source: "claude",
   };

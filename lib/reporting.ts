@@ -9,7 +9,9 @@ export type ReportFilters = {
   warehouseId?: string;
   category?: string;
   // Tabbed Reports hub additions.
-  view?: string; // overview | purchases | dispersals | spend | onhand
+  view?: string; // overview | purchases | dispersals | onhand (spend folded into purchases 2026-12-09)
+  /** Purchases: add invoice sales tax + freight to the totals. */
+  taxFreight?: boolean;
   distributor?: string; // Purchases / Spend filter
   technicianId?: string; // Dispersals filter
   asOf?: Date; // On-hand snapshot "as of" date (inclusive, end of day)
@@ -841,6 +843,7 @@ export function parseFilters(sp: Record<string, string | undefined>): ReportFilt
     view: sp.view || undefined,
     distributor: sp.distributor || undefined,
     technicianId: sp.technicianId || undefined,
+    taxFreight: sp.taxFreight === "1",
     asOf: asOf && !isNaN(asOf.getTime()) ? asOf : undefined,
   };
 }
@@ -877,6 +880,8 @@ export type PurchaseLineRow = {
   unit: string | null;
   unitCost: number | null;
   lineTotal: number;
+  /** Chemical category of the matched product ("Unmatched" when no product). */
+  category: string;
 };
 export type PurchaseInvoiceGroup = {
   invoiceId: string;
@@ -886,7 +891,10 @@ export type PurchaseInvoiceGroup = {
   warehouseId: string;
   warehouseName: string;
   lines: PurchaseLineRow[];
+  /** Product lines only (net of reversals). */
   subtotal: number;
+  /** Sales tax + freight on the invoice header (0 when none or not on file). */
+  taxFreight: number;
 };
 export type BranchSubtotal = { warehouseId: string; warehouseName: string; subtotal: number };
 export type PurchasesDetail = {
@@ -894,6 +902,14 @@ export type PurchasesDetail = {
   byBranch: BranchSubtotal[];
   grandTotal: number;
 };
+
+/** Sales tax + freight from an invoice header: the itemized fields when present,
+ *  else total − subtotal (what the invoice reader captured), else 0. */
+export function invoiceTaxFreight(inv: { salesTax?: number | null; freight?: number | null; subtotal?: number | null; total?: number | null }): number {
+  if (inv.salesTax != null || inv.freight != null) return Math.max(0, (inv.salesTax ?? 0) + (inv.freight ?? 0));
+  if (inv.total != null && inv.subtotal != null && inv.total - inv.subtotal > 0.005) return Math.round((inv.total - inv.subtotal) * 100) / 100;
+  return 0;
+}
 
 /**
  * Confirmed distributor receipts as one row per invoice line, grouped by invoice
@@ -921,7 +937,7 @@ export async function purchasesDetail(f: ReportFilters): Promise<PurchasesDetail
       lineTotal: true,
       descriptionRaw: true,
       productId: true,
-      product: { select: { name: true } },
+      product: { select: { name: true, category: true } },
       invoice: {
         select: {
           id: true,
@@ -930,6 +946,10 @@ export async function purchasesDetail(f: ReportFilters): Promise<PurchasesDetail
           invoiceDate: true,
           warehouseId: true,
           warehouse: { select: { name: true } },
+          subtotal: true,
+          total: true,
+          salesTax: true,
+          freight: true,
         },
       },
     },
@@ -984,6 +1004,7 @@ export async function purchasesDetail(f: ReportFilters): Promise<PurchasesDetail
         warehouseName: rowWarehouseName,
         lines: [],
         subtotal: 0,
+        taxFreight: invoiceTaxFreight(inv),
       } as PurchaseInvoiceGroup);
     g.lines.push({
       invoiceId: inv.id,
@@ -998,6 +1019,7 @@ export async function purchasesDetail(f: ReportFilters): Promise<PurchasesDetail
       unit: l.unit ?? null,
       unitCost: l.unitPrice ?? null,
       lineTotal,
+      category: l.product ? l.product.category || "Other" : "Unmatched",
     });
     g.subtotal += lineTotal;
     byInvoice.set(inv.id, g);
@@ -1020,6 +1042,71 @@ export async function purchasesDetail(f: ReportFilters): Promise<PurchasesDetail
     invoices,
     byBranch: [...byBranch.values()].sort((a, b) => a.warehouseName.localeCompare(b.warehouseName)),
     grandTotal,
+  };
+}
+
+// ---- Purchases report (detail + spend summaries) ----------------------
+// COO 2026-12-09: Purchases and Spend were two reports over the same invoices with
+// different defaults and rules, so their totals disagreed. They are now ONE report
+// built from `purchasesDetail` (confirmed invoices, net of Reconcile reversals,
+// honoring branch / distributor / category / product), with an "Include tax &
+// freight" switch. Tax & freight live on the invoice header, so they can't be split
+// by category or product: while either filter is on they're left out.
+export type PurchasesSummaryRow = { key: string; label: string; invoices: number; products: number; taxFreight: number; total: number };
+export type PurchasesReport = PurchasesDetail & {
+  includeTaxFreight: boolean;
+  /** Tax & freight can't be applied (category / product filter on). */
+  taxFreightBlocked: boolean;
+  productTotal: number;
+  taxFreightTotal: number;
+  total: number;
+  byDistributor: PurchasesSummaryRow[];
+  byCategory: { category: string; total: number }[];
+  byMonth: { month: string; label: string; products: number; taxFreight: number; total: number }[];
+  branchTotals: { warehouseId: string; warehouseName: string; products: number; taxFreight: number; total: number }[];
+};
+
+export async function purchasesReport(f: ReportFilters, includeTaxFreight: boolean): Promise<PurchasesReport> {
+  const detail = await purchasesDetail(f);
+  const taxFreightBlocked = !!(f.category || f.productId);
+  const withTF = includeTaxFreight && !taxFreightBlocked;
+  const tfOf = (g: PurchaseInvoiceGroup) => (withTF ? g.taxFreight : 0);
+
+  const dist = new Map<string, PurchasesSummaryRow>();
+  const cat = new Map<string, number>();
+  const month = new Map<string, { products: number; taxFreight: number }>();
+  const branch = new Map<string, { warehouseName: string; products: number; taxFreight: number }>();
+  let productTotal = 0, taxFreightTotal = 0;
+  for (const g of detail.invoices) {
+    const tf = tfOf(g);
+    productTotal += g.subtotal; taxFreightTotal += tf;
+    const d = dist.get(g.distributor) ?? { key: g.distributor, label: g.distributor, invoices: 0, products: 0, taxFreight: 0, total: 0 };
+    d.invoices++; d.products += g.subtotal; d.taxFreight += tf; d.total += g.subtotal + tf;
+    dist.set(g.distributor, d);
+    for (const l of g.lines) cat.set(l.category, (cat.get(l.category) ?? 0) + l.lineTotal);
+    const mk = `${g.date.getFullYear()}-${String(g.date.getMonth() + 1).padStart(2, "0")}`;
+    const m = month.get(mk) ?? { products: 0, taxFreight: 0 };
+    m.products += g.subtotal; m.taxFreight += tf; month.set(mk, m);
+    const b = branch.get(g.warehouseId) ?? { warehouseName: g.warehouseName, products: 0, taxFreight: 0 };
+    b.products += g.subtotal; b.taxFreight += tf; branch.set(g.warehouseId, b);
+  }
+  if (taxFreightTotal > 0) cat.set("Tax & freight", taxFreightTotal);
+  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return {
+    ...detail,
+    includeTaxFreight: withTF,
+    taxFreightBlocked,
+    productTotal,
+    taxFreightTotal,
+    total: productTotal + taxFreightTotal,
+    byDistributor: [...dist.values()].sort((a, b) => b.total - a.total),
+    byCategory: [...cat.entries()].map(([category, total]) => ({ category, total })).sort((a, b) => (a.category === "Tax & freight" ? 1 : b.category === "Tax & freight" ? -1 : b.total - a.total)),
+    byMonth: [...month.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => {
+      const [y, mo] = k.split("-").map(Number);
+      return { month: k, label: `${MON[mo - 1]} ${String(y).slice(2)}`, products: v.products, taxFreight: v.taxFreight, total: v.products + v.taxFreight };
+    }),
+    branchTotals: [...branch.entries()].map(([warehouseId, v]) => ({ warehouseId, warehouseName: v.warehouseName, products: v.products, taxFreight: v.taxFreight, total: v.products + v.taxFreight }))
+      .sort((a, b) => a.warehouseName.localeCompare(b.warehouseName)),
   };
 }
 
@@ -1126,87 +1213,6 @@ export async function dispersalsDetail(
     totalUnits,
     totalValue,
   };
-}
-
-// ---- 3) Spend by distributor / category -------------------------------
-export type DistributorSpend = { distributor: string; invoices: number; total: number };
-
-/** Spend ($) by distributor from confirmed invoices in a range. */
-export async function spendByDistributor(
-  from: Date,
-  to?: Date,
-  warehouseId?: string,
-  distributor?: string
-): Promise<DistributorSpend[]> {
-  const lines = await prisma.invoiceLine.findMany({
-    where: {
-      invoice: {
-        status: "confirmed",
-        warehouseId: warehouseId ?? undefined,
-        distributor: distributor ?? undefined,
-        invoiceDate: { gte: from, ...(to ? { lte: to } : {}) },
-      },
-    },
-    select: {
-      quantity: true,
-      unitPrice: true,
-      lineTotal: true,
-      invoice: { select: { id: true, distributor: true } },
-    },
-  });
-  const m = new Map<string, { total: number; invoices: Set<string> }>();
-  for (const l of lines) {
-    const dist = l.invoice.distributor;
-    const v = l.lineTotal ?? l.quantity * (l.unitPrice ?? 0);
-    const r = m.get(dist) ?? { total: 0, invoices: new Set<string>() };
-    r.total += v;
-    r.invoices.add(l.invoice.id);
-    m.set(dist, r);
-  }
-  return [...m.entries()]
-    .map(([dist, r]) => ({ distributor: dist, invoices: r.invoices.size, total: r.total }))
-    .sort((a, b) => b.total - a.total);
-}
-
-export type MonthlySpend = { month: string; label: string; total: number };
-
-/** Total purchase $ per calendar month across the range (confirmed invoices). */
-export async function spendMonthlyTrend(
-  from: Date,
-  to?: Date,
-  warehouseId?: string,
-  distributor?: string
-): Promise<MonthlySpend[]> {
-  const lines = await prisma.invoiceLine.findMany({
-    where: {
-      invoice: {
-        status: "confirmed",
-        warehouseId: warehouseId ?? undefined,
-        distributor: distributor ?? undefined,
-        invoiceDate: { gte: from, ...(to ? { lte: to } : {}) },
-      },
-    },
-    select: {
-      quantity: true,
-      unitPrice: true,
-      lineTotal: true,
-      invoice: { select: { invoiceDate: true } },
-    },
-  });
-  const m = new Map<string, number>();
-  for (const l of lines) {
-    const d = l.invoice.invoiceDate;
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-    const v = l.lineTotal ?? l.quantity * (l.unitPrice ?? 0);
-    m.set(key, (m.get(key) ?? 0) + v);
-  }
-  return [...m.entries()]
-    .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([month, total]) => {
-      const [y, mo] = month.split("-").map(Number);
-      const label = new Date(y, mo - 1, 1).toLocaleDateString("en-US", { month: "short", year: "numeric" });
-      return { month, label, total };
-    });
 }
 
 // ---- 4) On-hand snapshot (point-in-time, with value) ------------------

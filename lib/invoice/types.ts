@@ -14,6 +14,9 @@ export type ParsedInvoice = {
   distributor: string | null;
   subtotal: number | null;
   total: number | null;
+  /** Sales tax and freight/shipping/fuel surcharge from the invoice footer (null if none shown). */
+  salesTax?: number | null;
+  freight?: number | null;
   lines: ParsedLine[];
   /** "mock" or "claude" — surfaced in the UI so the user knows the source. */
   source: "mock" | "claude";

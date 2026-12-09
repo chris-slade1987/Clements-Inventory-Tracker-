@@ -18,6 +18,7 @@ export default function FilterBar({
   view,
   showDateRange = true,
   showAsOf = false,
+  showTaxFreight = false,
 }: {
   products: Option[];
   warehouses?: Option[];
@@ -35,6 +36,7 @@ export default function FilterBar({
     distributor?: string;
     technicianId?: string;
     asOf?: string;
+    taxFreight?: boolean;
   };
   /** If set, renders an "Export CSV" link to `${exportBase}?<current filters>`. */
   exportBase?: string;
@@ -44,6 +46,8 @@ export default function FilterBar({
   showDateRange?: boolean;
   /** Show the "As of" date input (On-hand snapshot). */
   showAsOf?: boolean;
+  /** Show the "Include tax & freight" checkbox (Purchases). */
+  showTaxFreight?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -55,8 +59,9 @@ export default function FilterBar({
   const [distributor, setDistributor] = useState(initial.distributor ?? "");
   const [technicianId, setTechnicianId] = useState(initial.technicianId ?? "");
   const [asOf, setAsOf] = useState(initial.asOf ?? "");
+  const [taxFreight, setTaxFreight] = useState(!!initial.taxFreight);
 
-  function params() {
+  function params(tf = taxFreight) {
     const p = new URLSearchParams();
     if (view) p.set("view", view);
     if (showDateRange && from) p.set("from", from);
@@ -67,6 +72,7 @@ export default function FilterBar({
     if (distributors && distributor) p.set("distributor", distributor);
     if (technicians && technicianId) p.set("technicianId", technicianId);
     if (showAsOf && asOf) p.set("asOf", asOf);
+    if (showTaxFreight && tf) p.set("taxFreight", "1");
     return p;
   }
 
@@ -104,6 +110,7 @@ export default function FilterBar({
     setDistributor("");
     setTechnicianId("");
     setAsOf("");
+    setTaxFreight(false);
     // Preserve the active view when clearing filters.
     router.push(view ? `${pathname}?view=${view}` : pathname);
   }
@@ -226,6 +233,21 @@ export default function FilterBar({
           </select>
         </label>
       </div>
+      {showTaxFreight ? (
+        <label className="mt-3 flex min-h-[44px] w-fit cursor-pointer items-center gap-2 text-sm text-ink">
+          <input
+            type="checkbox"
+            checked={taxFreight}
+            onChange={(e) => {
+              // Applies immediately, like the date presets.
+              setTaxFreight(e.target.checked);
+              router.push(`${pathname}?${params(e.target.checked).toString()}`);
+            }}
+            className="h-5 w-5 accent-brand-600"
+          />
+          Include tax &amp; freight
+        </label>
+      ) : null}
       <div className="mt-3 flex gap-2">
         <button onClick={apply} className={btn.primary}>
           Apply

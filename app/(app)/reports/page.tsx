@@ -6,7 +6,6 @@ import { prisma } from "@/lib/prisma";
 import {
   dispersedValueByWarehouse,
   distinctDistributors,
-  last3MonthsRange,
   onHandByProduct,
   onHandValueByWarehouse,
   parseFilters,
@@ -23,7 +22,6 @@ import GroupedBarChart from "@/components/GroupedBarChart";
 import WarehouseBreakdown from "@/components/WarehouseBreakdown";
 import PurchasesView from "@/components/reports/PurchasesView";
 import DispersalsView from "@/components/reports/DispersalsView";
-import SpendView from "@/components/reports/SpendView";
 import OnHandView from "@/components/reports/OnHandView";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +30,6 @@ const TABS = [
   { key: "overview", label: "Overview" },
   { key: "purchases", label: "Purchases" },
   { key: "dispersals", label: "Dispersals" },
-  { key: "spend", label: "Spend" },
   { key: "onhand", label: "On-hand" },
 ] as const;
 type ViewKey = (typeof TABS)[number]["key"];
@@ -52,7 +49,8 @@ export default async function ReportsPage({
   await ensureReceiptsLoaded(); // receipts from PestPac transfer exports land before we read
   const sp = await searchParams;
   const filters = parseFilters(sp);
-  const view: ViewKey = (TABS.find((t) => t.key === sp.view)?.key ?? "overview") as ViewKey;
+  // Spend was folded into Purchases (COO 2026-12-09) — old links land there.
+  const view: ViewKey = (TABS.find((t) => t.key === (sp.view === "spend" ? "purchases" : sp.view))?.key ?? "overview") as ViewKey;
 
   // Branch scoping — only the NEW detail reports. Overview keeps its old behavior.
   const locked = branchLocked(user);
@@ -63,19 +61,13 @@ export default async function ReportsPage({
   // Dispersals default to THIS month (through today) — not last month — so newly
   // logged check-ins/check-outs show up immediately (the report is force-dynamic,
   // so the only thing that could hide today's movements is an end-of-last-month
-  // default `to`). Spend stays last-3-months (already includes the current month).
+  // default `to`).
   const now = new Date();
   let effFrom = filters.from;
   let effTo = filters.to;
-  if ((view === "purchases" || view === "dispersals" || view === "spend") && !effFrom && !effTo) {
-    if (view === "spend") {
-      const r = last3MonthsRange(now);
-      effFrom = r.from;
-      effTo = r.to;
-    } else {
-      effFrom = new Date(now.getFullYear(), now.getMonth(), 1);
-      effTo = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
-    }
+  if ((view === "purchases" || view === "dispersals") && !effFrom && !effTo) {
+    effFrom = new Date(now.getFullYear(), now.getMonth(), 1);
+    effTo = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
   }
   const asOf = view === "onhand" ? filters.asOf ?? now : filters.asOf;
 
@@ -277,9 +269,18 @@ export default async function ReportsPage({
     distributor: filters.distributor ?? "",
     technicianId: filters.technicianId ?? "",
     asOf: asOf ? localIso(asOf) : "",
+    taxFreight: !!filters.taxFreight,
   };
 
-  const needDistributors = view === "purchases" || view === "spend";
+  // Category choices = the categories products actually carry (the catalog uses
+  // labels like "General Pest" / "Termite" beyond PRODUCT_CATEGORIES), so a
+  // filter never misses a product.
+  const categoryOptions = view === "onhand" || view === "purchases"
+    ? [...new Set(
+        (await prisma.product.findMany({ where: { category: { not: "" } }, distinct: ["category"], select: { category: true } })).map((c) => c.category),
+      )].filter((c): c is string => !!c).sort((a, b) => a.localeCompare(b))
+    : undefined;
+  const needDistributors = view === "purchases";
   const needTechnicians = view === "dispersals";
   const [distributors, technicians] = await Promise.all([
     needDistributors ? distinctDistributors() : Promise.resolve([] as string[]),
@@ -294,11 +295,9 @@ export default async function ReportsPage({
 
   const subtitle =
     view === "purchases"
-      ? "Distributor receipts (check-in), one row per invoice line."
+      ? "Distributor receipts (check-in): totals, monthly trend, by distributor and chemical category, then every invoice line."
       : view === "dispersals"
       ? "Dispersals to technicians (check-out), by technician and line item."
-      : view === "spend"
-      ? "Purchase spend by distributor and category, with a monthly trend."
       : "Point-in-time on-hand per product per branch, with dollar value.";
 
   return (
@@ -309,7 +308,7 @@ export default async function ReportsPage({
       <FilterBar
         products={products}
         warehouses={detailWarehouses}
-        categories={view === "onhand" ? PRODUCT_CATEGORIES : undefined}
+        categories={categoryOptions?.length ? categoryOptions : view === "onhand" || view === "purchases" ? PRODUCT_CATEGORIES : undefined}
         distributors={needDistributors ? distributors : undefined}
         technicians={needTechnicians ? technicians : undefined}
         initial={detailInitial}
@@ -317,14 +316,13 @@ export default async function ReportsPage({
         view={view}
         showDateRange={view !== "onhand"}
         showAsOf={view === "onhand"}
+        showTaxFreight={view === "purchases"}
       />
 
       {view === "purchases" ? (
         <PurchasesView filters={scopedFilters} />
       ) : view === "dispersals" ? (
         <DispersalsView filters={scopedFilters} cost={cost} />
-      ) : view === "spend" ? (
-        <SpendView filters={scopedFilters} />
       ) : (
         <OnHandView filters={scopedFilters} warehouses={detailWarehouses} cost={cost}
           editableWarehouseIds={onHandEditable} products={editProducts} />

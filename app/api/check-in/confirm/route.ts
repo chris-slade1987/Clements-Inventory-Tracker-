@@ -48,6 +48,8 @@ export async function POST(req: Request) {
   const invoiceDateRaw: string = body?.invoiceDate ?? "";
   const subtotal = numOrNull(body?.subtotal);
   const total = numOrNull(body?.total);
+  const salesTax = numOrNull(body?.salesTax);
+  const freight = numOrNull(body?.freight);
   const rawLines: LineIn[] = Array.isArray(body?.lines) ? body.lines : [];
 
   if (!warehouseId) {
@@ -144,6 +146,8 @@ export async function POST(req: Request) {
         filePath,
         subtotal,
         total,
+        salesTax,
+        freight,
         status: "confirmed",
         uploadedById: user.id,
       },
