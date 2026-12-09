@@ -218,7 +218,7 @@ model CheckoutLine {
   checkoutId           String    @map("checkout_id")
   productId            String    @map("product_id")
   quantity             Int
-  identifiedBy         String    @map("identified_by") // "BARCODE" | "AI_PHOTO" | "MANUAL_SEARCH" | "SHELF_QR"
+  identifiedBy         String    @map("identified_by") // "BARCODE" | "AI_PHOTO" | "MANUAL_SEARCH" | "SHELF_QR" | "INVOICE" (from the Check-In receipt)
   photoUrl             String?   @map("photo_url")
   aiConfidence         Float?    @map("ai_confidence")
   // The AI's TOP-ranked candidate at identify time (Scan Intelligence loop). Set

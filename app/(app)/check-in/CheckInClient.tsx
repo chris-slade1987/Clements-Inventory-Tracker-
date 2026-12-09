@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { Card, btn, UnitSelect } from "@/components/ui";
+import ReceiptCheckout, { type ReceivedItem, type TechOption } from "./ReceiptCheckout";
 import DateInput from "@/components/DateInput";
 import { uomCode, uomLabel } from "@/lib/uom";
 import { packWord } from "@/lib/pack-units";
@@ -59,6 +60,8 @@ type ReviewLine = {
 
 type Receipt = {
   warehouse: string;
+  warehouseId?: string;
+  received?: ReceivedItem[];
   distributor: string;
   invoiceNumber: string;
   itemCount: number;
@@ -86,12 +89,15 @@ export default function CheckInClient({
   defaultWarehouseId,
   warehouses,
   products,
+  technicians = [],
   initialDraft = null,
 }: {
   mode: "mock" | "claude";
   defaultWarehouseId: string;
   warehouses: Warehouse[];
   products: Product[];
+  /** Active technicians, for checking a receipt straight out to one. */
+  technicians?: TechOption[];
   initialDraft?: InitialDraft | null;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -120,6 +126,10 @@ export default function CheckInClient({
   // Purchases report can include or exclude them.
   const [salesTax, setSalesTax] = useState<number | null>(null);
   const [freight, setFreight] = useState<number | null>(null);
+  // Where the warehouse came from (the invoice's local branch / ship-to), shown
+  // under the selector; and the local branch as printed, saved on the invoice.
+  const [warehouseNote, setWarehouseNote] = useState<{ text: string; tone: "ok" | "warn" } | null>(null);
+  const [storeLocation, setStoreLocation] = useState<string | null>(null);
   const [filePath, setFilePath] = useState<string | null>(initialDraft?.filePath ?? null);
   const [lines, setLines] = useState<ReviewLine[] | null>(() =>
     initialDraft ? (initialDraft.lines.length ? initialDraft.lines.map((l) => toReviewLine(l)) : [blankLine()]) : null
@@ -196,6 +206,8 @@ export default function CheckInClient({
     setTotal(null);
     setSalesTax(null);
     setFreight(null);
+    setWarehouseNote(null);
+    setStoreLocation(null);
     setFilePath(null);
     setError(null);
     setLines([blankLine()]);
@@ -282,6 +294,19 @@ export default function CheckInClient({
       setTotal(inv.total ?? null);
       setSalesTax(inv.salesTax ?? null);
       setFreight(inv.freight ?? null);
+      setStoreLocation(inv.localBranch ?? null);
+      if (data.warehouse?.warehouseId && warehouses.some((w) => w.id === data.warehouse.warehouseId)) {
+        setWarehouseId(data.warehouse.warehouseId);
+        setWarehouseNote({ text: `Set from the ${data.warehouse.reason}.`, tone: "ok" });
+      } else {
+        setWarehouseId(defaultWarehouseId);
+        setWarehouseNote({
+          text: defaultWarehouseId
+            ? "No branch found on the invoice, so this is your warehouse. Check it before confirming."
+            : "No branch found on the invoice. Pick the warehouse these products go into.",
+          tone: "warn",
+        });
+      }
       setFilePath(data.filePath ?? null);
       setLines(
         inv.lines.map((l: ReviewLine & { description: string }, i: number) => ({
@@ -335,6 +360,10 @@ export default function CheckInClient({
 
   async function confirm(opts?: { allowDuplicate?: boolean }) {
     if (!lines) return;
+    if (!warehouseId) {
+      setError("Pick the warehouse these products go into.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -355,6 +384,7 @@ export default function CheckInClient({
         total,
         salesTax,
         freight,
+        storeLocation,
         allowDuplicate: opts?.allowDuplicate ?? false,
         lines: lines.map((l) => ({
           productId: l.productId && l.productId !== "__new__" ? l.productId : null,
@@ -436,6 +466,8 @@ export default function CheckInClient({
     setTotal(null);
     setSalesTax(null);
     setFreight(null);
+    setWarehouseNote(null);
+    setStoreLocation(null);
     setError(null);
     setChatMessages([]);
     setChatInput("");
@@ -489,6 +521,9 @@ export default function CheckInClient({
           </p>
         ) : (
           <>
+            {receipt.warehouseId && receipt.received?.length ? (
+              <ReceiptCheckout warehouseId={receipt.warehouseId} warehouseName={receipt.warehouse} received={receipt.received} technicians={technicians} />
+            ) : null}
             {undoError ? <p className="mt-3 text-sm text-red-600">{undoError}</p> : null}
             {receiptInvoiceId ? (
               <button onClick={undoCheckIn} disabled={undoBusy} className={`${btn.secondary} w-full mt-4`}>
@@ -520,15 +555,19 @@ export default function CheckInClient({
             <label className="block text-sm font-medium mb-1">Warehouse</label>
             <select
               value={warehouseId}
-              onChange={(e) => setWarehouseId(e.target.value)}
-              className="w-full rounded-lg border border-line px-3 py-2.5 text-sm bg-surface"
+              onChange={(e) => { setWarehouseId(e.target.value); setWarehouseNote(null); }}
+              className={`w-full rounded-lg border px-3 py-2.5 text-sm bg-surface ${warehouseId ? "border-line" : "border-amber-400"}`}
             >
+              <option value="" disabled>Select a warehouse…</option>
               {warehouses.map((w) => (
                 <option key={w.id} value={w.id}>
                   {w.name}
                 </option>
               ))}
             </select>
+            {warehouseNote ? (
+              <p className={`mt-1 text-xs ${warehouseNote.tone === "ok" ? "text-muted" : "text-amber-700"}`}>{warehouseNote.text}</p>
+            ) : null}
           </div>
           <div>
             <label className="block text-sm font-medium mb-1">Distributor</label>

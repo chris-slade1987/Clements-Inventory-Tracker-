@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { saveUpload } from "@/lib/storage";
 import { parseInvoice, invoiceReaderMode } from "@/lib/invoice/parse";
 import { matchProduct } from "@/lib/invoice/match";
+import { resolveInvoiceWarehouse, DEFAULT_SUPPLIER_STORES } from "@/lib/invoice/branch";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -58,11 +59,21 @@ export async function POST(req: Request) {
     matchProduct(l.description, null, products)
   );
 
+  // The warehouse comes from the invoice's local branch (then ship-to) — never a
+  // default branch (Julie 2026-12-09). The supplier-store table overrides the
+  // built-in SiteOne/Helena store map.
+  const [warehouses, dbStores] = await Promise.all([
+    prisma.warehouse.findMany({ where: { active: true }, select: { id: true, name: true } }),
+    prisma.supplierStore.findMany({ select: { vendor: true, storeLocation: true, branch: true } }).catch(() => []),
+  ]);
+  const warehouse = resolveInvoiceWarehouse(invoice, warehouses, [...dbStores, ...DEFAULT_SUPPLIER_STORES]);
+
   return NextResponse.json({
     ok: true,
     mode: invoiceReaderMode(),
     filePath,
     invoice,
     matches,
+    warehouse,
   });
 }

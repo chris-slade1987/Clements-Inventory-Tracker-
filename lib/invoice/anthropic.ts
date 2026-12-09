@@ -11,6 +11,8 @@ const EXTRACT_PROMPT = `You are reading a distributor invoice for a pest-control
   "total": number | null,
   "sales_tax": number | null,      // sales tax charged on the invoice
   "freight": number | null,        // freight / shipping / delivery / fuel surcharge charges
+  "local_branch": string | null,   // the distributor's local branch / store that issued the invoice, as printed (e.g. "Local Branch", "Branch", "Store", "Ship From"), with any store number, e.g. "Vero Beach FL #549"
+  "ship_to": string | null,        // the ship-to (or sold-to) city, state and street as printed
   "lines": [
     { "description": string, "quantity": number, "unit": string | null, "unit_price": number | null, "line_total": number | null }
   ]
@@ -119,6 +121,8 @@ function normalize(raw: Record<string, unknown>): ParsedInvoice {
     total: num(raw.total),
     salesTax: num(raw.sales_tax),
     freight: num(raw.freight),
+    localBranch: raw.local_branch != null && String(raw.local_branch).trim() ? String(raw.local_branch).trim() : null,
+    shipTo: raw.ship_to != null && String(raw.ship_to).trim() ? String(raw.ship_to).trim() : null,
     lines,
     source: "claude",
   };

@@ -45,7 +45,8 @@ const DOCS: DocSeed[] = [
     audience: "manager",
     file: "manager-manual.md",
     summary: "Manager-only operating reference, reconciled against what the Clements Command & Control portal does today.",
-    effective: "Version 85 · Last updated December 9, 2026",
+    effective: "Version 86 · Last updated December 9, 2026",
+    // v86: Check-In picks the warehouse from the invoice's local branch (never a default branch); Check out to a technician from the receipt; Inventory dashboard Last month / Last year / Custom range. (Label only.)
     // v85: Reports — Spend folded into Purchases (one report: totals, monthly trend, by distributor / chemical category / branch, invoice lines with category) + an "Include tax & freight" checkbox. (Label only.)
     // v84: Reviews are private — any review (new-hire, manager scorecard, Sales Director, annual technician) is seen only by the person reviewed, the supervisor giving it and super admins. (Label only.)
     // v83: Technician reviews — four performance standards are Met / Not met with definitions; Not met requires a corrective action. (Label only.)

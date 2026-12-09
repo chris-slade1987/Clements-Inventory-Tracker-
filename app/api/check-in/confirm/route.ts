@@ -50,6 +50,7 @@ export async function POST(req: Request) {
   const total = numOrNull(body?.total);
   const salesTax = numOrNull(body?.salesTax);
   const freight = numOrNull(body?.freight);
+  const storeLocation: string | null = typeof body?.storeLocation === "string" && body.storeLocation.trim() ? body.storeLocation.trim().slice(0, 200) : null;
   const rawLines: LineIn[] = Array.isArray(body?.lines) ? body.lines : [];
 
   if (!warehouseId) {
@@ -148,12 +149,14 @@ export async function POST(req: Request) {
         total,
         salesTax,
         freight,
+        storeLocation,
         status: "confirmed",
         uploadedById: user.id,
       },
     });
 
     let itemCount = 0;
+    const posted: { productId: string; units: number; unit: string | null }[] = [];
     for (const l of lines) {
       // Canonical unit code for this line (falls back to Each). Never free text.
       const lineUnit = uomCode(l.unit) ?? uomCode(l.newProduct?.unitOfMeasure) ?? "EA";
@@ -220,9 +223,10 @@ export async function POST(req: Request) {
         },
       });
       itemCount += units;
+      posted.push({ productId, units, unit: per ? prod!.unitOfMeasure : lineUnit });
     }
 
-    return { invoiceId: invoice.id, itemCount, lineCount: lines.length };
+    return { invoiceId: invoice.id, itemCount, lineCount: lines.length, posted };
   });
 
   // An existing product picked on this invoice that is inactive (off the catalog)
@@ -289,10 +293,35 @@ export async function POST(req: Request) {
     /* alerts are non-critical; never fail the check-in on their account */
   }
 
+  // What was received, per product, so the receipt screen can hand it straight to
+  // a technician (Julie 2026-12-09: "a technician picks their product up directly
+  // … it is immediately disbursed to the technician"). Only approved, confirmed,
+  // active products can be checked out — the same catalog gate as Check-Out.
+  const byProduct = new Map<string, { units: number; unit: string | null }>();
+  for (const p of result.posted) {
+    const r = byProduct.get(p.productId) ?? { units: 0, unit: p.unit };
+    r.units += p.units;
+    byProduct.set(p.productId, r);
+  }
+  const receivedProducts = byProduct.size
+    ? await prisma.product.findMany({ where: { id: { in: [...byProduct.keys()] } }, select: { id: true, name: true, active: true, approved: true, confirmed: true } })
+    : [];
+  const received = receivedProducts
+    .map((p) => ({
+      productId: p.id,
+      name: p.name,
+      units: byProduct.get(p.id)!.units,
+      unit: byProduct.get(p.id)!.unit,
+      dispensable: p.active && p.approved && p.confirmed !== false,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
   return NextResponse.json({
     ok: true,
     invoiceId: result.invoiceId,
     receipt: {
+      warehouseId,
+      received,
       warehouse: warehouse.name,
       distributor,
       invoiceNumber: invoiceNumber || "(none)",

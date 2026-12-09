@@ -20,25 +20,60 @@ import { currentPeriods, monthlyBudgetFor } from "@/lib/budgets";
 import { money, qty } from "@/lib/format";
 import MyReviewsCard from "@/components/MyReviewsCard";
 import StartReorder from "./StartReorder";
+import RangePicker from "./RangePicker";
 
 export const dynamic = "force-dynamic";
 
 // Date-range toggle for the time-bounded analytics (spend / purchasing volume /
 // purchasing pattern). Current on-hand is a point-in-time snapshot and is NEVER
 // scoped by this range.
+// Julie 2026-12-09: past periods too — "Last month", "Last year" and a custom
+// From–To range (`range=custom&from=yyyy-mm-dd&to=yyyy-mm-dd`).
 const RANGES = [
   { key: "30d", label: "Last 30 days" },
   { key: "month", label: "This month" },
+  { key: "lastMonth", label: "Last month" },
   { key: "quarter", label: "This quarter" },
   { key: "ytd", label: "YTD" },
+  { key: "lastYear", label: "Last year" },
 ] as const;
-type RangeKey = (typeof RANGES)[number]["key"];
+type RangeKey = (typeof RANGES)[number]["key"] | "custom";
 
-function rangeStartFor(key: RangeKey, now: Date): Date {
-  if (key === "30d") return new Date(now.getTime() - 30 * 864e5);
-  if (key === "quarter") return new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1);
-  if (key === "ytd") return new Date(now.getFullYear(), 0, 1);
-  return new Date(now.getFullYear(), now.getMonth(), 1); // "month"
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const parseYmd = (v: string | undefined, endOfDay: boolean): Date | null => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v ?? "");
+  if (!m) return null;
+  const d = endOfDay ? new Date(+m[1], +m[2] - 1, +m[3], 23, 59, 59, 999) : new Date(+m[1], +m[2] - 1, +m[3]);
+  return isNaN(d.getTime()) ? null : d;
+};
+const shortDate = (d: Date) => `${MON[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+
+/** The window [start, end] for a range; presets run through now. */
+function rangeFor(key: RangeKey, now: Date, sp: Record<string, string | undefined>): { start: Date; end: Date } | null {
+  if (key === "30d") return { start: new Date(now.getTime() - 30 * 864e5), end: now };
+  if (key === "quarter") return { start: new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1), end: now };
+  if (key === "ytd") return { start: new Date(now.getFullYear(), 0, 1), end: now };
+  if (key === "lastMonth") return { start: new Date(now.getFullYear(), now.getMonth() - 1, 1), end: new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999) };
+  if (key === "lastYear") return { start: new Date(now.getFullYear() - 1, 0, 1), end: new Date(now.getFullYear() - 1, 11, 31, 23, 59, 59, 999) };
+  if (key === "custom") {
+    const start = parseYmd(sp.from, false), end = parseYmd(sp.to, true);
+    return start && end && start <= end ? { start, end } : null;
+  }
+  return { start: new Date(now.getFullYear(), now.getMonth(), 1), end: now }; // "month"
+}
+
+/** How many months of budget a window covers: each calendar month counts by the
+ *  share of its days inside the window (a full month = 1). */
+function monthsCovered(start: Date, end: Date): number {
+  let n = 0;
+  for (let y = start.getFullYear(), m = start.getMonth(); new Date(y, m, 1) <= end; m === 11 ? (y++, m = 0) : m++) {
+    const first = new Date(y, m, 1), last = new Date(y, m + 1, 0, 23, 59, 59, 999);
+    const a = start > first ? start : first, b = end < last ? end : last;
+    const days = new Date(y, m + 1, 0).getDate();
+    n += Math.max(0, Math.round((b.getTime() - a.getTime()) / 864e5)) / days;
+  }
+  return Math.max(n, 0);
 }
 
 export default async function DashboardPage({
@@ -54,9 +89,15 @@ export default async function DashboardPage({
   const p = currentPeriods(now);
 
   // Selected time range for the date-bounded analytics (default "month").
-  const range: RangeKey = (RANGES.find((r) => r.key === sp.range)?.key ?? "month") as RangeKey;
-  const rangeStart = rangeStartFor(range, now);
-  const rangeLabel = RANGES.find((r) => r.key === range)!.label;
+  const requestedRange: RangeKey = sp.range === "custom" ? "custom" : ((RANGES.find((r) => r.key === sp.range)?.key ?? "month") as RangeKey);
+  const win = rangeFor(requestedRange, now, sp);
+  const range: RangeKey = win ? requestedRange : "month"; // a bad custom range falls back to this month
+  const { start: rangeStart, end: rangeEnd } = win ?? rangeFor("month", now, sp)!;
+  const rangeLabel =
+    range === "custom" ? `${shortDate(rangeStart)} – ${shortDate(rangeEnd)}`
+    : range === "lastMonth" ? `${MON[rangeStart.getMonth()]} ${rangeStart.getFullYear()}`
+    : range === "lastYear" ? String(rangeStart.getFullYear())
+    : RANGES.find((r) => r.key === range)!.label;
 
   // Branch-locked managers are pinned to their own warehouse — they never see
   // other branches' inventory/spend. Admins/exec see all and can pick.
@@ -88,14 +129,14 @@ export default async function DashboardPage({
   const [rangeSpend, ytd, catSpend, topProducts, allTechs, ohByCat, openAlerts, allLowStock] =
     await Promise.all([
       // Branch tiles' PRIMARY spend figure follows the selected spend range.
-      purchasedDollarsByWarehouse(rangeStart),
+      purchasedDollarsByWarehouse(rangeStart, rangeEnd),
       // YTD spend per branch — the bottom "YTD / budget" line is ALWAYS year-to-date.
       purchasedDollarsByWarehouse(p.yearStart),
       // Date-bounded analytics — scoped to the selected range window.
-      spendByCategory(rangeStart, now, scopeId),
-      topProductsBySpend(rangeStart, now, 8, scopeId),
+      spendByCategory(rangeStart, rangeEnd, scopeId),
+      topProductsBySpend(rangeStart, rangeEnd, 8, scopeId),
       // Every technician with usage in scope (no top-N cap).
-      allTechniciansByUsage(rangeStart, now, cost, scopeId),
+      allTechniciansByUsage(rangeStart, rangeEnd, cost, scopeId),
       onHandValueByCategory(cost, scopeId),
       // Open alerts — INVENTORY module only (price/duplicate/negative-stock/
       // over-dispense/quantity-spike/low-stock/savings). Personnel, fleet, and
@@ -116,12 +157,26 @@ export default async function DashboardPage({
   // The tile budget scales with the range so "spent vs budget" stays apples-to-
   // apples: 1 month for month/30d, months-elapsed-in-quarter for quarter, and
   // months-elapsed-this-year for YTD (the last matches the always-on YTD line).
+  // Past / custom windows prorate the monthly budget by the months they cover.
   const monthsInRange =
-    range === "quarter" ? (now.getMonth() % 3) + 1 : range === "ytd" ? p.monthIndex : 1;
+    range === "quarter" ? (now.getMonth() % 3) + 1
+    : range === "ytd" ? p.monthIndex
+    : range === "lastMonth" ? 1
+    : range === "lastYear" ? 12
+    : range === "custom" ? monthsCovered(rangeStart, rangeEnd)
+    : 1;
   const rangePhrase =
-    range === "quarter" ? "this quarter" : range === "ytd" ? "year to date" : range === "30d" ? "last 30 days" : "this month";
+    range === "quarter" ? "this quarter"
+    : range === "ytd" ? "year to date"
+    : range === "30d" ? "last 30 days"
+    : range === "lastMonth" || range === "lastYear" || range === "custom" ? `in ${rangeLabel}`
+    : "this month";
   const rangeBudgetLabel =
-    range === "quarter" ? "Quarter-to-date budget" : range === "ytd" ? "YTD budget" : range === "30d" ? "30-day budget" : "Monthly budget";
+    range === "quarter" ? "Quarter-to-date budget"
+    : range === "ytd" ? "YTD budget"
+    : range === "30d" ? "30-day budget"
+    : range === "lastMonth" || range === "lastYear" || range === "custom" ? `Budget · ${rangeLabel}`
+    : "Monthly budget";
 
   const companyRangeSpend = warehouses.reduce((s, w) => s + (rangeSpend.get(w.id) ?? 0), 0);
   const companyMonthlyBudget = warehouses.reduce((s, w) => s + monthlyBudgetFor(w.name), 0);
@@ -138,13 +193,14 @@ export default async function DashboardPage({
     const params = new URLSearchParams();
     if (branch) params.set("branch", branch);
     if (r && r !== "month") params.set("range", r);
+    if (r === "custom") { params.set("from", ymd(rangeStart)); params.set("to", ymd(rangeEnd)); }
     const s = params.toString();
     return s ? `/dashboard?${s}` : "/dashboard";
   };
 
   return (
     <>
-      <PageHeader title="Dashboard" subtitle={`This month at a glance · ${p.monthLabel}`} />
+      <PageHeader title="Dashboard" subtitle={range === "month" ? `This month at a glance · ${p.monthLabel}` : `Spend for ${rangeLabel} · on hand is today's`} />
 
       <MyReviewsCard userId={user.id} />
 
@@ -278,6 +334,7 @@ export default async function DashboardPage({
             );
           })}
         </div>
+        <RangePicker key={`${ymd(rangeStart)}-${ymd(rangeEnd)}`} branch={scopeId ?? null} from={ymd(rangeStart)} to={ymd(rangeEnd)} active={range === "custom"} />
       </div>
 
       {/* Reorder / low stock — driven by run-rate + purchasing cadence learned

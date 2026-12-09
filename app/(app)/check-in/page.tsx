@@ -17,9 +17,14 @@ export default async function CheckInPage({
   const user = await requireUser();
   await ensurePackUnits(); // pack sizes are set before the product list is read
   if (isBoardObserver(user)) redirect("/management/board");
-  const [warehouses, products] = await Promise.all([
+  const [warehouses, products, technicians] = await Promise.all([
     prisma.warehouse.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
     prisma.product.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
+    // For "Check out to a technician now" on the receipt (managers/admins only —
+    // the check-out API enforces that too).
+    user.role === "admin" || user.role === "manager"
+      ? prisma.technician.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, name: true, homeWarehouseId: true } })
+      : Promise.resolve([]),
   ]);
 
   // A staged draft from the Document Intake hand-off (`?draft=<id>`). We load its
@@ -62,8 +67,11 @@ export default async function CheckInPage({
       />
       <CheckInClient
         mode={invoiceReaderMode()}
-        defaultWarehouseId={user.warehouseId ?? warehouses[0]?.id ?? ""}
+        // Home warehouse only — never the first branch alphabetically (that was
+        // Naples). The invoice's local branch picks it when read (Julie 2026-12-09).
+        defaultWarehouseId={user.warehouseId ?? ""}
         warehouses={warehouses.map((w) => ({ id: w.id, name: w.name }))}
+        technicians={technicians}
         products={products.map((p) => ({
           id: p.id,
           name: p.name,

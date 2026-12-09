@@ -12,7 +12,8 @@ import { notifyOverDispenseAttempt } from "@/lib/overdispense-alert";
 export const runtime = "nodejs";
 export const maxDuration = 20;
 
-const IDENTIFIED_BY = new Set(["BARCODE", "AI_PHOTO", "MANUAL_SEARCH", "SHELF_QR"]);
+// INVOICE = handed straight to a technician from the Check-In receipt screen.
+const IDENTIFIED_BY = new Set(["BARCODE", "AI_PHOTO", "MANUAL_SEARCH", "SHELF_QR", "INVOICE"]);
 
 type LineIn = {
   productId: string;
