@@ -22,7 +22,13 @@ import decSeed from "@/prisma/data/seed-production-2026-12.json";
 //             Gain & Loss, Uncommitted Orders and Call Back Report (11/01–11/30), with the
 //             11/23 Technician Schedule (11/01–11/30) still the baseline — through the live
 //             ingest (asOf 11/30). Manager-addressed jobs carry over (left-behind-carry).
-//   2026-12 — revision 2 (COO 12/7): month-to-date as of Mon 12/7 from PestPac reports run
+//   2026-12 — revision 3 (COO 12/14): revision 2 with the callback counts from the 12/14
+//             Call Back Report (12/01–12/31, run 12/14 7:59 AM; 50 callbacks, was 28). Only the
+//             per-route `callbacks` column and the callback manifest row change — the ingest
+//             uses callbacks for nothing else — so production/appointments/left-behind stay
+//             as of 12/7 until the 12/14 Production, Appointment List and Uncommitted Orders
+//             come in (the 12/14 batch had a Dec 2027 schedule and other report types).
+//   (prior) revision 2 (COO 12/7): month-to-date as of Mon 12/7 from PestPac reports run
 //             12/7 ~10 AM — Appointment List, Technician Production detail, Uncommitted
 //             Orders and Call Back Report (12/01–12/31) — with the December 2026 Technician
 //             Schedule re-run 12/7 10:31 AM as the baseline, through the live ingest (asOf
