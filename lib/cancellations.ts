@@ -162,7 +162,7 @@ export async function importSetups(opts: {
 type MonthSeed = { gl: unknown; setups: unknown; glMarker: string; setupsMarker: string; by: string };
 const MONTH_SEEDS: MonthSeed[] = [
   { gl: nov2026, setups: nov2026Setups, glMarker: "cancellations_seed_2026_11_v2", setupsMarker: "cancellations_setups_seed_2026_11_v2", by: "Chris Slade (11/23 reports)" },
-  { gl: dec2026, setups: dec2026Setups, glMarker: "cancellations_seed_2026_12_v1", setupsMarker: "cancellations_setups_seed_2026_12_v1", by: "Chris Slade (12/07 report)" },
+  { gl: dec2026, setups: dec2026Setups, glMarker: "cancellations_seed_2026_12_v2", setupsMarker: "cancellations_setups_seed_2026_12_v2", by: "Chris Slade (12/14 report)" },
 ];
 
 /** True when the month has no active upload of this kind, or only a seed one. */
