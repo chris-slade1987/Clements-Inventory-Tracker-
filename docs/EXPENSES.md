@@ -28,7 +28,7 @@ per payday × department only** (technicians 101+102 combined; no names, no per-
 pay). `ensureExpensesSeed` (`lib/expenses-seed-ensure.ts`, run from the app layout)
 loads it on the next page view through Setting `expenses_seed_rev:<period>`; a bumped
 revision replaces only its own seeded uploads and it never overwrites a month or
-payday uploaded in the portal. November 2026 was loaded this way (rev 1), and December 2026 month to date (QuickBooks run 12/7, no payroll yet; rev 1). Each month is one entry in the loader's `MONTHS` list.
+payday uploaded in the portal. November 2026 was loaded this way (rev 1), and December 2026 month to date (rev 2: QuickBooks Dec 1–14 run 12/14, reconciled to the Dec 1–14 P&L at every location, plus the 12/11 Paychex payroll; rev 1 was QuickBooks through 12/7 with no payroll). The header's "Production through" date is the Technician Production report's own date, not the latest Branch Command report loaded. Each month is one entry in the loader's `MONTHS` list.
 
 ## Standing rules (COO 2026-11-30)
 

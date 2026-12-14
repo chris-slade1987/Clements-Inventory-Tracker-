@@ -60,10 +60,17 @@ export default async function BranchCommandPage({
   const routingPeriodLabel = monthLabelOf(routing.periodKey) ?? "next month";
 
   // Data freshness — latest upload time + how many of the six reports are loaded.
-  const latestUpload = prod?.uploads?.[0]?.uploadedAt ?? null;
+  // Completion is as fresh as the Technician Production report, so "Updated" follows
+  // it; a report loaded later (e.g. a newer Call Back Report) is named separately so
+  // a callback-only refresh never makes 12/7 completion look like 12/14.
+  const fmtUp = (d: string | Date) => new Date(d).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+  const prodUpload = prod?.uploads?.find((u) => u.type === "production") ?? prod?.uploads?.[0] ?? null;
+  const latestUpload = prodUpload?.uploadedAt ?? null;
+  const newer = (prod?.uploads ?? []).filter((u) => latestUpload && new Date(u.uploadedAt).getTime() > new Date(latestUpload).getTime() + 3600_000);
+  const REPORT_WORD: Record<string, string> = { callback: "callbacks", appointments: "appointments", unserviced: "uncommitted orders", gainloss: "gain & loss", schedule: "schedule" };
   const freshness = {
     updatedLabel: latestUpload
-      ? new Date(latestUpload).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })
+      ? fmtUp(latestUpload) + (newer.length ? ` · ${newer.map((u) => `${REPORT_WORD[u.type] ?? u.type} ${new Date(u.uploadedAt).toLocaleString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" })}`).join(", ")}` : "")
       : null,
     reportCount: prod?.uploads?.length ?? 0,
     isCurrentMonth: prodPeriod === currentMonthKey,

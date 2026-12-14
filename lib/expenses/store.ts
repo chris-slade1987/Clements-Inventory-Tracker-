@@ -132,7 +132,9 @@ export async function buildExpenseView(periodKey: string) {
     prisma.employee.findMany({ select: { name: true, nickname: true, branch: true, division: true } }),
     payrollOverrides(),
     prisma.routeMonth.findMany({ where: { periodKey }, select: { branch: true, completedDollars: true, completedCount: true } }).catch(() => []),
-    prisma.productionReportUpload.findMany({ where: { periodKey }, orderBy: { uploadedAt: "desc" }, take: 1 }).catch(() => []),
+    // "Production through" = the Technician Production report itself, not whichever
+    // report was loaded last (a newer callback report doesn't move production forward).
+    prisma.productionReportUpload.findMany({ where: { periodKey, reportType: "production" }, orderBy: { uploadedAt: "desc" }, take: 1 }).catch(() => []),
     prisma.branchKpiTarget.findMany({ where: { year: y, month: m, kpiKey: "production" } }).catch(() => []),
   ]);
   if (!txUp) return null;
