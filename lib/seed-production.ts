@@ -22,7 +22,15 @@ import decSeed from "@/prisma/data/seed-production-2026-12.json";
 //             Gain & Loss, Uncommitted Orders and Call Back Report (11/01–11/30), with the
 //             11/23 Technician Schedule (11/01–11/30) still the baseline — through the live
 //             ingest (asOf 11/30). Manager-addressed jobs carry over (left-behind-carry).
-//   2026-12 — revision 3 (COO 12/14): revision 2 with the callback counts from the 12/14
+//   2026-12 — revision 4 (COO 12/15): month-to-date as of Tue 12/15 through the live ingest
+//             (asOf 12/15) — Technician Production detail and Uncommitted Orders (12/01–12/31,
+//             run 12/15 ~12:10 PM), the 12/14 Call Back Report, and the 12/7 Appointment List
+//             + 12/7 December 2026 schedule (no newer Appointment List was run). 3,146 of
+//             5,229 stops; 20 left behind (all $0 schedule stops); every uncommitted order is
+//             dated 12/15 (in the field today). The 12/15 Gain & Loss was sorted by Branch,
+//             Service with no route/tech headings, so it couldn't be tied to routes — route
+//             net change stays 0 until a Tech-1-sorted G&L is run.
+//   (prior) revision 3 (COO 12/14): revision 2 with the callback counts from the 12/14
 //             Call Back Report (12/01–12/31, run 12/14 7:59 AM; 50 callbacks, was 28). Only the
 //             per-route `callbacks` column and the callback manifest row change — the ingest
 //             uses callbacks for nothing else — so production/appointments/left-behind stay
