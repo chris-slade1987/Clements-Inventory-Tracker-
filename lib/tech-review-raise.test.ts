@@ -2,7 +2,7 @@
 // Run: npx tsx --test lib/tech-review-raise.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { raiseEligibility, recommendationIssues, payTypeFromComp, ratePct, describeRecommendation, stepValue, recommendationCost } from "./tech-review-raise";
+import { raiseEligibility, recommendationIssues, payTypeFromComp, ratePct, describeRecommendation, stepValue, recommendationCost, hasIncrease } from "./tech-review-raise";
 
 test("eligibility follows the result; pending until scored", () => {
   assert.equal(raiseEligibility({ tier: null, ready: false, payType: "commission", currentRatePct: 24 }).state, "pending");
@@ -61,4 +61,34 @@ test("pay type and rate parsing", () => {
   assert.equal(ratePct(""), null);
   assert.equal(describeRecommendation({ commissionPct: 0.5 }, 29), "+0.5% commission (to 29.5%)");
   assert.equal(describeRecommendation({ dollars: 1500 }, null), "+$1,500 a year salary");
+});
+
+// Drafting before the review is scored (COO 2026-12-15).
+test("pending: options are open while drafting, nothing blocks yet", () => {
+  const c = raiseEligibility({ tier: null, ready: false, payType: "commission", currentRatePct: 29.5 });
+  assert.equal(c.state, "pending");
+  assert.equal(c.guidelinePct, null);
+  assert.equal(c.allowCommission, true);
+  assert.deepEqual(c.steps.map((s) => s.allowed), [true, false, false]); // the 30% cap still applies
+  assert.deepEqual(recommendationIssues({ commissionPct: 0.5 }, c, "commission"), []);
+  const s = raiseEligibility({ tier: null, ready: false, payType: "salary", currentRatePct: null });
+  assert.equal(s.allowDollars, true); assert.equal(s.allowCommission, false);
+  const h = raiseEligibility({ tier: null, ready: false, payType: "hybrid", currentRatePct: 10 });
+  assert.equal(h.allowDollars && h.allowCommission, true);
+});
+
+test("approval: a saved increase on a not-eligible result must be removed", () => {
+  const dev = raiseEligibility({ tier: "developing", ready: true, payType: "commission", currentRatePct: 24 });
+  assert.deepEqual(recommendationIssues({ commissionPct: 0.5 }, dev, "commission"), ["Not eligible for an increase, so remove the recommended increase"]);
+  assert.deepEqual(recommendationIssues({ dollars: 1000 }, dev, "salary").length, 1);
+  assert.deepEqual(recommendationIssues({}, dev, "commission"), []);
+  assert.deepEqual(recommendationIssues({ none: true }, dev, "commission"), []);
+  const cap = raiseEligibility({ tier: "exceptional", ready: true, payType: "commission", currentRatePct: 30 });
+  assert.equal(recommendationIssues({ commissionPct: 0.5 }, cap, "commission").length, 1);
+  // A drafted step carries into the eligible check once scored.
+  const strong = raiseEligibility({ tier: "strong", ready: true, payType: "commission", currentRatePct: 24 });
+  assert.equal(recommendationIssues({ commissionPct: 1 }, strong, "commission").length, 1); // differs from +0.5% guideline, no reason
+  assert.deepEqual(recommendationIssues({ commissionPct: 1, reason: "Took on route 14" }, strong, "commission"), []);
+  assert.equal(hasIncrease({ none: true, commissionPct: 1 }), false);
+  assert.equal(hasIncrease({ dollars: 0 }), false);
 });

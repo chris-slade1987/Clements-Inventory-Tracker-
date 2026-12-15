@@ -11,7 +11,7 @@ import {
 } from "@/lib/tech-review-score";
 import type { CompEstimate } from "@/lib/tech-review-comp";
 import {
-  raiseEligibility, recommendationIssues, payTypeFromComp, ratePct, describeRecommendation,
+  raiseEligibility, recommendationIssues, payTypeFromComp, ratePct, describeRecommendation, hasIncrease,
   PAY_TYPE_LABEL, COMMISSION_CAP_PCT, stepValue, recommendationCost, type PayType, type Recommendation, type Eligibility,
 } from "@/lib/tech-review-raise";
 import { ScoreDial, MonthlyBars, Bullet, Donut, StackBar, DayTimeline, WeightRow, LineChart, money, pct, C } from "./Viz";
@@ -908,7 +908,11 @@ function RecommendPanel({ rec, elig, payType, dataPayType, currentRate, currentB
   const set = (patch: Partial<Recommendation>, debounce = false) => onSave({ ...rec, ...patch }, debounce);
   const tone = elig.state === "eligible" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : elig.state === "not_eligible" ? "border-slate-200 bg-slate-50 text-slate-700" : "border-amber-200 bg-amber-50 text-amber-900";
   const d = Number(dollars.replace(/[$,\s]/g, ""));
+  const pending = elig.state === "pending";
+  // Drafting (pending): the guideline isn't known yet, so a reason is optional for a step
+  // (required at approval only if the step differs from the guideline it ends up with).
   const needReason = rec.none || (rec.commissionPct != null && elig.guidelinePct != null && Math.abs(rec.commissionPct - elig.guidelinePct) > 1e-9);
+  const showReason = needReason || (pending && hasIncrease(rec));
   const pill = (on: boolean) => `h-11 rounded-xl border px-4 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${on ? "border-brand-700 bg-brand-700 text-white" : "border-line bg-white text-ink hover:bg-brand-50"}`;
   return (
     <Panel>
@@ -935,10 +939,22 @@ function RecommendPanel({ rec, elig, payType, dataPayType, currentRate, currentB
 
       <div className={`mt-4 rounded-xl border px-4 py-3 text-sm ${tone}`}>
         <b className="font-medium">{elig.state === "eligible" ? "Eligible for an increase" : elig.state === "not_eligible" ? "Not eligible" : "Eligibility pending"}.</b> {elig.reason}
+        {pending && payType !== "salary" && payType !== "hybrid" && !elig.allowCommission ? <span className="block text-xs opacity-80">Already at the {COMMISSION_CAP_PCT}% commission cap, so a commission increase isn&rsquo;t possible. If the pay type is wrong, change it above.</span> : null}
         {elig.state === "eligible" && !elig.capChecked && payType !== "salary" ? <span className="block text-xs opacity-80">The current commission rate isn&rsquo;t on file, so the {COMMISSION_CAP_PCT}% cap can&rsquo;t be checked.</span> : null}
       </div>
 
-      {elig.state === "eligible" ? (
+      {elig.state === "not_eligible" && hasIncrease(rec) ? (
+        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          A draft recommendation is saved ({describeRecommendation(rec, currentRate)}), but this result isn&rsquo;t eligible for an increase.
+          {editable ? (
+            <button type="button" onClick={() => { set({ commissionPct: null, dollars: null, none: false }); setDollars(""); }} className="mt-2 block h-11 rounded-xl border border-amber-300 bg-white px-4 text-sm text-amber-900 hover:bg-amber-100">
+              Remove the recommended increase
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {elig.state === "eligible" || (pending && (editable || hasIncrease(rec) || rec.none)) ? (
         editable ? (
           <div className="mt-4 space-y-4">
             {elig.allowCommission ? (
@@ -974,20 +990,22 @@ function RecommendPanel({ rec, elig, payType, dataPayType, currentRate, currentB
             <div>
               <button type="button" onClick={() => { set({ none: !rec.none, commissionPct: null, dollars: null }); setDollars(""); }} className={pill(!!rec.none)}>No increase recommended</button>
             </div>
-            {needReason ? (
-              <input className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink" placeholder={rec.none ? "Why no increase? (required)" : "Why different from the guideline? (required)"} value={reason}
+            {showReason ? (
+              <input className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink" placeholder={rec.none ? "Why no increase? (required)" : needReason ? "Why different from the guideline? (required)" : "Reason (needed at approval if it differs from the guideline)"} value={reason}
                 onChange={(e) => { setReason(e.target.value); set({ reason: e.target.value }, true); }} />
             ) : null}
             <textarea className="min-h-[70px] w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink" placeholder="Note for HR (optional), e.g. effective date or what the increase is tied to" value={note}
               onChange={(e) => { setNote(e.target.value); set({ note: e.target.value }, true); }} />
-            {issues.length ? <ul className="list-disc space-y-0.5 rounded-xl bg-amber-50 py-2 pl-8 pr-3 text-xs text-amber-900">{issues.map((x) => <li key={x}>{x}</li>)}</ul> : <div className="text-xs text-emerald-800">Recommendation complete: {describeRecommendation(rec, currentRate)}{(() => { const c = recommendationCost(rec, commissionsAnnual, currentRate); return c.total > 0 ? ` · about ${money(c.total)} a year` : ""; })()}</div>}
+            {pending ? (
+              <div className="text-xs text-muted">{hasIncrease(rec) || rec.none ? `Draft: ${describeRecommendation(rec, currentRate)}. ` : ""}Saved with your draft and checked against the result when you approve.</div>
+            ) : issues.length ? <ul className="list-disc space-y-0.5 rounded-xl bg-amber-50 py-2 pl-8 pr-3 text-xs text-amber-900">{issues.map((x) => <li key={x}>{x}</li>)}</ul> : <div className="text-xs text-emerald-800">Recommendation complete: {describeRecommendation(rec, currentRate)}{(() => { const c = recommendationCost(rec, commissionsAnnual, currentRate); return c.total > 0 ? ` · about ${money(c.total)} a year` : ""; })()}</div>}
           </div>
         ) : (
           <div className="mt-4 text-sm text-ink">
             <div className="text-lg font-light">{describeRecommendation(rec, currentRate)}{(() => { const c = recommendationCost(rec, commissionsAnnual, currentRate); return c.total > 0 ? <span className="text-sm text-muted"> · about {money(c.total)} a year</span> : null; })()}</div>
             {rec.reason ? <div className="mt-1 text-muted">Reason: {rec.reason}</div> : null}
             {rec.note ? <div className="mt-1 text-muted">Note: {rec.note}</div> : null}
-            <div className="mt-2 text-[11px] text-muted">Recommended by the manager. Final pay changes are confirmed by HR.</div>
+            <div className="mt-2 text-[11px] text-muted">{pending ? "Draft recommendation; checked when the review is approved." : "Recommended by the manager. Final pay changes are confirmed by HR."}</div>
           </div>
         )
       ) : null}

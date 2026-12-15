@@ -16,6 +16,12 @@
 //   • Salary: an annual dollar amount. Hybrid: a dollar amount and/or a commission step.
 //   • The result's guideline (Exceptional +1.0%, Strong +0.5%) is the default; a
 //     different step, or no increase for an eligible technician, needs a reason.
+//   • Drafting (COO 2026-12-15 — managers couldn't enter it before the review was
+//     scored): while eligibility is still PENDING the same options are open (steps
+//     within the 30% cap, a dollar amount for salary/hybrid, or no increase) and save
+//     with the draft. It's checked at approval: an eligible result needs a complete
+//     recommendation; a NOT-eligible result (Developing, or at the cap) blocks approval
+//     until a saved increase is removed — nothing is cleared silently.
 
 import { TIERS, type Tier } from "@/lib/tech-review-score";
 
@@ -62,32 +68,57 @@ export function ratePct(rate: string | number | null | undefined): number | null
   return Math.round((n < 1 ? n * 100 : n) * 100) / 100;
 }
 
-export function raiseEligibility(o: { tier: Tier | null; ready: boolean; payType: PayType | null; currentRatePct: number | null }): Eligibility {
-  const base = { guidelinePct: null, steps: [], allowCommission: false, allowDollars: false, capChecked: o.currentRatePct != null };
-  if (!o.ready || !o.tier) return { ...base, state: "pending", reason: "Decided once the review is scored (all four performance standards marked, speeding checked)." };
-  if (o.tier === "developing") return { ...base, state: "not_eligible", reason: "A Developing result isn't eligible for an increase this year." };
-  const guidelinePct = TIERS[o.tier].increase;
-  const payType = o.payType ?? "commission";
+/** The increase options for a pay type and current rate (the 30% cap applied). */
+function raiseOptions(payTypeIn: PayType | null, currentRatePct: number | null) {
+  const payType = payTypeIn ?? "commission";
   const steps = RAISE_STEPS.map((pct) => ({
     pct,
-    newRatePct: o.currentRatePct != null ? Math.round((o.currentRatePct + pct) * 100) / 100 : null,
-    allowed: o.currentRatePct == null || o.currentRatePct + pct <= COMMISSION_CAP_PCT + EPS,
+    newRatePct: currentRatePct != null ? Math.round((currentRatePct + pct) * 100) / 100 : null,
+    allowed: currentRatePct == null || currentRatePct + pct <= COMMISSION_CAP_PCT + EPS,
   }));
   const anyStep = steps.some((s) => s.allowed);
+  return {
+    payType, steps, anyStep,
+    allowCommission: payType !== "salary" && anyStep && (payType === "commission" || currentRatePct != null),
+    allowDollars: payType !== "commission",
+  };
+}
+
+export function raiseEligibility(o: { tier: Tier | null; ready: boolean; payType: PayType | null; currentRatePct: number | null }): Eligibility {
+  const base = { guidelinePct: null, steps: [], allowCommission: false, allowDollars: false, capChecked: o.currentRatePct != null };
+  if (!o.ready || !o.tier) {
+    // Drafting: the options are open now; eligibility + the guideline are decided once scored.
+    const opt = raiseOptions(o.payType, o.currentRatePct);
+    return {
+      ...base, state: "pending", steps: opt.steps, allowCommission: opt.allowCommission, allowDollars: opt.allowDollars,
+      reason: "Eligibility and the guideline (Exceptional +1.0%, Strong +0.5%) are decided once the review is scored. You can enter your recommendation now; it's checked when you approve.",
+    };
+  }
+  if (o.tier === "developing") return { ...base, state: "not_eligible", reason: "A Developing result isn't eligible for an increase this year." };
+  const guidelinePct = TIERS[o.tier].increase;
+  const { payType, steps, anyStep, allowCommission, allowDollars } = raiseOptions(o.payType, o.currentRatePct);
   if (payType === "commission" && !anyStep) {
     return { ...base, state: "not_eligible", guidelinePct, steps, reason: `Already at the ${COMMISSION_CAP_PCT}% commission cap, so a commission increase isn't possible.` };
   }
   return {
     state: "eligible", guidelinePct, steps,
-    allowCommission: payType !== "salary" && anyStep && (payType === "commission" || o.currentRatePct != null),
-    allowDollars: payType !== "commission",
+    allowCommission,
+    allowDollars,
     capChecked: o.currentRatePct != null,
     reason: `${TIERS[o.tier].label} result: eligible. The guideline is +${guidelinePct.toFixed(1)}%${payType === "salary" ? " (as a salary amount)" : ""}.`,
   };
 }
 
-/** What still needs doing before approval (empty when complete or not eligible). */
+/** A commission step or salary dollars is saved (not "no increase"). */
+export function hasIncrease(rec: Recommendation): boolean {
+  return !rec.none && (rec.commissionPct != null || (rec.dollars != null && rec.dollars > 0));
+}
+
+/** What still needs doing before approval (empty when complete). Pending → nothing yet
+ *  (approval is blocked until the review is scored anyway). Not eligible → only a saved
+ *  increase blocks, so the manager removes it on purpose rather than it vanishing. */
 export function recommendationIssues(rec: Recommendation, e: Eligibility, payType: PayType | null): string[] {
+  if (e.state === "not_eligible") return hasIncrease(rec) ? ["Not eligible for an increase, so remove the recommended increase"] : [];
   if (e.state !== "eligible") return [];
   const out: string[] = [];
   const reason = (rec.reason ?? "").trim();

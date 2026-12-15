@@ -226,6 +226,8 @@ The result is a weighted score out of 3:
 - Each commission step shows what it's worth a year (annualized commissions ÷ the current rate × the step).
 - The result's guideline step is marked. Choosing a different step, or **No increase recommended** for an eligible technician, needs a reason. Add a note for HR if it helps (for example the effective date).
 
+**Fill it in while you draft.** You don't have to wait for the review to be scored: the commission steps (within the 30% cap), the salary dollar amount and **No increase recommended** are open while the review is a draft, and your choice saves with the draft. Until the review is scored the panel shows **Eligibility pending**, because the result decides eligibility and the guideline step. Your recommendation is checked when you approve: if the result is eligible, a step different from the guideline still needs a reason; if the result isn't eligible (Developing, or already at the 30% cap), the review shows **Remove the recommended increase** and you can't approve until you remove it. Nothing is cleared on its own.
+
 You can't approve an eligible technician's review until the recommendation is filled in. The approval notice to the super admins includes it, and final pay changes are confirmed by HR. Super admins see the **cost of the recommended increases** by branch at the top of the review list (branch totals only).
 
 The approver sees a list of every override at the top, and any override that changed the result is highlighted. Every change is logged with a reason.
