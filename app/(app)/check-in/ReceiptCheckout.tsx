@@ -20,11 +20,14 @@ export type TechOption = { id: string; name: string; homeWarehouseId: string };
 type Done = { checkoutId: string; technician: string; totalItems: number; lines: { name: string; quantity: number; unit: string }[] };
 
 export default function ReceiptCheckout({
+  invoiceId,
   warehouseId,
   warehouseName,
   received,
   technicians,
 }: {
+  /** The invoice just checked in: the check-out draws on what it brought in. */
+  invoiceId: string | null;
   warehouseId: string;
   warehouseName: string;
   received: ReceivedItem[];
@@ -60,12 +63,12 @@ export default function ReceiptCheckout({
       const res = await fetch("/api/inventory/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ warehouseId, technicianId: techId, lines: picks.map((p) => ({ productId: p.productId, quantity: p.q, identifiedBy: "INVOICE" })) }),
+        body: JSON.stringify({ warehouseId, technicianId: techId, sourceInvoiceId: invoiceId, lines: picks.map((p) => ({ productId: p.productId, quantity: p.q, identifiedBy: "INVOICE" })) }),
       });
       const data = await res.json().catch(() => ({}));
       setBusy(false);
       if (!res.ok) {
-        if (data.error === "negative_stock") setError("Some of these aren't on hand anymore. Check the quantities or use Check-Out.");
+        if (data.error === "negative_stock") setError(`More than this invoice brought in: ${(data.offending ?? []).map((o: { name: string; requested: number }) => `${o.name} (${o.requested})`).join(", ")}. Lower the quantity to what was received, or use Check-Out.`);
         else if (data.error === "uncataloged_product") setError(`Not on the approved catalog yet: ${(data.offending ?? []).map((o: { name: string }) => o.name).join(", ")}.`);
         else setError(data.error ?? "Check-out failed.");
         return;

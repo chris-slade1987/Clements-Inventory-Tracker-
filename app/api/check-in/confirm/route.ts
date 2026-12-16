@@ -296,7 +296,7 @@ export async function POST(req: Request) {
   // What was received, per product, so the receipt screen can hand it straight to
   // a technician (Julie 2026-12-09: "a technician picks their product up directly
   // … it is immediately disbursed to the technician"). Only approved, confirmed,
-  // active products can be checked out — the same catalog gate as Check-Out.
+  // received product can be checked out from this warehouse right away.
   const byProduct = new Map<string, { units: number; unit: string | null }>();
   for (const p of result.posted) {
     const r = byProduct.get(p.productId) ?? { units: 0, unit: p.unit };
@@ -312,7 +312,9 @@ export async function POST(req: Request) {
       name: p.name,
       units: byProduct.get(p.id)!.units,
       unit: byProduct.get(p.id)!.unit,
-      dispensable: p.active && p.approved && p.confirmed !== false,
+      // Received here ⇒ dispensable here, even while awaiting catalog approval
+      // (COO 2026-12-03; the check-out API applies the same exception).
+      dispensable: true,
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 

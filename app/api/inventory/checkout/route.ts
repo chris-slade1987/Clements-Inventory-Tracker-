@@ -119,6 +119,26 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "uncataloged_product", offending: uncataloged }, { status: 409 });
   }
 
+  // Check-out straight from a Check-In receipt (COO 2026-12-16): stock just received
+  // on THIS invoice can always go to the technician who picked it up, up to what the
+  // invoice brought in (less anything already checked out against it), even when the
+  // warehouse's book on-hand was below zero before the receipt. The receipt and the
+  // check-out net to zero, so they never make an earlier shortfall worse; that
+  // shortfall is a Reconcile matter, not a reason to block this hand-off.
+  const sourceInvoiceId = typeof body?.sourceInvoiceId === "string" && body.sourceInvoiceId ? String(body.sourceInvoiceId) : null;
+  const fromInvoice = new Map<string, number>(); // productId → units still available from the invoice
+  if (sourceInvoiceId) {
+    const inv = await prisma.invoice.findUnique({ where: { id: sourceInvoiceId }, select: { warehouseId: true, status: true } });
+    if (inv && inv.status === "confirmed" && inv.warehouseId === warehouseId) {
+      const moves = await prisma.stockMovement.findMany({
+        where: { sourceInvoiceId, warehouseId, type: { in: ["check_in", "check_out"] }, reversalOfId: null, reversedBy: null },
+        select: { productId: true, type: true, quantity: true },
+      });
+      for (const m of moves) fromInvoice.set(m.productId, (fromInvoice.get(m.productId) ?? 0) + (m.type === "check_in" ? m.quantity : -Math.abs(m.quantity)));
+    }
+  }
+  const coveredByInvoice = (l: { productId: string; quantity: number }) => (fromInvoice.get(l.productId) ?? 0) >= l.quantity;
+
   // Negative-stock guard — EXEMPT products that have never been counted (their
   // on-hand isn't trustworthy yet; they get the not-yet-counted cap in the UI).
   const [onHand, counted] = await Promise.all([
@@ -127,6 +147,7 @@ export async function POST(req: Request) {
   ]);
   const offending = lines
     .filter((l) => counted.has(l.productId)) // never-counted products are exempt
+    .filter((l) => !coveredByInvoice(l)) // received on this invoice moments ago
     .map((l) => {
       const current = onHand.get(l.productId) ?? 0;
       return { ...l, current, after: current - l.quantity };
@@ -209,6 +230,9 @@ export async function POST(req: Request) {
           unit,
           userId: user.id,
           checkoutLineId: cl.id,
+          // Tie a receipt hand-off back to its invoice (receipt trace + the
+          // "already checked out from this invoice" tally above).
+          ...(coveredByInvoice(l) ? { sourceInvoiceId } : {}),
           ...(disbursed.backdated ? { createdAt: takenAt, movementDate: takenAt } : {}),
         },
       });

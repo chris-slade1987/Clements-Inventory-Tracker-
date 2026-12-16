@@ -522,7 +522,7 @@ export default function CheckInClient({
         ) : (
           <>
             {receipt.warehouseId && receipt.received?.length ? (
-              <ReceiptCheckout warehouseId={receipt.warehouseId} warehouseName={receipt.warehouse} received={receipt.received} technicians={technicians} />
+              <ReceiptCheckout invoiceId={receiptInvoiceId} warehouseId={receipt.warehouseId} warehouseName={receipt.warehouse} received={receipt.received} technicians={technicians} />
             ) : null}
             {undoError ? <p className="mt-3 text-sm text-red-600">{undoError}</p> : null}
             {receiptInvoiceId ? (
