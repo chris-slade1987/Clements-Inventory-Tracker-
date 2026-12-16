@@ -10,7 +10,7 @@ import {
 } from "@/lib/tech-review-score";
 import { estimateComp, type CompYtd } from "@/lib/tech-review-comp";
 import { matchTechByLastName } from "@/lib/tech-review-match";
-import { raiseEligibility, recommendationIssues, payTypeFromComp, ratePct, describeRecommendation, RAISE_STEPS, type Recommendation } from "@/lib/tech-review-raise";
+import { raiseEligibility, eligibilityContext, recommendationIssues, payTypeFromComp, ratePct, describeRecommendation, hasIncrease, RAISE_STEPS, type Recommendation } from "@/lib/tech-review-raise";
 
 // Annual technician review — server side (COO 2026-12-01). The KPI numbers come
 // from the committed data file prisma/data/tech-reviews/<year>.json (built from
@@ -256,9 +256,12 @@ export async function saveReview(id: string, user: SessionUser, patch: SavePatch
     }
     if (v.reason) clean.reason = String(v.reason).trim().slice(0, 1000);
     if (v.note) clean.note = String(v.note).trim().slice(0, 2000);
+    // Override of a not-eligible result (COO 2026-12-16) — kept with its reason and logged.
+    if (v.override) clean.override = true;
+    if (v.overrideReason) clean.overrideReason = String(v.overrideReason).trim().slice(0, 1000);
     data.recommendation = JSON.stringify(clean);
-    const sig = (x: Recommendation) => JSON.stringify([x.payType ?? null, x.none ?? false, x.commissionPct ?? null, x.dollars ?? null]);
-    if (sig(before) !== sig(clean)) log.push({ at, by, field: "recommendation", before: describeRecommendation(before, null), after: describeRecommendation(clean, null), reason: clean.reason });
+    const sig = (x: Recommendation) => JSON.stringify([x.payType ?? null, x.none ?? false, x.commissionPct ?? null, x.dollars ?? null, !!x.override]);
+    if (sig(before) !== sig(clean)) log.push({ at, by, field: clean.override && !before.override ? "recommendation (override)" : "recommendation", before: describeRecommendation(before, null), after: describeRecommendation(clean, null), reason: clean.override ? clean.overrideReason ?? clean.reason : clean.reason });
   }
   if (patch.comments) {
     const cur = parse<Record<string, string>>(r.comments, {});
@@ -286,11 +289,12 @@ export async function approveReview(id: string, user: SessionUser, signedName: s
   const rec = parse<Recommendation>(r.recommendation, {});
   const payType = rec.payType ?? payTypeFromComp(comp?.ytd);
   const currentRate = ratePct(comp?.ytd.commissionRate);
-  const elig = raiseEligibility({ tier: res.tier, ready: res.ratingsComplete, payType, currentRatePct: currentRate });
+  const elig = raiseEligibility({ tier: res.tier, ready: res.ratingsComplete, payType, currentRatePct: currentRate, ctx: eligibilityContext(res, t.speeding, inputs.ratings, inputs.speedingDecision) });
   const blockers = [...res.blockers, ...recommendationIssues(rec, elig, payType)];
   if (blockers.length) return { ok: false, error: `Before approving: ${blockers.join("; ")}` };
-  const recLine = elig.state === "eligible" ? describeRecommendation(rec, currentRate) : elig.reason;
-  const snapshot = { approvedAt: new Date().toISOString(), data: t, benchmarks: data!.benchmarks, periodLabel: data!.periodLabel, score: res, tierWithoutOverrides: tierWithoutOverrides(inputs), comp, recommendation: { ...rec, payType, eligibility: elig, summary: recLine } };
+  const overridden = elig.state === "not_eligible" && !!rec.override && hasIncrease(rec);
+  const recLine = elig.state === "eligible" || overridden ? describeRecommendation(rec, currentRate) : elig.reason;
+  const snapshot = { approvedAt: new Date().toISOString(), data: t, benchmarks: data!.benchmarks, periodLabel: data!.periodLabel, score: res, tierWithoutOverrides: tierWithoutOverrides(inputs), comp, recommendation: { ...rec, payType, eligibility: elig, summary: recLine, overridden } };
   await prisma.techReview.update({
     where: { id },
     data: { status: "approved", score: res.score, tier: res.tier, increasePct: res.increasePct, snapshot: JSON.stringify(snapshot),
@@ -302,8 +306,9 @@ export async function approveReview(id: string, user: SessionUser, signedName: s
     const tierLabel = res.tier ? TIERS[res.tier].label : "";
     const hr = await superAdminRecipients(user.id); // reviews: super admins only (COO 2026-12-08)
     if (hr.length) await postSystemThread({
-      subject: `Annual review approved: ${r.technicianName}`,
-      body: `${signedName.trim()} approved ${r.technicianName}'s ${r.year} annual review (route ${r.route}). Result: ${tierLabel}. Recommended increase: ${recLine}${rec.reason ? ` (${rec.reason})` : ""}.`,
+      subject: `Annual review approved${overridden ? " (increase override)" : ""}: ${r.technicianName}`,
+      body: `${signedName.trim()} approved ${r.technicianName}'s ${r.year} annual review (route ${r.route}). Result: ${tierLabel}. Recommended increase: ${recLine}${rec.reason ? ` (${rec.reason})` : ""}.` +
+        (overridden ? ` OVERRIDE: the result was not eligible for an increase (${elig.causeShort ?? "see the review"}); ${signedName.trim()} recommended one anyway. Reason: ${rec.overrideReason ?? "—"}.` : ""),
       recipients: hr, contextType: "employee", contextLabel: `${r.year} annual review — ${r.technicianName}`, contextHref: href, branch: r.branch,
     });
     if (r.employeeId) {

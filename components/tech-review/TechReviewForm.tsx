@@ -11,7 +11,7 @@ import {
 } from "@/lib/tech-review-score";
 import type { CompEstimate } from "@/lib/tech-review-comp";
 import {
-  raiseEligibility, recommendationIssues, payTypeFromComp, ratePct, describeRecommendation, hasIncrease,
+  raiseEligibility, eligibilityContext, recommendationIssues, payTypeFromComp, ratePct, describeRecommendation, hasIncrease,
   PAY_TYPE_LABEL, COMMISSION_CAP_PCT, stepValue, recommendationCost, type PayType, type Recommendation, type Eligibility,
 } from "@/lib/tech-review-raise";
 import { ScoreDial, MonthlyBars, Bullet, Donut, StackBar, DayTimeline, WeightRow, LineChart, money, pct, C } from "./Viz";
@@ -147,9 +147,10 @@ export default function TechReviewForm(props: {
   const dataPayType = payTypeFromComp(props.comp ? { payType: props.comp.payType, commissionRate: props.comp.commissionRate, base: props.comp.base, commissions: props.comp.commissions } : null);
   const payType: PayType | null = rec.payType ?? dataPayType;
   const currentRate = ratePct(props.comp?.commissionRate);
-  const elig = raiseEligibility({ tier: res.tier, ready: res.ratingsComplete, payType, currentRatePct: currentRate });
+  const elig = raiseEligibility({ tier: res.tier, ready: res.ratingsComplete, payType, currentRatePct: currentRate, ctx: eligibilityContext(res, tech.speeding, rv.ratings, rv.speedingDecision) });
   const recIssues = recommendationIssues(rec, elig, payType);
-  const tierSub = ready && res.increasePct != null ? (res.increasePct > 0 ? "Eligible for an increase" : "No increase") : "Score shows once rated";
+  const isOverride = elig.state === "not_eligible" && !!rec.override && hasIncrease(rec);
+  const tierSub = isOverride ? "Increase by override" : ready && res.increasePct != null ? (res.increasePct > 0 ? "Eligible for an increase" : "No increase") : "Score shows once rated";
   const overrides = [
     ...METRICS.filter((m) => rv.targets[m.key]).map((m) => ({ k: `t-${m.key}`, text: `${m.label} target set to ${fmtTarget(m.key, rv.targets[m.key]!.meets)}${rv.targets[m.key]!.exceeds != null ? ` (goal ${fmtTarget(m.key, rv.targets[m.key]!.exceeds ?? null)})` : ""}`, reason: rv.targets[m.key]!.reason })),
     ...METRICS.filter((m) => rv.exclusions[m.key]).map((m) => ({ k: `x-${m.key}`, text: `${m.label} left out as a data problem`, reason: rv.exclusions[m.key]!.reason })),
@@ -905,10 +906,13 @@ function RecommendPanel({ rec, elig, payType, dataPayType, currentRate, currentB
   const [dollars, setDollars] = useState(rec.dollars != null ? String(rec.dollars) : "");
   const [reason, setReason] = useState(rec.reason ?? "");
   const [note, setNote] = useState(rec.note ?? "");
+  const [ovReason, setOvReason] = useState(rec.overrideReason ?? "");
   const set = (patch: Partial<Recommendation>, debounce = false) => onSave({ ...rec, ...patch }, debounce);
   const tone = elig.state === "eligible" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : elig.state === "not_eligible" ? "border-slate-200 bg-slate-50 text-slate-700" : "border-amber-200 bg-amber-50 text-amber-900";
   const d = Number(dollars.replace(/[$,\s]/g, ""));
   const pending = elig.state === "pending";
+  // Override of a not-eligible result (COO 2026-12-16): always allowed, with a reason.
+  const overriding = elig.state === "not_eligible" && !!rec.override;
   // Drafting (pending): the guideline isn't known yet, so a reason is optional for a step
   // (required at approval only if the step differs from the guideline it ends up with).
   const needReason = rec.none || (rec.commissionPct != null && elig.guidelinePct != null && Math.abs(rec.commissionPct - elig.guidelinePct) > 1e-9);
@@ -943,18 +947,38 @@ function RecommendPanel({ rec, elig, payType, dataPayType, currentRate, currentB
         {elig.state === "eligible" && !elig.capChecked && payType !== "salary" ? <span className="block text-xs opacity-80">The current commission rate isn&rsquo;t on file, so the {COMMISSION_CAP_PCT}% cap can&rsquo;t be checked.</span> : null}
       </div>
 
-      {elig.state === "not_eligible" && hasIncrease(rec) ? (
+      {elig.state === "not_eligible" && hasIncrease(rec) && !rec.override ? (
         <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           A draft recommendation is saved ({describeRecommendation(rec, currentRate)}), but this result isn&rsquo;t eligible for an increase.
           {editable ? (
-            <button type="button" onClick={() => { set({ commissionPct: null, dollars: null, none: false }); setDollars(""); }} className="mt-2 block h-11 rounded-xl border border-amber-300 bg-white px-4 text-sm text-amber-900 hover:bg-amber-100">
-              Remove the recommended increase
-            </button>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button type="button" onClick={() => set({ override: true })} className="h-11 rounded-xl border border-amber-300 bg-white px-4 text-sm text-amber-900 hover:bg-amber-100">Keep it as an override</button>
+              <button type="button" onClick={() => { set({ commissionPct: null, dollars: null, none: false }); setDollars(""); }} className="h-11 rounded-xl border border-amber-300 bg-white px-4 text-sm text-amber-900 hover:bg-amber-100">Remove the recommended increase</button>
+            </div>
           ) : null}
         </div>
       ) : null}
 
-      {elig.state === "eligible" || (pending && (editable || hasIncrease(rec) || rec.none)) ? (
+      {elig.state === "not_eligible" && editable && !rec.override && !hasIncrease(rec) ? (
+        <button type="button" onClick={() => set({ override: true, none: false })} className="mt-3 h-11 rounded-xl border border-line bg-white px-4 text-sm text-ink hover:bg-brand-50">
+          Override and recommend an increase anyway
+        </button>
+      ) : null}
+
+      {overriding ? (
+        <div className="mt-4 rounded-xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <b className="font-medium">Override.</b> This result isn&rsquo;t eligible ({elig.causeShort ?? "see above"}), and the reviewer is recommending an increase anyway. The override and its reason are shown on this review, in the change log, to the approver and to the super admins.
+          {editable ? (
+            <>
+              <input className="mt-2 w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm text-ink" placeholder="Why override the result? (required)" value={ovReason}
+                onChange={(e) => { setOvReason(e.target.value); set({ overrideReason: e.target.value }, true); }} />
+              <button type="button" onClick={() => { set({ override: false, overrideReason: undefined, commissionPct: null, dollars: null }); setOvReason(""); setDollars(""); }} className="mt-2 h-11 rounded-xl border border-amber-300 bg-white px-4 text-sm text-amber-900 hover:bg-amber-100">Cancel the override</button>
+            </>
+          ) : <div className="mt-1">Reason: {rec.overrideReason || "—"}</div>}
+        </div>
+      ) : null}
+
+      {elig.state === "eligible" || overriding || (pending && (editable || hasIncrease(rec) || rec.none)) ? (
         editable ? (
           <div className="mt-4 space-y-4">
             {elig.allowCommission ? (
@@ -987,10 +1011,12 @@ function RecommendPanel({ rec, elig, payType, dataPayType, currentRate, currentB
                 </div>
               </div>
             ) : null}
-            <div>
-              <button type="button" onClick={() => { set({ none: !rec.none, commissionPct: null, dollars: null }); setDollars(""); }} className={pill(!!rec.none)}>No increase recommended</button>
-            </div>
-            {showReason ? (
+            {!overriding ? (
+              <div>
+                <button type="button" onClick={() => { set({ none: !rec.none, commissionPct: null, dollars: null }); setDollars(""); }} className={pill(!!rec.none)}>No increase recommended</button>
+              </div>
+            ) : null}
+            {showReason && !overriding ? (
               <input className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink" placeholder={rec.none ? "Why no increase? (required)" : needReason ? "Why different from the guideline? (required)" : "Reason (needed at approval if it differs from the guideline)"} value={reason}
                 onChange={(e) => { setReason(e.target.value); set({ reason: e.target.value }, true); }} />
             ) : null}
@@ -1005,6 +1031,7 @@ function RecommendPanel({ rec, elig, payType, dataPayType, currentRate, currentB
             <div className="text-lg font-light">{describeRecommendation(rec, currentRate)}{(() => { const c = recommendationCost(rec, commissionsAnnual, currentRate); return c.total > 0 ? <span className="text-sm text-muted"> · about {money(c.total)} a year</span> : null; })()}</div>
             {rec.reason ? <div className="mt-1 text-muted">Reason: {rec.reason}</div> : null}
             {rec.note ? <div className="mt-1 text-muted">Note: {rec.note}</div> : null}
+            {rec.override && hasIncrease(rec) ? <div className="mt-1 font-medium text-amber-900">Override: recommended although the result wasn&rsquo;t eligible. Reason: {rec.overrideReason || "—"}</div> : null}
             <div className="mt-2 text-[11px] text-muted">{pending ? "Draft recommendation; checked when the review is approved." : "Recommended by the manager. Final pay changes are confirmed by HR."}</div>
           </div>
         )

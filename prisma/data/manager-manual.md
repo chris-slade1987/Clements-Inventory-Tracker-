@@ -228,6 +228,15 @@ The result is a weighted score out of 3:
 
 **Fill it in while you draft.** You don't have to wait for the review to be scored: the commission steps (within the 30% cap), the salary dollar amount and **No increase recommended** are open while the review is a draft, and your choice saves with the draft. Until the review is scored the panel shows **Eligibility pending**, because the result decides eligibility and the guideline step. Your recommendation is checked when you approve: if the result is eligible, a step different from the guideline still needs a reason; if the result isn't eligible (Developing, or already at the 30% cap), the review shows **Remove the recommended increase** and you can't approve until you remove it. Nothing is cleared on its own.
 
+**When a technician isn't eligible, the review says why.** The panel names the cause and what you can do:
+- **Speeding Fail:** how many severe speeding events and the rate per 1,000 miles, and what the result would be without it. If the GPS data is wrong (another driver, a misread speed limit), overturn the speeding result with a reason.
+- **Developing score:** the score against the 2.0 needed for Strong, the items below target, and any performance standards marked Not met.
+- **At the 30% commission cap:** the current rate, and that a commission step isn't possible (change the pay type if it's wrong).
+
+While the review is still a draft, a speeding Fail shows as a heads-up so there are no surprises.
+
+**You can always override.** If you still want to recommend an increase for a technician who isn't eligible, tap **Override and recommend an increase anyway**, choose the increase (still within the 30% cap; at the cap, use a dollar amount), and give the reason. The override is shown clearly to everyone who can see the review: an **Override** box with your reason on the review, "Increase by override" on the result, an **Override** tag in the review list, an entry in the change log, and an "increase override" approval notice to the super admins. Final pay changes are still confirmed by HR.
+
 You can't approve an eligible technician's review until the recommendation is filled in. The approval notice to the super admins includes it, and final pay changes are confirmed by HR. Super admins see the **cost of the recommended increases** by branch at the top of the review list (branch totals only).
 
 The approver sees a list of every override at the top, and any override that changed the result is highlighted. Every change is logged with a reason.

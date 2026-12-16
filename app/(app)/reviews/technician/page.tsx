@@ -10,7 +10,7 @@ import { scoreReview, TIERS, SPEED_LABEL, speedStatusFromData, daysUntilDue, nor
 const ROUTE_TYPE_SHORT = { pest: "Pest / GHP", lawn: "Lawn", service: "Service" } as const;
 import CompUploadCard from "@/components/tech-review/CompUploadCard";
 import { estimateComp, type CompYtd } from "@/lib/tech-review-comp";
-import { recommendationCost, ratePct, type Recommendation } from "@/lib/tech-review-raise";
+import { recommendationCost, ratePct, raiseEligibility, payTypeFromComp, hasIncrease, type Recommendation } from "@/lib/tech-review-raise";
 import { money } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -56,7 +56,12 @@ export default async function TechReviewsPage() {
   const items = rows.map((r) => {
     const t = byName.get(r.technicianName);
     const res = t ? scoreReview(inputsFor(t, r)) : null;
-    return { r, t, res, speed: t ? speedStatusFromData(t.speeding) : "none" as const };
+    // An increase recommended by override of a not-eligible result (COO 2026-12-16) is flagged in the list.
+    let rec: Recommendation = {}; try { rec = JSON.parse(r.recommendation || "{}"); } catch { rec = {}; }
+    const c = compBy.get(r.technicianName) ?? null;
+    const override = !!res && !!rec.override && hasIncrease(rec) &&
+      raiseEligibility({ tier: res.tier, ready: res.ratingsComplete, payType: rec.payType ?? payTypeFromComp(c), currentRatePct: ratePct(c?.commissionRate) }).state === "not_eligible";
+    return { r, t, res, speed: t ? speedStatusFromData(t.speeding) : "none" as const, override, overrideReason: rec.overrideReason ?? null };
   });
   const branches = BRANCHES.filter((b) => items.some((i) => i.r.branch === b.key));
   return (
@@ -112,7 +117,7 @@ export default async function TechReviewsPage() {
               </tr>
             </thead>
             <tbody>
-              {items.map(({ r, t, res, speed }) => (
+              {items.map(({ r, t, res, speed, override, overrideReason }) => (
                 <tr key={r.id} className="border-b border-line last:border-0 hover:bg-brand-50/50">
                   <td className="px-4 py-2.5"><Link href={`/reviews/technician/${r.id}`} className="font-medium text-ink hover:underline">{r.technicianName}</Link>{!r.employeeId ? <span className="ml-2 whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-[10px] text-amber-800" title="Not linked to an employee profile yet, so it won't show on a profile or to the technician">No profile link</span> : null}</td>
                   <td className="px-3 py-2.5 tabular-nums text-muted">{r.route}{t ? <div className="text-[10.5px]">{ROUTE_TYPE_SHORT[normRouteType(t.routeType)]}</div> : null}</td>
@@ -120,7 +125,9 @@ export default async function TechReviewsPage() {
                   <td className={`whitespace-nowrap px-3 py-2.5 ${speed === "fail" ? "text-red-700" : speed === "caution" ? "text-amber-700" : "text-muted"}`}>{SPEED_LABEL[speed]}{(speed === "fail" || speed === "caution") && !r.speedingDecision ? " · to check" : ""}</td>
                   <td className="px-3 py-2.5 text-right tabular-nums text-ink">{r.score != null ? r.score.toFixed(2) : res?.ratingsComplete && res.score != null ? res.score.toFixed(2) : "—"}</td>
                   <td className="whitespace-nowrap px-3 py-2.5 text-ink">{(() => { const t = (r.tier as keyof typeof TIERS | null) ?? (res?.ratingsComplete ? res.tier : null); return t ? TIERS[t].label + (r.tier ? "" : " (so far)") : "—"; })()}</td>
-                  <td className="px-3 py-2.5"><span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS[r.status]?.cls ?? ""}`}>{STATUS[r.status]?.label ?? r.status}</span></td>
+                  <td className="px-3 py-2.5"><span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS[r.status]?.cls ?? ""}`}>{STATUS[r.status]?.label ?? r.status}</span>
+                    {override ? <span className="ml-1.5 whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800" title={overrideReason ? `Override reason: ${overrideReason}` : "Increase recommended by override"}>Override</span> : null}
+                  </td>
                   {overseer ? <td className="px-4 py-2.5 text-xs text-muted">{compNames.has(r.technicianName) ? "Yes" : "Not yet"}</td> : null}
                 </tr>
               ))}

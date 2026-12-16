@@ -77,9 +77,9 @@ test("pending: options are open while drafting, nothing blocks yet", () => {
   assert.equal(h.allowDollars && h.allowCommission, true);
 });
 
-test("approval: a saved increase on a not-eligible result must be removed", () => {
+test("approval: a saved increase on a not-eligible result must be removed or marked as an override", () => {
   const dev = raiseEligibility({ tier: "developing", ready: true, payType: "commission", currentRatePct: 24 });
-  assert.deepEqual(recommendationIssues({ commissionPct: 0.5 }, dev, "commission"), ["Not eligible for an increase, so remove the recommended increase"]);
+  assert.deepEqual(recommendationIssues({ commissionPct: 0.5 }, dev, "commission"), ["Not eligible (Developing score): remove the recommended increase, or mark it as an override with a reason"]);
   assert.deepEqual(recommendationIssues({ dollars: 1000 }, dev, "salary").length, 1);
   assert.deepEqual(recommendationIssues({}, dev, "commission"), []);
   assert.deepEqual(recommendationIssues({ none: true }, dev, "commission"), []);
@@ -91,4 +91,51 @@ test("approval: a saved increase on a not-eligible result must be removed", () =
   assert.deepEqual(recommendationIssues({ commissionPct: 1, reason: "Took on route 14" }, strong, "commission"), []);
   assert.equal(hasIncrease({ none: true, commissionPct: 1 }), false);
   assert.equal(hasIncrease({ dollars: 0 }), false);
+});
+
+// COO 2026-12-16: always say WHY a result isn't eligible; the reviewer may override.
+import { eligibilityContext } from "./tech-review-raise";
+const ctxBase = { score: 2.85, rawTier: "exceptional" as const, below: [] as string[], standardsNotMet: [] as string[] };
+const failSpeed = { status: "fail" as const, effective: "fail" as const, pending: false, severe: 39, severePer1k: 11.01, over80: 0 };
+
+test("a speeding Fail explains itself and what the result would have been", () => {
+  const e = raiseEligibility({ tier: "developing", ready: true, payType: "commission", currentRatePct: 29, ctx: { ...ctxBase, speed: failSpeed } });
+  assert.equal(e.state, "not_eligible"); assert.equal(e.cause, "speeding");
+  assert.match(e.reason, /39 severe speeding events \(11\.0 per 1,000 miles/);
+  assert.match(e.reason, /would be Exceptional \(2\.85\)/);
+  assert.match(e.reason, /overturn/); assert.match(e.reason, /override/);
+});
+
+test("a low score lists what was below target and the standards not met", () => {
+  const e = raiseEligibility({ tier: "developing", ready: true, payType: "commission", currentRatePct: 24,
+    ctx: { score: 1.8, rawTier: "developing", speed: null, below: ["monthly production $15,200 (target $17,500)"], standardsNotMet: ["uniform standards"] } });
+  assert.equal(e.cause, "score"); assert.match(e.reason, /score is 1\.80; Strong needs 2\.0/);
+  assert.match(e.reason, /monthly production \$15,200 \(target \$17,500\)/); assert.match(e.reason, /uniform standards/);
+});
+
+test("at the cap says the current rate; pending warns about a speeding Fail", () => {
+  const cap = raiseEligibility({ tier: "strong", ready: true, payType: "commission", currentRatePct: 30 });
+  assert.equal(cap.cause, "cap"); assert.match(cap.reason, /already 30%/); assert.equal(cap.allowDollars, true);
+  const p = raiseEligibility({ tier: null, ready: false, payType: "commission", currentRatePct: 29, ctx: { ...ctxBase, speed: { ...failSpeed, pending: true } } });
+  assert.equal(p.state, "pending"); assert.match(p.reason, /Heads-up: the speeding check is a Fail/);
+});
+
+test("override: always allowed, needs a reason, stays within the cap, and is labelled", () => {
+  const e = raiseEligibility({ tier: "developing", ready: true, payType: "commission", currentRatePct: 29, ctx: { ...ctxBase, speed: failSpeed } });
+  assert.match(recommendationIssues({ commissionPct: 1 }, e, "commission")[0], /mark it as an override/);
+  assert.deepEqual(recommendationIssues({ commissionPct: 1, override: true }, e, "commission"), ["Give the reason for overriding the eligibility result"]);
+  assert.deepEqual(recommendationIssues({ commissionPct: 1, override: true, overrideReason: "GPS shared with a trainee" }, e, "commission"), []);
+  assert.deepEqual(recommendationIssues({ override: true }, e, "commission"), []); // override toggled, nothing recommended yet = no increase
+  assert.equal(describeRecommendation({ commissionPct: 1, override: true }, 29), "+1.0% commission (to 30%) (override: not eligible)");
+  const cap = raiseEligibility({ tier: "exceptional", ready: true, payType: "commission", currentRatePct: 30 });
+  assert.deepEqual(recommendationIssues({ dollars: 1000, override: true, overrideReason: "Top performer" }, cap, "commission"), []);
+  assert.equal(recommendationIssues({ commissionPct: 0.5, override: true, overrideReason: "x" }, cap, "commission")[0], "Pick a commission increase from the options");
+});
+
+test("eligibilityContext reads the score, speeding and standards", () => {
+  const c = eligibilityContext(
+    { score: 2.85, rawTier: "exceptional", metrics: [{ key: "production", label: "Monthly production", weight: 30, value: 15200, meets: 17500, exceeds: 19000, overridden: false, band: 1, state: "scored", effectiveWeight: 30 } as never] },
+    { severePer1k: 11.01, over80: 0, miles: 3542, severe: 39 }, { uniform: { score: 1 } }, null);
+  assert.equal(c.speed?.status, "fail"); assert.equal(c.speed?.pending, true);
+  assert.deepEqual(c.below, ["monthly production $15,200 (target $17,500)"]);
 });

@@ -45,7 +45,8 @@ const DOCS: DocSeed[] = [
     audience: "manager",
     file: "manager-manual.md",
     summary: "Manager-only operating reference, reconciled against what the Clements Command & Control portal does today.",
-    effective: "Version 88 · Last updated December 16, 2026",
+    effective: "Version 89 · Last updated December 16, 2026",
+    // v89: Technician reviews — a not-eligible result says why (speeding Fail / Developing score / 30% cap) and what to do; the reviewer can always override with a reason, shown on the review, list, log and notice. (Label only.)
     // v88: Check out to a technician from the Check-In receipt draws on what that invoice received (not blocked by an earlier on-hand shortfall); received products awaiting approval can go out too. (Label only.)
     // v87: Technician reviews — the recommended increase can be filled in while drafting (before scoring); checked at approval, and a not-eligible result must have any saved increase removed. (Label only.)
     // v86: Check-In picks the warehouse from the invoice's local branch (never a default branch); Check out to a technician from the receipt; Inventory dashboard Last month / Last year / Custom range. (Label only.)
