@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card, btn } from "@/components/ui";
 import DateInput from "@/components/DateInput";
+import { attentionUrgency } from "@/lib/urgency";
+import { UrgencyPill, PriorityTag } from "@/components/UrgencyBadge";
 
 export type ReminderRow = {
   id: string;
@@ -150,16 +152,26 @@ export default function RemindersCard({
         <ul className="divide-y divide-line">
           {[...active, ...closed].map((r) => {
             const due = new Date(r.dueDate);
-            const overdue = r.status === "open" && due.getTime() < Date.now();
+            // Open reminders carry the shared deadline grade (lib/urgency.ts): calm
+            // while far off, amber when due soon, red only on/after the due day.
+            const u = r.status === "open"
+              ? attentionUrgency({ dueDate: due, severity: r.severity === "critical" ? "critical" : r.severity === "warning" ? "warning" : "info" })
+              : null;
             return (
               <li key={r.id} className="flex items-start gap-3 px-4 py-3">
                 <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${r.status !== "open" ? "bg-slate-300" : SEV_DOT[r.severity] ?? "bg-brand-400"}`} />
                 <span className="flex-1">
                   <span className={`block text-sm font-medium ${r.status === "done" ? "text-muted line-through" : "text-ink"}`}>{r.title}</span>
+                  {u ? (
+                    <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <UrgencyPill u={u} />
+                      <PriorityTag priority={u.priority} />
+                      {u.level !== "due_today" && u.dueText ? <span className="text-[11px] text-muted">{u.level === "overdue" ? "was due" : "by"} {u.dueText}</span> : null}
+                    </span>
+                  ) : null}
                   <span className="block text-xs text-muted">
-                    {r.status === "done" ? "Done" : r.status === "dismissed" ? "Dismissed" : overdue ? "Overdue" : "Due"} {due.toLocaleDateString()}
-                    {r.notes ? ` · ${r.notes}` : ""}
-                    {r.employeeName ? ` · ${r.employeeName}` : r.vehicleLabel ? ` · ${r.vehicleLabel}` : ""}
+                    {r.status === "done" ? `Done ${due.toLocaleDateString()}` : r.status === "dismissed" ? `Dismissed ${due.toLocaleDateString()}` : null}
+                    {r.status === "open" ? [r.notes, r.employeeName ?? r.vehicleLabel].filter(Boolean).join(" · ") : `${r.notes ? ` · ${r.notes}` : ""}${r.employeeName ? ` · ${r.employeeName}` : r.vehicleLabel ? ` · ${r.vehicleLabel}` : ""}`}
                   </span>
                 </span>
                 {canManage && r.status === "open" ? (

@@ -9,6 +9,8 @@ import { employeeRoster } from "@/lib/people";
 import MyReviewsCard from "@/components/MyReviewsCard";
 import RhythmRibbon from "@/components/RhythmRibbon";
 import { collectAttention, severityToTone } from "@/lib/needs-attention";
+import { attentionUrgency, compareUrgency, type Urgency } from "@/lib/urgency";
+import { UrgencyLine } from "@/components/UrgencyBadge";
 import { buildHrRhythm } from "@/lib/rhythm";
 import { formerEmployees } from "@/lib/separation";
 import { canManagePreHire, listPreHires } from "@/lib/prehire";
@@ -62,12 +64,19 @@ export default async function HrHomePage() {
   // model (its HR source), so every command center builds its queue the same way.
   // The snapshot stats + the HR-areas tile badges below keep their own reads.
   const attention = await collectAttention({ user, audience: "hr", now: new Date() });
-  const needAttention: ActionItem[] = attention.map((a) => ({
-    href: a.href,
-    label: a.title,
-    count: a.count ?? 1,
-    tone: severityToTone(a.severity),
-  }));
+  // Deadline urgency (lib/urgency.ts): dated items show how close the deadline is
+  // and take their tone from it; the queue is ordered most pressing first.
+  const attnNow = new Date();
+  const needAttention: ActionItem[] = attention
+    .map((a) => ({ a, u: attentionUrgency(a, attnNow) }))
+    .sort((x, y) => compareUrgency(x.u, y.u))
+    .map(({ a, u }) => ({
+      href: a.href,
+      label: a.title,
+      count: a.count ?? 1,
+      tone: urgencyTone(u) ?? severityToTone(a.severity),
+      urgency: u,
+    }));
   const totalOpen = needAttention.reduce((s, a) => s + a.count, 0);
 
   // Operating-rhythm ribbon — HR cadence from the reads above.
@@ -186,7 +195,13 @@ export default async function HrHomePage() {
 }
 
 type Tone = "red" | "amber" | "emerald" | "slate";
-type ActionItem = { href: string; label: string; count: number; tone: Tone };
+type ActionItem = { href: string; label: string; count: number; tone: Tone; urgency?: Urgency };
+
+/** Card tone from a dated item's deadline (red only on/after the due day); null → use severity. */
+function urgencyTone(u: Urgency): Tone | null {
+  if (u.level === "none") return null;
+  return u.level === "overdue" || u.level === "due_today" ? "red" : u.level === "due_soon" ? "amber" : "slate";
+}
 
 const BADGE_TONE: Record<string, string> = {
   red: "bg-red-100 text-red-700",
@@ -211,13 +226,14 @@ function Stat({ label, value, href, tone }: { label: string; value: string; href
   );
 }
 
-function ActionCard({ href, label, count, tone }: ActionItem) {
+function ActionCard({ href, label, count, tone, urgency }: ActionItem) {
+  const dated = urgency && urgency.level !== "none";
   return (
     <Link href={href} className="group flex items-center gap-3 rounded-xl border border-line bg-surface p-4 transition-colors hover:border-brand-200 hover:bg-black/[0.02]">
       <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg text-lg font-semibold tabular-nums ${BADGE_TONE[tone]}`}>{count}</span>
       <div className="min-w-0">
         <div className="text-sm font-medium text-ink group-hover:text-brand-700">{label}</div>
-        <div className="text-xs text-muted">Open →</div>
+        {dated ? <UrgencyLine u={urgency} showBar={false} tight /> : <div className="text-xs text-muted">Open →</div>}
       </div>
     </Link>
   );

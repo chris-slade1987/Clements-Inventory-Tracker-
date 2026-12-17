@@ -16,6 +16,9 @@ import { userCanAccess } from "@/lib/access";
 import Glyph from "@/components/Glyph";
 import RhythmRibbon from "@/components/RhythmRibbon";
 import { buildEmployeeRhythm } from "@/lib/rhythm";
+import MyReviewsCard from "@/components/MyReviewsCard";
+import { computeUrgency, compareUrgency, isPressing } from "@/lib/urgency";
+import { UrgencyIcon, UrgencyLine, urgencyRowClass, urgencyWellClass } from "@/components/UrgencyBadge";
 
 export const dynamic = "force-dynamic";
 
@@ -120,7 +123,20 @@ export default async function MyWorkPage() {
   const open = assignments.filter((a) => a.status !== "completed");
   const completed = assignments.filter((a) => a.status === "completed");
   const reviewsToSign = reviews.filter((r) => !r.employeeSignedAt);
-  const now = Date.now();
+  const nowDate = new Date();
+  const now = nowDate.getTime();
+
+  // Deadline urgency (lib/urgency.ts): each open course is graded from its assigned
+  // date to its due date and the list is sorted most-pressing first. An open course
+  // with no due date stays neutral — never red just for being open.
+  const openGraded = open
+    .map((a) => ({
+      a,
+      u: computeUrgency({ due: a.dueDate, start: a.assignedAt, now: nowDate, priority: a.course.category === "onboarding" ? "required" : "normal" }),
+    }))
+    .sort((x, y) => compareUrgency(x.u, y.u));
+  const openPressing = openGraded.filter((g) => isPressing(g.u.level)).length;
+  const openOverdue = openGraded.some((g) => g.u.level === "overdue");
 
   // Outstanding training = legacy CEU assignments PLUS active certification modules,
   // so a freshly-assigned certification module lights the tile (not "All caught up").
@@ -152,7 +168,7 @@ export default async function MyWorkPage() {
       <HubGrid ptoLabel={ptoLabel} trainingLabel={trainingLabel} inboxUnread={inboxUnread} />
 
       <div className="grid gap-3 grid-cols-2 lg:grid-cols-3 mb-5">
-        <Tile label="Open training" value={String(openTotal)} tone={openTotal ? "bad" : "good"} sub={openTotal ? "Action needed" : "All caught up"} />
+        <Tile label="Open training" value={String(openTotal)} tone={openOverdue ? "bad" : openPressing ? "warn" : openTotal ? undefined : "good"} sub={openOverdue ? "Past due — finish soon" : openPressing ? "Due soon" : openTotal ? "Open — on schedule" : "All caught up"} />
         <Tile label="Completed" value={String(completed.length)} tone="good" />
         <Tile label="Assigned total" value={String(assignments.length)} />
       </div>
@@ -160,23 +176,26 @@ export default async function MyWorkPage() {
       {showRoutines ? <RoutineChecklist /> : null}
 
       {interviews.length > 0 ? (
-        <Card className="p-0 overflow-hidden mb-5 ring-1 ring-amber-200">
+        <Card className="p-0 overflow-hidden mb-5">
           <div className="px-4 py-3 border-b border-line text-sm font-medium text-ink">Interview{interviews.length === 1 ? "" : "s"} to complete</div>
           <ul className="divide-y divide-line">
             {interviews.map((iv) => {
-              const overdue = iv.scheduledAt ? iv.scheduledAt.getTime() < now : false;
+              const u = computeUrgency({ due: iv.scheduledAt, now: nowDate });
               return (
                 <li key={iv.id}>
-                  <Link href={`/me/interviews/${iv.id}`} className="flex items-start gap-3 px-4 py-3 hover:bg-black/[0.02]">
-                    <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${overdue ? "bg-red-500" : "bg-amber-500"}`} />
-                    <span className="flex-1">
+                  <Link href={`/me/interviews/${iv.id}`} className={`flex items-start gap-3 py-3 pl-[13px] pr-4 ${urgencyRowClass(u.level)}`}>
+                    <span className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full ${urgencyWellClass(u.level)}`}>
+                      <UrgencyIcon level={u.level} />
+                    </span>
+                    <span className="min-w-0 flex-1">
                       <span className="block text-sm font-medium text-ink">{iv.candidate.name}{iv.candidate.job ? ` — ${iv.candidate.job.title}` : ""}</span>
                       <span className="block text-xs text-muted">
                         {INTERVIEW_TYPE_LABELS[iv.type] ?? iv.type} interview · complete the scorecard
-                        {iv.scheduledAt ? ` · ${overdue ? "was" : ""} ${iv.scheduledAt.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}` : ""}
+                        {iv.scheduledAt ? ` · ${u.level === "overdue" ? "was " : ""}${iv.scheduledAt.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "America/New_York" })}` : ""}
                       </span>
+                      {u.level !== "none" ? <UrgencyLine u={u} dueNote={null} showBar={false} /> : null}
                     </span>
-                    <span className="text-xs font-medium text-brand-700 mt-0.5">Open &amp; score →</span>
+                    <span className="text-xs font-medium text-brand-700 mt-1">Open &amp; score →</span>
                   </Link>
                 </li>
               );
@@ -208,76 +227,67 @@ export default async function MyWorkPage() {
       ) : null}
 
       {reviewsToSign.length > 0 ? (
-        <Card className="p-0 overflow-hidden mb-5 ring-1 ring-amber-200">
+        <Card className="p-0 overflow-hidden mb-5">
           <div className="px-4 py-3 border-b border-line text-sm font-medium text-ink">Your new-hire review{reviewsToSign.length === 1 ? "" : "s"}</div>
           <ul className="divide-y divide-line">
-            {reviewsToSign.map((r) => (
-              <li key={r.id}>
-                <Link href={`/reviews/${r.id}`} className="flex items-start gap-3 px-4 py-3 hover:bg-black/[0.02]">
-                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-amber-500" />
-                  <span className="flex-1">
-                    <span className="block text-sm font-medium text-ink">{REVIEW_LABEL[r.type]}</span>
-                    <span className="block text-xs text-muted">Review this with your manager, then add your signature · due {r.dueDate.toLocaleDateString()}</span>
-                  </span>
-                  <span className="text-xs font-medium text-brand-700 mt-0.5">Open &amp; sign →</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      ) : null}
-
-      {conducting.length > 0 ? (
-        <Card className="p-0 overflow-hidden mb-5 ring-1 ring-amber-200">
-          <div className="px-4 py-3 border-b border-line text-sm font-medium text-ink">New-hire review{conducting.length === 1 ? "" : "s"} to conduct</div>
-          <ul className="divide-y divide-line">
-            {conducting.map((r) => (
-              <li key={r.id}>
-                <Link href={`/reviews/${r.id}`} className="flex items-start gap-3 px-4 py-3 hover:bg-black/[0.02]">
-                  <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${r.dueDate.getTime() < now ? "bg-red-500" : "bg-amber-500"}`} />
-                  <span className="flex-1">
-                    <span className="block text-sm font-medium text-ink">{r.employee.name} — {REVIEW_LABEL[r.type]}</span>
-                    <span className="block text-xs text-muted">
-                      {r.status === "pending_approval" ? "Signed — awaiting HR approval" : r.reviewerSignedAt ? "You signed — awaiting employee" : "Complete & sign with the employee"}
-                      {` · due ${r.dueDate.toLocaleDateString()}`}
+            {reviewsToSign.map((r) => {
+              const u = computeUrgency({ due: r.dueDate, start: r.startDate, now: nowDate, priority: "required" });
+              return (
+                <li key={r.id}>
+                  <Link href={`/reviews/${r.id}`} className={`flex items-start gap-3 py-3 pl-[13px] pr-4 ${urgencyRowClass(u.level)}`}>
+                    <span className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full ${urgencyWellClass(u.level)}`}>
+                      <UrgencyIcon level={u.level} />
                     </span>
-                  </span>
-                  <span className="text-xs font-medium text-brand-700 mt-0.5">Open →</span>
-                </Link>
-              </li>
-            ))}
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium text-ink">{REVIEW_LABEL[r.type]}</span>
+                      <span className="block text-xs text-muted">Review this with your manager, then add your signature</span>
+                      <UrgencyLine u={u} />
+                    </span>
+                    <span className="text-xs font-medium text-brand-700 mt-1">Open &amp; sign →</span>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </Card>
       ) : null}
 
-      <Card className={`p-0 overflow-hidden mb-5 ${open.length ? "ring-1 ring-red-300" : ""}`}>
-        <div className="px-4 py-3 border-b border-line flex items-center justify-between">
-          <div className={`text-sm font-medium ${open.length ? "text-red-600" : "text-ink"}`}>Open items{open.length ? ` · ${open.length}` : ""}</div>
-          <Link href="/me/library" className="text-xs font-medium text-brand-700 hover:underline">Lesson library →</Link>
+      <MyReviewsCard userId={user.id} reviews={conducting} title={`New-hire review${conducting.length === 1 ? "" : "s"} to conduct`} />
+
+      {/* Open items — graded by deadline, not just "open": calm while there's runway,
+          amber when due soon, red only on/after the due date (lib/urgency.ts). */}
+      <Card className="p-0 overflow-hidden mb-5">
+        <div className="px-4 py-3 border-b border-line flex items-center justify-between gap-2">
+          <div>
+            <div className="text-sm font-medium text-ink">Open items{open.length ? ` · ${open.length}` : ""}</div>
+            {open.length ? (
+              <div className="text-xs text-muted mt-0.5">{openPressing ? `${openPressing} due soon or overdue — most urgent first` : "Nothing pressing — most urgent first"}</div>
+            ) : null}
+          </div>
+          <Link href="/me/library" className="shrink-0 text-xs font-medium text-brand-700 hover:underline">Lesson library →</Link>
         </div>
         {open.length === 0 ? (
           <p className="px-4 py-8 text-center text-sm text-muted">Nothing outstanding — you&rsquo;re all caught up.</p>
         ) : (
           <ul className="divide-y divide-line">
-            {open.map((a) => {
-              const overdue = a.dueDate && a.dueDate.getTime() < now;
-              return (
-                <li key={a.id}>
-                  <Link href={`/me/training/${a.id}`} className="flex items-start gap-3 px-4 py-3 hover:bg-red-50/40">
-                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-red-500" />
-                    <span className="flex-1">
-                      <span className="block text-sm font-medium text-red-700">{a.course.title}</span>
-                      <span className="block text-xs text-red-500">
-                        {STATUS_LABEL[a.status]}
-                        {a.dueDate ? ` · ${overdue ? "overdue" : "due"} ${a.dueDate.toLocaleDateString()}` : ""}
-                        {a.course.category === "onboarding" ? " · onboarding" : ""}
-                      </span>
+            {openGraded.map(({ a, u }) => (
+              <li key={a.id}>
+                <Link href={`/me/training/${a.id}`} className={`flex items-start gap-3 py-3 pl-[13px] pr-4 ${urgencyRowClass(u.level)}`}>
+                  <span className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full ${urgencyWellClass(u.level)}`}>
+                    <UrgencyIcon level={u.level} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-ink">{a.course.title}</span>
+                    <span className="block text-xs text-muted">
+                      {STATUS_LABEL[a.status]}
+                      {a.course.category === "onboarding" ? " · onboarding" : ""}
                     </span>
-                    <span className="text-xs font-medium text-red-600 mt-0.5">{a.status === "not_started" ? "Start →" : "Resume →"}</span>
-                  </Link>
-                </li>
-              );
-            })}
+                    <UrgencyLine u={u} />
+                  </span>
+                  <span className="text-xs font-medium text-brand-700 mt-1">{a.status === "not_started" ? "Start →" : "Resume →"}</span>
+                </Link>
+              </li>
+            ))}
           </ul>
         )}
       </Card>
