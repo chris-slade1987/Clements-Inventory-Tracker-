@@ -14,8 +14,8 @@ export async function POST(req: Request) {
   const postId = typeof body?.postId === "string" ? body.postId : "";
   if (!postId) return NextResponse.json({ error: "Missing post." }, { status: 400 });
 
-  const post = await prisma.bulletinPost.findUnique({ where: { id: postId }, select: { id: true, published: true } });
-  if (!post || !post.published) return NextResponse.json({ error: "Not found." }, { status: 404 });
+  const post = await prisma.bulletinPost.findUnique({ where: { id: postId }, select: { id: true, published: true, removedAt: true } });
+  if (!post || !post.published || post.removedAt) return NextResponse.json({ error: "Not found." }, { status: 404 });
 
   await prisma.bulletinAck.upsert({
     where: { postId_userId: { postId, userId: user.id } },

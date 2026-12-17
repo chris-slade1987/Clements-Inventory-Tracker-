@@ -2,8 +2,9 @@ import { fail } from "@/lib/http";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
-import { canPostBulletin } from "@/lib/bulletin";
-import { saveUpload, deleteUpload } from "@/lib/storage";
+import { canAuthorBulletin, postPhotoPaths, removePost, storeBulletinPhotos } from "@/lib/bulletin";
+import { deleteUpload } from "@/lib/storage";
+import { MAX_POST_PHOTOS } from "@/lib/image-upload";
 
 export const runtime = "nodejs";
 export const maxDuration = 20;
@@ -14,28 +15,51 @@ const TYPES = new Set(["story", "announcement", "shoutout", "event"]);
 
 export async function POST(req: Request) {
   const user = await getSessionUser();
-  if (!user || !canPostBulletin(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!user || !(await canAuthorBulletin(user))) return NextResponse.json({ error: "Only bulletin authors can do that." }, { status: 403 });
 
   const ct = req.headers.get("content-type") || "";
 
-  // Multipart = create, or update (when an `id` is present), optionally with a
-  // hero photo. Editing can replace the photo (new file), remove it
-  // (removeImage=true), or leave it as-is.
+  // Multipart = create, or update (when an `id` is present), with photos.
+  // Photos: new files arrive as `photos` (legacy single `image` still works);
+  // `photoOrder` is the final order as tokens — "e<i>" = existing photo i (hero
+  // first), "n<i>" = new file i. Anything left out is removed. The first photo is
+  // the hero (imagePath); the rest go to the gallery. No `photoOrder` = keep the
+  // existing photos and append the new ones (or drop all with removeImage=true).
   if (ct.includes("multipart/form-data")) {
-    const form = await req.formData();
+    let form: FormData;
+    try {
+      form = await req.formData();
+    } catch {
+      return NextResponse.json({ error: "The upload didn't come through — the photos may be too large. Try fewer photos at a time." }, { status: 413 });
+    }
     const g = (k: string) => s(form.get(k));
     const title = g("title");
     if (!title) return NextResponse.json({ error: "Give the post a title." }, { status: 400 });
     const type = TYPES.has(String(g("type"))) ? String(g("type")) : "story";
 
-    // A newly uploaded photo (if any).
-    let newImagePath: string | null = null, hasNewImage = false;
-    const file = form.get("image");
-    if (file instanceof File && file.size > 0) {
-      const bytes = Buffer.from(await file.arrayBuffer());
-      newImagePath = await saveUpload(bytes, file.name, file.type || "image/jpeg", "bulletin").catch(() => null);
-      hasNewImage = !!newImagePath;
+    const id = g("id");
+    const existing = id ? await prisma.bulletinPost.findUnique({ where: { id } }) : null;
+    if (id && (!existing || existing.removedAt)) return NextResponse.json({ error: "Not found." }, { status: 404 });
+
+    // Validate + store any new photos first (all-or-nothing, clear errors).
+    const files = [...form.getAll("photos"), ...form.getAll("image")].filter((f): f is File => f instanceof File && f.size > 0);
+    const stored = await storeBulletinPhotos(files);
+    if (!stored.ok) return NextResponse.json({ error: stored.error }, { status: stored.status });
+    const newPaths = stored.paths;
+    const oldPaths = existing ? postPhotoPaths(existing) : [];
+
+    let order: string[] | null = null;
+    try { const o = JSON.parse(g("photoOrder") ?? "null"); if (Array.isArray(o)) order = o.map(String); } catch { order = null; }
+    let finalPaths: string[];
+    if (order) {
+      finalPaths = order.map((t) => (t[0] === "e" ? oldPaths[Number(t.slice(1))] : t[0] === "n" ? newPaths[Number(t.slice(1))] : undefined)).filter((x): x is string => !!x);
+    } else {
+      finalPaths = [...(g("removeImage") === "true" ? [] : oldPaths), ...newPaths];
     }
+    finalPaths = [...new Set(finalPaths)].slice(0, MAX_POST_PHOTOS);
+    // Clean up photos the author dropped (and any new ones past the cap).
+    await Promise.all([...oldPaths, ...newPaths].filter((x) => !finalPaths.includes(x)).map((x) => deleteUpload(x)));
+    const photos = { imagePath: finalPaths[0] ?? null, galleryPaths: finalPaths.length > 1 ? JSON.stringify(finalPaths.slice(1)) : null };
 
     const common = {
       type, title, excerpt: g("excerpt"), body: g("body"), imageAlt: g("imageAlt"),
@@ -44,15 +68,9 @@ export async function POST(req: Request) {
       requireAck: g("requireAck") === "true",
     };
 
-    const id = g("id");
-    if (id) {
-      const existing = await prisma.bulletinPost.findUnique({ where: { id } });
-      if (!existing) return NextResponse.json({ error: "Not found." }, { status: 404 });
-      let imagePath = existing.imagePath;
-      if (hasNewImage) { if (existing.imagePath) await deleteUpload(existing.imagePath); imagePath = newImagePath; }
-      else if (g("removeImage") === "true") { if (existing.imagePath) await deleteUpload(existing.imagePath); imagePath = null; }
-      await prisma.bulletinPost.update({ where: { id }, data: { ...common, imagePath } });
-      return NextResponse.json({ ok: true, id });
+    if (existing) {
+      await prisma.bulletinPost.update({ where: { id: existing.id }, data: { ...common, ...photos } });
+      return NextResponse.json({ ok: true, id: existing.id });
     }
 
     // Create. Publish mode: "now" (default), "draft", or "schedule" (with
@@ -64,23 +82,26 @@ export async function POST(req: Request) {
     else if (mode === "schedule" && schedAt && schedAt.getTime() > Date.now()) { published = false; publishAt = schedAt; }
 
     const post = await prisma.bulletinPost.create({
-      data: { ...common, imagePath: newImagePath, honoreeId: g("honoreeId"), pinned: g("pinned") === "true", published, publishAt, authorId: user.id, authorName: user.name },
+      data: { ...common, ...photos, honoreeId: g("honoreeId"), pinned: g("pinned") === "true", published, publishAt, authorId: user.id, authorName: user.name },
     });
     return NextResponse.json({ ok: true, id: post.id });
   }
 
-  // JSON = update / delete / pin / publish toggles.
+  // JSON = update / remove / pin / publish toggles.
   const body = await req.json().catch(() => null);
   const action = s(body?.action);
   const id = s(body?.id);
   if (!id) return NextResponse.json({ error: "Missing post." }, { status: 400 });
   const existing = await prisma.bulletinPost.findUnique({ where: { id } });
-  if (!existing) return NextResponse.json({ error: "Not found." }, { status: 404 });
+  if (!existing || existing.removedAt) return NextResponse.json({ error: "Not found." }, { status: 404 });
 
   try {
-    if (action === "delete") {
-      if (existing.imagePath) await deleteUpload(existing.imagePath);
-      await prisma.bulletinPost.delete({ where: { id } });
+    // Remove = SOFT remove (never a hard delete): the post vanishes from the
+    // board, banner, past bulletin, ack counts and Copilot, but the row, its
+    // acknowledgments and photos stay for the audit trail. "delete" is kept as an
+    // alias for older clients.
+    if (action === "remove" || action === "delete") {
+      await removePost(id, user.name);
       return NextResponse.json({ ok: true });
     }
     if (action === "pin") { await prisma.bulletinPost.update({ where: { id }, data: { pinned: !existing.pinned } }); return NextResponse.json({ ok: true }); }

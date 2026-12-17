@@ -2,8 +2,8 @@ import Link from "next/link";
 import { Card, PageHeader, EmptyState } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { branchLabel } from "@/lib/management";
-import { listPosts, authorQueue, calendarFeed, canPostBulletin, postTypeLabel, myAckedPostIds, pastCount, type CalendarItem } from "@/lib/bulletin";
-import { NewPostButton, NewEventButton, PublishNow, DeletePostText, EditPostButton } from "./BulletinClient";
+import { listPosts, authorQueue, calendarFeed, canAuthorBulletin, postTypeLabel, myAckedPostIds, pastCount, type CalendarItem } from "@/lib/bulletin";
+import { NewPostButton, NewEventButton, PublishNow, RemoveItem, EditPostButton, EditEventButton } from "./BulletinClient";
 import Glyph from "@/components/Glyph";
 import BulletinTile from "@/components/BulletinTile";
 import { Buzz } from "@/components/Buzz";
@@ -25,7 +25,7 @@ const KIND_STYLE: Record<string, { color: string; icon: string }> = {
 
 export default async function BulletinPage() {
   const user = await requireUser();
-  const author = canPostBulletin(user);
+  const author = await canAuthorBulletin(user);
   const [posts, calendar, queue, ackedIds, pastN] = await Promise.all([listPosts(), calendarFeed(60), author ? authorQueue() : Promise.resolve([]), myAckedPostIds(user.id), pastCount()]);
 
   const pinned = posts.filter((p) => p.pinned);
@@ -36,13 +36,15 @@ export default async function BulletinPage() {
       <PageHeader
         title="Company Bulletin"
         subtitle="Stories, announcements, shoutouts & what's coming up across Clements"
-        actions={
-          <div className="flex flex-wrap items-center gap-3">
-            <Link href="/bulletin/past" className="text-sm font-medium text-brand-700 hover:underline">Past bulletin{pastN > 0 ? ` (${pastN})` : ""} →</Link>
-            {author ? <div className="flex gap-2"><NewEventButton /><NewPostButton /></div> : null}
-          </div>
-        }
+        actions={<Link href="/bulletin/past" className="text-sm font-medium text-brand-700 hover:underline">Past bulletin{pastN > 0 ? ` (${pastN})` : ""} →</Link>}
       />
+      {author ? (
+        <div className="-mt-2 mb-5 flex flex-wrap items-center gap-2">
+          <NewPostButton />
+          <NewEventButton />
+          <span className="text-[11px] text-muted">Add photos from your phone or computer — remove anything with the trash icon.</span>
+        </div>
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Feed */}
@@ -66,8 +68,8 @@ export default async function BulletinPage() {
                     </span>
                     <span className="flex shrink-0 items-center gap-3">
                       <PublishNow id={q.id} />
-                      <EditPostButton post={{ id: q.id, type: q.type, title: q.title, excerpt: q.excerpt, body: q.body, linkUrl: q.linkUrl, location: q.location, honoreeName: q.honoreeName, branch: q.branch, eventDate: q.eventDate ? q.eventDate.toISOString().slice(0, 10) : null, requireAck: q.requireAck, hasImage: q.hasImage }} />
-                      <DeletePostText id={q.id} />
+                      <EditPostButton post={{ id: q.id, type: q.type, title: q.title, excerpt: q.excerpt, body: q.body, linkUrl: q.linkUrl, location: q.location, honoreeName: q.honoreeName, branch: q.branch, eventDate: q.eventDate ? q.eventDate.toISOString().slice(0, 10) : null, requireAck: q.requireAck, hasImage: q.hasImage, photoUrls: q.photoUrls }} />
+                      <RemoveItem kind="post" id={q.id} />
                     </span>
                   </li>
                 ))}
@@ -99,10 +101,10 @@ export default async function BulletinPage() {
               <span className="text-[11px] text-muted">next 60 days</span>
             </div>
             {calendar.length === 0 ? (
-              <p className="px-4 py-8 text-center text-sm text-muted">No upcoming events, birthdays, or anniversaries yet.{author ? " Add one with “Event”." : ""}</p>
+              <p className="px-4 py-8 text-center text-sm text-muted">No upcoming events, birthdays, or anniversaries yet.{author ? " Add one with “New event”." : ""}</p>
             ) : (
               <ul className="divide-y divide-line max-h-[70vh] overflow-y-auto">
-                {calendar.map((it) => <CalendarRow key={`${it.source}-${it.id}`} it={it} />)}
+                {calendar.map((it) => <CalendarRow key={`${it.source}-${it.id}`} it={it} author={author} />)}
               </ul>
             )}
             <div className="px-4 py-2 border-t border-line text-[11px] text-muted">
@@ -115,7 +117,9 @@ export default async function BulletinPage() {
   );
 }
 
-function CalendarRow({ it }: { it: CalendarItem }) {
+const isoDay = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
+
+function CalendarRow({ it, author }: { it: CalendarItem; author: boolean }) {
   const st = KIND_STYLE[it.kind] ?? KIND_STYLE.event;
   const isCelebration = it.kind === "birthday" || it.kind === "anniversary";
   return (
@@ -129,14 +133,29 @@ function CalendarRow({ it }: { it: CalendarItem }) {
         <span className={`mt-0.5 shrink-0 ${st.color}`}><Glyph name={st.icon} className="h-4 w-4" /></span>
       )}
       <div className="min-w-0 flex-1">
-        <div className="text-sm text-ink leading-snug">{it.title}</div>
+        <div className="text-sm text-ink leading-snug">
+          {it.postId ? <Link href={`/bulletin/${it.postId}`} className="hover:underline">{it.title}</Link> : it.title}
+        </div>
         <div className="text-[11px] text-muted">
           {it.kind === "birthday" || it.kind === "anniversary" ? "" : it.kind.replace("_", " ")}
           {it.timeLabel ? ` · ${it.timeLabel}` : ""}
           {it.branch ? `${it.kind === "birthday" || it.kind === "anniversary" ? "" : " · "}${branchLabel(it.branch)}` : ""}
           {it.endDate ? ` – ${fmtDay(it.endDate)}` : ""}
         </div>
+        {it.notes ? <div className="mt-0.5 text-[11px] leading-snug text-ink/80">{it.notes}</div> : null}
+        {author && it.source === "event" ? (
+          <div className="mt-1 flex items-center gap-3">
+            <EditEventButton event={{ id: it.id, title: it.title, kind: it.kind, date: isoDay(it.date)!, endDate: isoDay(it.endDate), timeLabel: it.timeLabel, branch: it.branch, notes: it.notes ?? null, imageUrl: it.imageUrl ?? null }} />
+            <RemoveItem kind="event" id={it.id} />
+          </div>
+        ) : null}
       </div>
+      {it.imageUrl ? (
+        <a href={it.imageUrl} target="_blank" rel="noopener noreferrer" className="shrink-0" aria-label={`Photo for ${it.title}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={it.imageUrl} alt="" className="h-12 w-12 rounded-lg border border-line object-cover" />
+        </a>
+      ) : null}
     </li>
   );
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PageHeader, EmptyState } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { listPosts, canPostBulletin, myAckedPostIds, ACTIVE_DAYS } from "@/lib/bulletin";
+import { listPosts, canAuthorBulletin, myAckedPostIds, ACTIVE_DAYS } from "@/lib/bulletin";
 import BulletinTile from "@/components/BulletinTile";
 
 export const dynamic = "force-dynamic";
@@ -9,7 +9,7 @@ export const metadata = { title: "Past Bulletin — CanopyOS" };
 
 export default async function PastBulletinPage() {
   const user = await requireUser();
-  const author = canPostBulletin(user);
+  const author = await canAuthorBulletin(user);
   const [posts, ackedIds] = await Promise.all([listPosts({ scope: "past" }), myAckedPostIds(user.id)]);
 
   return (

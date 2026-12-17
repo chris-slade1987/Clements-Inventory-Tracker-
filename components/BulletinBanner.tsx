@@ -34,9 +34,9 @@ export default async function BulletinBanner() {
             <div className="hidden shrink-0 gap-2 lg:flex">
               {posts.slice(0, 2).map((p) => (
                 <div key={p.id} className="relative h-14 w-24 overflow-hidden rounded-lg border border-white/15">
-                  {p.hasImage ? (
+                  {p.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={`/api/bulletin/post/${p.id}/image`} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                    <img src={p.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
                   ) : (
                     <div className="absolute inset-0 bg-gradient-to-br from-emerald-700 to-emerald-500" />
                   )}

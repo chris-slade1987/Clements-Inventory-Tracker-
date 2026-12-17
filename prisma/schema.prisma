@@ -2421,6 +2421,14 @@ model BulletinPost {
   requireAck  Boolean   @default(false) @map("require_ack") // readers must confirm they've read it
   authorId    String?   @map("author_id")
   authorName  String?   @map("author_name")
+  // Extra photos after the hero (imagePath): a JSON array of storage paths, in
+  // display order. Null/empty = hero only.
+  galleryPaths String?  @map("gallery_paths")
+  // Soft remove (COO 2026-12-17): an author "deletes" a post by stamping these,
+  // so acknowledgments and the audit trail survive. Removed posts are hidden
+  // from every list, the dashboard banner, ack counts and Copilot.
+  removedAt   DateTime? @map("removed_at")
+  removedBy   String?   @map("removed_by")
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at")
 
@@ -2714,7 +2722,11 @@ model CalendarEvent {
   timeLabel     String?   @map("time_label") // e.g. "Closing 1:00 PM"
   branch        String? // null = company-wide
   notes         String?
+  imagePath     String?   @map("image_path") // optional photo (durable storage), served auth-gated
   createdByName String?   @map("created_by_name")
+  // Soft remove (see BulletinPost.removedAt) — hidden from the calendar + Copilot.
+  removedAt     DateTime? @map("removed_at")
+  removedBy     String?   @map("removed_by")
   createdAt     DateTime  @default(now()) @map("created_at")
 
   @@index([date])

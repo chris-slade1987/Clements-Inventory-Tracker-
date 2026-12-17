@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { Card } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { branchLabel } from "@/lib/management";
-import { postDetail, postTypeLabel, canPostBulletin, myAck, ackSummary } from "@/lib/bulletin";
-import { EditPostButton, AckButton } from "../BulletinClient";
+import { postDetail, postTypeLabel, canAuthorBulletin, myAck, ackSummary, postPhotoPaths, postPhotoUrl } from "@/lib/bulletin";
+import { EditPostButton, AckButton, RemoveItem } from "../BulletinClient";
 import Glyph from "@/components/Glyph";
 
 export const dynamic = "force-dynamic";
@@ -22,8 +22,10 @@ export default async function BulletinDetail({ params }: { params: Promise<{ id:
   const user = await requireUser();
   const { id } = await params;
   const post = await postDetail(id);
-  const author = canPostBulletin(user);
+  const author = await canAuthorBulletin(user);
   if (!post || (!post.published && !author)) notFound();
+  const photoUrls = postPhotoPaths(post).map((_, i) => postPhotoUrl(post.id, i, post.updatedAt));
+  const seed = { id: post.id, type: post.type, title: post.title, excerpt: post.excerpt, body: post.body, linkUrl: post.linkUrl, location: post.location, honoreeName: post.honoreeName, branch: post.branch, eventDate: post.eventDate ? post.eventDate.toISOString().slice(0, 10) : null, requireAck: post.requireAck, hasImage: !!post.imagePath, photoUrls };
   const [mine, summary] = await Promise.all([
     post.requireAck ? myAck(post.id, user.id) : Promise.resolve(null),
     post.requireAck && author ? ackSummary(post.id) : Promise.resolve(null),
@@ -40,9 +42,9 @@ export default async function BulletinDetail({ params }: { params: Promise<{ id:
       ) : null}
 
       <Card className="mt-3 overflow-hidden">
-        {post.imagePath ? (
+        {photoUrls.length ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={`/api/bulletin/post/${post.id}/image`} alt={post.imageAlt ?? ""} className="h-56 sm:h-72 w-full object-cover" />
+          <img src={photoUrls[0]} alt={post.imageAlt ?? ""} className="h-56 sm:h-72 w-full object-cover" />
         ) : (
           <div className="h-24 bg-emerald-grad" />
         )}
@@ -51,7 +53,7 @@ export default async function BulletinDetail({ params }: { params: Promise<{ id:
             <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${CHIP[post.type] ?? CHIP.story}`}>{postTypeLabel(post.type)}</span>
             {post.pinned ? <span className="rounded-full bg-brand-100 px-2 py-0.5 text-[11px] font-semibold text-brand-700">★ Featured</span> : null}
             {post.branch ? <span className="text-[11px] text-muted">{branchLabel(post.branch)}</span> : null}
-            {author ? <span className="ml-auto"><EditPostButton post={{ id: post.id, type: post.type, title: post.title, excerpt: post.excerpt, body: post.body, linkUrl: post.linkUrl, location: post.location, honoreeName: post.honoreeName, branch: post.branch, eventDate: post.eventDate ? post.eventDate.toISOString().slice(0, 10) : null, requireAck: post.requireAck, hasImage: !!post.imagePath }} /></span> : null}
+            {author ? <span className="ml-auto"><EditPostButton post={seed} /></span> : null}
           </div>
 
           <h1 className="mt-3 text-2xl sm:text-3xl font-light tracking-tight text-ink text-balance">{post.title}</h1>
@@ -67,6 +69,17 @@ export default async function BulletinDetail({ params }: { params: Promise<{ id:
             <div className="mt-4 whitespace-pre-wrap text-[15px] leading-relaxed text-ink/90">{post.body}</div>
           ) : post.excerpt ? (
             <p className="mt-4 text-[15px] leading-relaxed text-ink/90">{post.excerpt}</p>
+          ) : null}
+
+          {photoUrls.length > 1 ? (
+            <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {photoUrls.slice(1).map((u, i) => (
+                <a key={u} href={u} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-xl border border-line" aria-label={`Open photo ${i + 2}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={u} alt="" className="aspect-[4/3] w-full object-cover transition-transform duration-200 hover:scale-[1.02]" />
+                </a>
+              ))}
+            </div>
           ) : null}
 
           {post.linkUrl ? (
@@ -106,6 +119,12 @@ export default async function BulletinDetail({ params }: { params: Promise<{ id:
           <div className="mt-6 border-t border-line pt-3 text-xs text-muted">
             {post.authorName ? `Posted by ${post.authorName}` : "Posted"} · {fmt(post.createdAt)}
           </div>
+          {author ? (
+            <div className="mt-4 flex flex-wrap gap-2">
+              <EditPostButton post={seed} variant="button" />
+              <RemoveItem kind="post" id={post.id} variant="button" redirectTo="/bulletin" />
+            </div>
+          ) : null}
         </div>
       </Card>
     </div>

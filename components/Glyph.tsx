@@ -18,6 +18,10 @@ export const GLYPHS: Record<string, string> = {
   trash: "M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2M6 7l1 13a1 1 0 001 1h8a1 1 0 001-1l1-13",
   paperclip: "M21 11l-8.5 8.5a5 5 0 01-7-7L14 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L15 6",
   check: "M5 13l4 4L19 7",
+  image: "M4 5h16a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V6a1 1 0 011-1zM3 16l5-5 4 4 3-3 6 6M15.5 10a1.5 1.5 0 100-3 1.5 1.5 0 000 3z",
+  camera: "M4 8h3l2-3h6l2 3h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1zM12 17a4 4 0 100-8 4 4 0 000 8z",
+  close: "M6 6l12 12M18 6L6 18",
+  pencil: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
 };
 
 export default function Glyph({ name, className = "h-5 w-5", filled = false }: { name: string; className?: string; filled?: boolean }) {
