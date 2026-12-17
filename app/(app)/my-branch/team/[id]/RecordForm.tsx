@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 import { Card, btn } from "@/components/ui";
 import DateInput from "@/components/DateInput";
 import AskCanopy from "@/components/AskCanopy";
@@ -37,6 +38,7 @@ export default function RecordForm({ employeeId, employeeName }: { employeeId: s
   }
   const setD = (k: string, v: string) => setDetails((s) => ({ ...s, [k]: v }));
 
+  const { confirmSubmitted } = useSubmitConfirmation();
   async function submit() {
     if (!type) return;
     if (type !== "accident" && !body.trim() && !title.trim()) return setError("Add a title or description.");
@@ -56,8 +58,15 @@ export default function RecordForm({ employeeId, employeeName }: { employeeId: s
     const data = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return setError(data.error ?? "Save failed.");
-    const n = Array.isArray(data.notified) ? data.notified.length : 0;
+    const n = typeof data.recipientCount === "number" ? data.recipientCount : 0;
     setMsg(`Filed. ${data.emailStatus === "sent" ? `Emailed to ${n} recipient${n === 1 ? "" : "s"}` : `Notification queued for ${n} recipient${n === 1 ? "" : "s"}`}.`);
+    confirmSubmitted({
+      eyebrow: "Filed",
+      title: "Record filed",
+      summary: `Saved to ${employeeName}'s personnel record.`,
+      note: data.emailStatus === "sent" ? undefined : `The notice email to ${n} recipient${n === 1 ? "" : "s"} was not delivered. HR still sees the record on the profile.`,
+      ...receiptOf(data),
+    });
     setType(null);
     router.refresh();
   }

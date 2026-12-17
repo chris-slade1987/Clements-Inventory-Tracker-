@@ -7,6 +7,7 @@ import { previewAppointmentSchedule } from "@/lib/routing-appointments-parse";
 import { ensureRoutingMonth, getRoutingOverview, getTechDays, currentRoutingPeriod, creditRoutingMonth, uncreditRoutingMonth } from "@/lib/routing";
 import { geocodeRoutingMonth, geocodeRoutingTech } from "@/lib/geocode";
 import { branchLabel } from "@/lib/management";
+import type { SubmitReceipt } from "@/lib/submit-receipt";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -96,6 +97,8 @@ export async function POST(req: Request) {
     if (month.status === "signed" && action !== "reopen")
       return NextResponse.json({ error: "This month is already signed." }, { status: 409 });
 
+    // Sign-off receipt for the confirmation dialog: nobody is notified; it's filed.
+    let receipt: SubmitReceipt | null = null;
     if (action === "approveTech") {
       const id = str(body?.techMonthId);
       if (!id) return NextResponse.json({ error: "Missing technician." }, { status: 400 });
@@ -128,16 +131,20 @@ export async function POST(req: Request) {
           attestation: `I, ${signedName}, have reviewed and approved the ${periodKey} routing for the ${branchLabel(branch)} branch, including every technician's schedule and every flagged item.`,
         },
       });
+      receipt = { notified: [], savedTo: [{ label: `Routing approval · ${branchLabel(branch)} · ${periodKey}`, href: `/routing-approval?branch=${branch}&period=${periodKey}` }] };
       try {
-        const mgr = await prisma.employee.findFirst({ where: { status: "active", branch, role: { contains: "Manager" } }, select: { id: true } });
-        if (mgr) await prisma.personnelRecord.create({ data: { employeeId: mgr.id, branch, type: "note", category: "routing-approval", title: `Routing approved — ${periodKey}`, body: `Signed by ${signedName}.`, authorName: signedName } });
+        const mgr = await prisma.employee.findFirst({ where: { status: "active", branch, role: { contains: "Manager" } }, select: { id: true, name: true } });
+        if (mgr) {
+          await prisma.personnelRecord.create({ data: { employeeId: mgr.id, branch, type: "note", category: "routing-approval", title: `Routing approved — ${periodKey}`, body: `Signed by ${signedName}.`, authorName: signedName } });
+          receipt.savedTo!.push({ label: `${mgr.name}'s personnel record` });
+        }
       } catch { /* non-fatal */ }
     } else {
       return NextResponse.json({ error: "Unknown action." }, { status: 400 });
     }
 
     const view = await getRoutingOverview(branch, periodKey);
-    return NextResponse.json({ ok: true, gate: view.gate, status: view.month.status });
+    return NextResponse.json({ ok: true, gate: view.gate, status: view.month.status, ...(receipt ?? {}) });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });
   }

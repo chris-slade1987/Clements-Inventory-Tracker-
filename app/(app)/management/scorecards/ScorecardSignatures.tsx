@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 
 export type SigLite = { id: string; role: string; typedName: string; title: string | null; signedAt: string };
 
@@ -32,6 +33,7 @@ export default function ScorecardSignatures({
   const [ack, setAck] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { confirmSubmitted } = useSubmitConfirmation();
 
   const supervisor = signatures.find((s) => s.role === "reviewer");
   const manager = signatures.find((s) => s.role === "manager");
@@ -48,8 +50,15 @@ export default function ScorecardSignatures({
       body: JSON.stringify({ action: "sign", year, quarter, branch, role, typedName: name, title }),
     });
     setBusy(false);
-    if (!res.ok) { const d = await res.json().catch(() => ({})); return setError(d.error ?? "Sign failed."); }
-    setOpen(null); setName(""); setTitle(""); setAck(false); router.refresh();
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) return setError(d.error ?? "Sign failed.");
+    setOpen(null); setName(""); setTitle(""); setAck(false);
+    confirmSubmitted(
+      d.completed
+        ? { eyebrow: "Signed", title: "Scorecard complete", summary: "Both signatures are in. The scorecard is archived and filed.", ...receiptOf(d) }
+        : { eyebrow: "Signed", title: "Signature recorded", summary: role === "reviewer" ? "The supervisor signature is recorded. It now waits for the branch manager." : "Your signature is recorded. It now waits for the supervisor.", ...receiptOf(d) },
+    );
+    router.refresh();
   }
 
   return (

@@ -20,6 +20,7 @@ import {
 } from "@/lib/review";
 import { branchLabel } from "@/lib/management";
 import { sendEmail } from "@/lib/email";
+import { emailNotified, mergeNotified, type NotifiedPerson, type SavedLocation } from "@/lib/submit-receipt";
 
 export const runtime = "nodejs";
 export const maxDuration = 20;
@@ -74,6 +75,12 @@ export async function POST(req: Request) {
   const label = REVIEW_LABEL[review.type] ?? "review";
   const b = review.branch ? ` (${branchLabel(review.branch)})` : "";
   const link = (id: string) => `${base()}/reviews/${id}`;
+  // Where this review lives — returned with each submission for the confirmation
+  // dialog (components/SubmitConfirmation.tsx), alongside who was notified.
+  const savedTo: SavedLocation[] = [
+    { label: `${label[0].toUpperCase()}${label.slice(1)} · ${review.employee.name}`, href: `/reviews/${review.id}` },
+    { label: `${review.employee.name}'s personnel file → Reviews` },
+  ];
 
   try {
     // ---- send: HR assigns a reviewer & notifies both parties ----------------
@@ -105,7 +112,7 @@ export async function POST(req: Request) {
       await prisma.alert.updateMany({ where: { dedupeKey: `review_due:${review.id}`, status: "open" }, data: { status: "dismissed" } });
 
       // Notify the reviewer + employee (shared with the auto-assign job).
-      await notifyReviewAssigned({
+      const notified = await notifyReviewAssigned({
         reviewId: review.id,
         employeeName: review.employee.name,
         employeeEmail: review.employee.email,
@@ -115,7 +122,7 @@ export async function POST(req: Request) {
         branch: review.branch,
         dueDate: review.dueDate,
       });
-      return NextResponse.json({ ok: true, status: updated.status });
+      return NextResponse.json({ ok: true, status: updated.status, notified, savedTo });
     }
 
     // ---- resend: re-send the employee their copy to sign (no sig changes) -----
@@ -126,8 +133,8 @@ export async function POST(req: Request) {
       if (!hr && !isReviewer) return NextResponse.json({ error: "Only the reviewer, HR, or a super admin can resend a review." }, { status: 403 });
       if (review.status === "completed") return NextResponse.json({ error: "This review is already complete and signed." }, { status: 400 });
       if (review.status === "dismissed") return NextResponse.json({ error: "Restore the review before resending it." }, { status: 400 });
-      const { to } = await notifyReviewResent(review.id);
-      return NextResponse.json({ ok: true, emailedTo: to });
+      const { to, notified } = await notifyReviewResent(review.id);
+      return NextResponse.json({ ok: true, emailedTo: to, notified, savedTo });
     }
 
     // ---- reschedule: set a new due date (delay / postpone any review) ---------
@@ -195,6 +202,7 @@ export async function POST(req: Request) {
       if (!signerName) return NextResponse.json({ error: "Type your full name to sign." }, { status: 400 });
       if (body?.agree !== true) return NextResponse.json({ error: "You must confirm the acknowledgment to sign." }, { status: 400 });
       const now = new Date();
+      const notified: NotifiedPerson[][] = [];
 
       // A role may only sign once it has answered all of its own questions — the
       // authoritative check, mirrored in both signer UIs. (HR final approval is
@@ -210,7 +218,7 @@ export async function POST(req: Request) {
         await prisma.newHireReview.update({ where: { id: review.id }, data: { reviewerSignedName: signerName, reviewerSignedAt: now, status: review.status === "sent" || review.status === "due" ? "in_progress" : review.status } });
         // It's now the employee's turn to sign — Inbox nudge (email already on file).
         if (!review.employeeSignedAt) {
-          await notifyReviewSignNeeded({ reviewId: review.id, role: "employee", employeeName: review.employee.name, employeeId: review.employeeId, label, branch: review.branch }).catch(() => {});
+          notified.push(await notifyReviewSignNeeded({ reviewId: review.id, role: "employee", employeeName: review.employee.name, employeeId: review.employeeId, label, branch: review.branch }).catch(() => []));
         }
       } else if (role === "employee") {
         if (!isSubjectEmployee && !hr) return NextResponse.json({ error: "Only the employee can sign here." }, { status: 403 });
@@ -224,7 +232,7 @@ export async function POST(req: Request) {
         await prisma.newHireReview.update({ where: { id: review.id }, data: { hrSignedName: signerName, hrSignedAt: now, status: "completed", completedAt: now, hrNotes: str(body?.hrNotes) ?? review.hrNotes } });
         // No standalone "completed & approved" self-receipt to reviewer+employee —
         // the completion already shows on-screen and is filed to the record.
-        return NextResponse.json({ ok: true, status: "completed" });
+        return NextResponse.json({ ok: true, status: "completed", notified: [], savedTo });
       } else {
         return NextResponse.json({ error: "Unknown signature role." }, { status: 400 });
       }
@@ -233,8 +241,10 @@ export async function POST(req: Request) {
       const fresh = await prisma.newHireReview.findUnique({ where: { id: review.id } });
       if (fresh && fresh.reviewerSignedAt && fresh.employeeSignedAt && fresh.status !== "pending_approval" && fresh.status !== "completed") {
         await prisma.newHireReview.update({ where: { id: review.id }, data: { status: "pending_approval" } });
+        const hrEmail = await getHrEmail();
+        notified.push(emailNotified("HR mailbox", hrEmail, "Final approval"));
         await sendEmail({
-          to: await getHrEmail(),
+          to: hrEmail,
           subject: `Ready for approval: ${review.employee.name}'s ${label}`,
           kind: "review_pending_approval",
           relatedType: "newhire_review",
@@ -243,9 +253,9 @@ export async function POST(req: Request) {
           html: `<p><strong>${review.employee.name}</strong>${b} and their reviewer have both signed the <strong>${label}</strong>.</p><p><a href="${link(review.id)}">Review &amp; give final approval →</a></p><p>— CanopyOS</p>`,
         });
         // Reliable Inbox nudge to the HR team for final approval.
-        await notifyReviewSignNeeded({ reviewId: review.id, role: "hr", employeeName: review.employee.name, employeeId: review.employeeId, label, branch: review.branch }).catch(() => {});
+        notified.push(await notifyReviewSignNeeded({ reviewId: review.id, role: "hr", employeeName: review.employee.name, employeeId: review.employeeId, label, branch: review.branch }).catch(() => []));
       }
-      return NextResponse.json({ ok: true });
+      return NextResponse.json({ ok: true, notified: mergeNotified(...notified), savedTo });
     }
 
     // ---- reset / reopen / recreate (HR & admin only) ------------------------
@@ -294,17 +304,18 @@ export async function POST(req: Request) {
         action === "reset_signature"
           ? ((r) => (r === "reviewer" || r === "employee" ? [r] : []))(str(body?.role))
           : ["reviewer", "employee"];
+      const notified: NotifiedPerson[][] = [];
       if (reinvite.length) {
-        await notifyReviewReopened({ reviewId: review.id, roles: reinvite }).catch(() => {});
+        notified.push(await notifyReviewReopened({ reviewId: review.id, roles: reinvite }).catch(() => []));
       }
       // Revised-after-signed: if this review carried ANY signature before the
       // reopen/recreate, the updated version now goes to the employee (re-invited
       // above) AND to HR for re-approval awareness.
       const wasSigned = !!(review.reviewerSignedAt || review.employeeSignedAt || review.hrSignedAt);
       if ((action === "reopen" || action === "recreate") && wasSigned) {
-        await notifyReviewRevisedHr(review.id).catch(() => {});
+        notified.push(await notifyReviewRevisedHr(review.id).catch(() => []));
       }
-      return NextResponse.json({ ok: true, status });
+      return NextResponse.json({ ok: true, status, notified: mergeNotified(...notified), savedTo });
     }
 
     // ---- dismiss / undismiss (HR & admin only) — bypass a 30/60-day review ----

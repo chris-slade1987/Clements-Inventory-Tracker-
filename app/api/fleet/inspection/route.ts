@@ -8,6 +8,7 @@ import { listEmployees, matchEmployeeByName } from "@/lib/people";
 import { sendEmail } from "@/lib/email";
 import { saveUpload, deleteUpload } from "@/lib/storage";
 import { appUrl } from "@/lib/app-url";
+import type { NotifiedPerson, SavedLocation } from "@/lib/submit-receipt";
 
 export const runtime = "nodejs";
 export const maxDuration = 20;
@@ -246,7 +247,17 @@ export async function POST(req: Request) {
       emailStatuses.inspector = r.status;
     }
 
-    return NextResponse.json({ ok: true, id: saved.id, score, maxScore, scorePct, grade, criticalFailures: fails.length, emailStatuses });
+    // Submit receipt for the confirmation dialog — only sends that actually went out.
+    const notified: NotifiedPerson[] = [];
+    if (emp && emailStatuses.driver === "sent") notified.push({ name: emp.name, role: "Driver graded", channels: ["email"] });
+    if (emailStatuses.inspector === "sent") notified.push({ name: user.name ?? "You", role: "You — a copy for your records", channels: ["email"] });
+    const savedTo: SavedLocation[] = [
+      { label: `Fleet · ${vlabel} · ${monthName} ${year} inspection`, href: `/fleet/${vehicle.id}/inspect?view=report&year=${year}&month=${month}` },
+    ];
+    if (emp) savedTo.push({ label: `${emp.name}'s inspection grades (personnel profile)` });
+    if (fails.length) savedTo.push({ label: `Alerts · ${fails.length} critical item${fails.length === 1 ? "" : "s"} flagged`, href: "/alerts" });
+
+    return NextResponse.json({ ok: true, id: saved.id, score, maxScore, scorePct, grade, criticalFailures: fails.length, emailStatuses, notified, savedTo });
   } catch (e) {
     return fail(e);
   }

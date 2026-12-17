@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { SubmitConfirmationProvider, useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 import { btn } from "@/components/ui";
 import type { ReviewForm as FormDef, ReviewItem } from "@/lib/review-forms";
 import { itemsForRole, incompleteQuestionsForRole } from "@/lib/review-forms";
@@ -8,7 +9,7 @@ import { itemsForRole, incompleteQuestionsForRole } from "@/lib/review-forms";
 const STATEMENT =
   "I acknowledge that I participated in this review and that it was discussed with me. My signature indicates receipt and participation, not necessarily agreement.";
 
-export default function ReviewSignClient({
+function ReviewSignClientInner({
   token,
   defaultName,
   form,
@@ -26,6 +27,7 @@ export default function ReviewSignClient({
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const { confirmSubmitted } = useSubmitConfirmation();
   const [r, setR] = useState<Record<string, string>>(initialResponses ?? {});
 
   // The reviewee only ever fills their OWN questions, grouped by the sections that
@@ -91,6 +93,7 @@ export default function ReviewSignClient({
     setBusy(false);
     if (!res.ok) return setError(data.error ?? "Could not sign.");
     setDone(true);
+    confirmSubmitted({ eyebrow: "Signed", title: "Review signed", summary: "Your signature is recorded on your review.", ...receiptOf(data) });
   }
 
   if (done) {
@@ -206,5 +209,14 @@ function SignItem({ it, value, onChange }: { it: ReviewItem; value: string; onCh
         />
       )}
     </div>
+  );
+}
+
+// Public token page — outside the app shell, so it mounts its own confirmation provider.
+export default function ReviewSignClient(props: React.ComponentProps<typeof ReviewSignClientInner>) {
+  return (
+    <SubmitConfirmationProvider>
+      <ReviewSignClientInner {...props} />
+    </SubmitConfirmationProvider>
   );
 }

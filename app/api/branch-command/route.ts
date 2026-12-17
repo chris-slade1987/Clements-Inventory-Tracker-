@@ -10,6 +10,8 @@ import {
   classifyTech,
   type MetricStatus,
 } from "@/lib/branch-command";
+import { branchLabel } from "@/lib/management";
+import type { SubmitReceipt } from "@/lib/submit-receipt";
 
 export const runtime = "nodejs";
 
@@ -44,6 +46,8 @@ export async function POST(req: Request) {
     if (bw.status === "signed" && action !== "reopen")
       return NextResponse.json({ error: "This week is already signed." }, { status: 409 });
 
+    // Sign-off receipt for the confirmation dialog: nobody is notified; it's filed.
+    let receipt: SubmitReceipt | null = null;
     switch (action) {
       case "check": {
         const itemId = str(body?.itemId);
@@ -174,12 +178,13 @@ export async function POST(req: Request) {
             attestation: attestationText(signedName, branch),
           },
         });
+        receipt = { notified: [], savedTo: [{ label: `Branch Command · ${branchLabel(branch)} · ${bw.periodKey}`, href: `/branch-command?branch=${branch}` }] };
         // File a copy to the branch manager's personnel record for the oversight
         // trail (mirrors the weekly-checklist archive). Non-fatal.
         try {
           const mgr = await prisma.employee.findFirst({
             where: { status: "active", branch, role: { contains: "Manager" } },
-            select: { id: true },
+            select: { id: true, name: true },
           });
           if (mgr) {
             await prisma.personnelRecord.create({
@@ -194,6 +199,7 @@ export async function POST(req: Request) {
                 authorName: signedName,
               },
             });
+            receipt.savedTo!.push({ label: `${mgr.name}'s personnel record` });
           }
         } catch {
           /* non-fatal: the BranchWeek is the system of record */
@@ -206,7 +212,7 @@ export async function POST(req: Request) {
     }
 
     const view = await getBranchCommand(branch);
-    return NextResponse.json({ ok: true, gate: view.gate, status: view.branchWeek.status });
+    return NextResponse.json({ ok: true, gate: view.gate, status: view.branchWeek.status, ...(receipt ?? {}) });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });
   }

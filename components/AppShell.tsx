@@ -21,6 +21,7 @@ import {
   type NavPrincipal,
 } from "@/lib/nav";
 import { ToastProvider } from "@/components/ui";
+import { SubmitConfirmationProvider } from "@/components/SubmitConfirmation";
 import NotificationBell from "@/components/NotificationBell";
 import CanopyCopilot from "@/components/CanopyCopilot";
 import type { CopilotRole } from "@/lib/copilot/prompts";
@@ -407,6 +408,7 @@ export default function AppShell({
 
   return (
     <ToastProvider>
+    <SubmitConfirmationProvider>
     <div className="flex min-h-screen flex-col">
       {/* Desktop / tablet top bar — center switcher + launcher trigger. */}
       <header className="hidden md:flex sticky top-0 z-30 items-center gap-3 h-16 px-5 bg-forest-grad border-b border-white/10">
@@ -787,6 +789,7 @@ export default function AppShell({
           the retired, leadership-only InsightsWidget. */}
       <CanopyCopilot user={{ name: managerName ?? null, role: copilotRole, branch }} />
     </div>
+    </SubmitConfirmationProvider>
     </ToastProvider>
   );
 }

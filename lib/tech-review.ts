@@ -4,6 +4,7 @@ import { isSuperAdmin, type SessionUser } from "@/lib/auth";
 import techPhoneList from "@/prisma/data/tech-numbers.json";
 import { postSystemThread, employeeRecipient } from "@/lib/threads";
 import { reviewAudience, canConductReview, superAdminRecipients } from "@/lib/review-access";
+import { inboxNotified, type NotifiedPerson } from "@/lib/submit-receipt";
 import {
   METRICS, RATING_ITEMS, COMMENT_PROMPTS, TIERS, scoreReview, speedStatusFromData, tierWithoutOverrides, normRouteType, serviceCancelPct,
   type Inputs, type MetricKey, type TargetOverride,
@@ -325,7 +326,7 @@ export async function saveReview(id: string, user: SessionUser, patch: SavePatch
   return { ok: true };
 }
 
-export async function approveReview(id: string, user: SessionUser, signedName: string): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function approveReview(id: string, user: SessionUser, signedName: string): Promise<{ ok: true; notified: NotifiedPerson[] } | { ok: false; error: string }> {
   const r = await prisma.techReview.findUnique({ where: { id } });
   if (!r) return { ok: false, error: "Review not found" };
   if (!(await canEditReview(user, r))) return { ok: false, error: "You can't approve this review" };
@@ -352,6 +353,7 @@ export async function approveReview(id: string, user: SessionUser, signedName: s
       approvedAt: new Date(), approvedByUserId: user.id, approvedByName: signedName.trim() },
   });
   // Notify the super admins (Chris, Julie, April) and the technician — best-effort.
+  const notified: NotifiedPerson[] = []; // returned for the submit confirmation
   try {
     const href = `/reviews/technician/${id}`;
     const tierLabel = res.tier ? TIERS[res.tier].label : "";
@@ -362,6 +364,7 @@ export async function approveReview(id: string, user: SessionUser, signedName: s
         (overridden ? ` OVERRIDE: the result was not eligible for an increase (${elig.causeShort ?? "see the review"}); ${signedName.trim()} recommended one anyway. Reason: ${rec.overrideReason ?? "—"}.` : ""),
       recipients: hr, contextType: "employee", contextLabel: `${r.year} annual review — ${r.technicianName}`, contextHref: href, branch: r.branch,
     });
+    notified.push(...inboxNotified(hr, { role: "Super admin" }));
     if (r.employeeId) {
       const tech = await employeeRecipient(r.employeeId);
       if (tech) await postSystemThread({
@@ -369,9 +372,10 @@ export async function approveReview(id: string, user: SessionUser, signedName: s
         body: `Your manager has completed your ${r.year} annual review. Open it to see your route results, your compensation estimate and next year's goals, then sign to acknowledge it.`,
         recipients: [tech], contextType: "employee", contextLabel: `${r.year} annual review`, contextHref: href, branch: r.branch,
       });
+      if (tech) notified.push(...inboxNotified([tech], { role: "Technician" }));
     }
   } catch (e) { console.error("tech review notify failed:", e); }
-  return { ok: true };
+  return { ok: true, notified };
 }
 
 export async function acknowledgeReview(id: string, user: SessionUser, signedName: string): Promise<{ ok: true } | { ok: false; error: string }> {

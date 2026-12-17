@@ -147,6 +147,17 @@ textarea:focus-visible {
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* Submit confirmation dialog (components/SubmitConfirmation.tsx). Applied
+   motion-safe only, so prefers-reduced-motion shows it at rest immediately. */
+@keyframes submit-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes submit-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 /* Canopy Copilot panel enter — slides in from the right. Applied motion-safe
    only in components/CanopyCopilot.tsx, so prefers-reduced-motion skips it. */
 @keyframes canopy-slide {

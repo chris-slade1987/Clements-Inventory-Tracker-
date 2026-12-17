@@ -27,9 +27,9 @@ export async function POST(req: Request) {
       case "addCommitment": if (!canEdit) break; { const c = await addCommitment(weekKey, { advisorEmployeeId: body.advisorEmployeeId, action: body.text, owner: body.owner, dueDate: body.dueDate }, name); return NextResponse.json({ ok: true, id: c.id }); }
       case "updateCommitment": if (!canEdit) break; await updateCommitment(weekKey, String(body.id ?? ""), { status: body.status, closeNote: body.closeNote, action: body.text, owner: body.owner, dueDate: body.dueDate }); return NextResponse.json({ ok: true });
       case "refresh": if (!canEdit) break; { const r = await generateAgenda(weekKey, { refresh: true }); return r.skipped ? NextResponse.json({ error: r.skipped }, { status: 409 }) : NextResponse.json({ ok: true }); }
-      case "submit": if (!canEdit) break; await submitAgenda(weekKey, { id: user.id, name }); return NextResponse.json({ ok: true });
+      case "submit": if (!canEdit) break; { const notified = await submitAgenda(weekKey, { id: user.id, name }); return NextResponse.json({ ok: true, notified, savedTo: [{ label: `Weekly sales agenda · ${weekKey}`, href: `/sales/agenda/${weekKey}` }] }); }
       case "reopen": if (!(user.accessLevel === "sales_director" || isSuperAdmin(user))) break; await reopenAgenda(weekKey); return NextResponse.json({ ok: true });
-      case "review": if (!isSuperAdmin(user)) break; await markReviewed(weekKey, { name }, body.note); return NextResponse.json({ ok: true });
+      case "review": if (!isSuperAdmin(user)) break; { const notified = await markReviewed(weekKey, { name }, body.note); return NextResponse.json({ ok: true, notified, savedTo: [{ label: `Weekly sales agenda · ${weekKey}`, href: `/sales/agenda/${weekKey}` }] }); }
       default: return NextResponse.json({ error: "Unknown action." }, { status: 400 });
     }
     return NextResponse.json({ error: "You don't have permission to do that." }, { status: 403 });

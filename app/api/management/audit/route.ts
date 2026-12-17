@@ -7,6 +7,7 @@ import { newSignToken } from "@/lib/audit-finalize";
 import { branchLabel } from "@/lib/management";
 import { listEmployees, matchEmployeeByName } from "@/lib/people";
 import { sendEmail } from "@/lib/email";
+import type { NotifiedPerson } from "@/lib/submit-receipt";
 
 export const runtime = "nodejs";
 export const maxDuration = 20;
@@ -172,6 +173,7 @@ export async function POST(req: Request) {
     // mint the manager's sign token, and email the branch manager a link to
     // review, acknowledge and sign (which files the completed form).
     let emailStatus: string | null = null;
+    const notified: NotifiedPerson[] = []; // submit receipt for the confirmation dialog
     if (sign) {
       const [mgrEmp, auditorEmp] = await Promise.all([managerEmployeeForBranch(branch), fieldOpsEmployee()]);
       const mgrUser = await prisma.user.findFirst({ where: { role: "manager", branch } });
@@ -204,9 +206,13 @@ export async function POST(req: Request) {
         html: `<p>The <strong>Q${quarter} ${year}</strong> field-operations audit for <strong>${label}</strong> was completed and signed by ${auditorName}.</p><p style="font-size:18px"><strong>Branch compliance score: ${score}/${maxScore} (${scorePct}%)</strong></p>${fuList ? `<p><strong>Action items before next visit:</strong></p><ul>${savedFollowUps.map((f) => `<li>${f.description}${f.dueDate ? ` <em>(due ${f.dueDate.toLocaleDateString()})</em>` : ""}</li>`).join("")}</ul>` : ""}<p><a href="${link}" style="display:inline-block;background:#2e6f47;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">Review &amp; sign the audit →</a></p><p>Your signature files the completed audit to the Branch Hub and your profile. The action items already appear on your dashboard with their deadlines.</p><p>— CanopyOS</p>`,
       });
       emailStatus = res.status;
+      if (res.status === "sent" && mgrUser) notified.push({ name: mgrUser.name, role: "Branch manager — to sign", channels: ["email"] });
     }
 
-    return NextResponse.json({ ok: true, id: audit.id, score, maxScore, scorePct, status: data.status, emailStatus });
+    return NextResponse.json({
+      ok: true, id: audit.id, score, maxScore, scorePct, status: data.status, emailStatus,
+      notified, savedTo: [{ label: `Branch audits · ${auditTitle({ branch, year, quarter })}`, href: `/management/audits/${audit.id}` }],
+    });
   } catch (e) {
     return fail(e);
   }

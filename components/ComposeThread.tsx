@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 import { Card, btn } from "@/components/ui";
 
 type Opt = {
@@ -41,6 +42,7 @@ export default function ComposeThread({
   presetRecipients?: string[];
 }) {
   const router = useRouter();
+  const { confirmSubmitted } = useSubmitConfirmation();
   const [open, setOpen] = useState(false);
   const [opts, setOpts] = useState<Opt[] | null>(null);
   const [q, setQ] = useState("");
@@ -122,6 +124,7 @@ export default function ComposeThread({
     setBusy(false);
     if (!res.ok) return setError(data.error ?? "Could not send.");
     setOpen(false);
+    confirmSubmitted({ eyebrow: "Sent", title: "Message sent", summary: `“${subject.trim()}” started a new discussion.`, ...receiptOf(data) });
     reset();
     onSent?.();
     router.refresh();

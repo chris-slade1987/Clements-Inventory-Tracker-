@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Card } from "@/components/ui";
+import { useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 import { money } from "@/lib/format";
 import ScorecardSignatures, { type SigLite } from "./ScorecardSignatures";
 import ScorecardCoachingThread from "@/components/ScorecardCoachingThread";
@@ -191,6 +192,7 @@ export default function ScorecardClient({
   const managerSig = sigs.find((s) => s.role === "manager");
 
   // Publish-as-final capture (supervisor's typed signature).
+  const { confirmSubmitted } = useSubmitConfirmation();
   const [showPublish, setShowPublish] = useState(false);
   const [pubName, setPubName] = useState(suggestedManagerName ? "" : "");
   const [pubTitle, setPubTitle] = useState("Supervisor");
@@ -219,6 +221,13 @@ export default function ScorecardClient({
     setBanner(d.emailStatus === "sent"
       ? `Signature email re-sent to ${d.managerEmail}.`
       : `Email not delivered (${statusLabel(d.emailStatus)}). Copy the secure link below and send it to the manager directly.`);
+    confirmSubmitted({
+      eyebrow: "Sent",
+      title: "Signature request resent",
+      summary: "The branch manager's secure sign link was sent again.",
+      note: d.emailStatus === "sent" ? undefined : `The email was not delivered (${statusLabel(d.emailStatus)}). Copy the secure link on the page and send it to the manager directly.`,
+      ...receiptOf(d),
+    });
   }
 
   // Un-publish a FINAL (awaiting-signature) review back to an editable draft.
@@ -284,6 +293,13 @@ export default function ScorecardClient({
     if (!res.ok) return setBanner(d.error ?? "Could not publish.");
     setShowPublish(false);
     setPubResult({ emailed: !!d.emailed, managerEmail: d.managerEmail ?? null, signUrl: d.signUrl ?? "" });
+    confirmSubmitted({
+      eyebrow: "Published",
+      title: "Scorecard published",
+      summary: "Your supervisor signature is recorded and the scorecard is locked. It now waits for the branch manager to sign.",
+      note: d.emailed ? undefined : `The sign-request email was not delivered (${statusLabel(d.emailStatus)}). Copy the secure link on the page and send it to the manager directly.`,
+      ...receiptOf(d),
+    });
     router.refresh();
   }
 

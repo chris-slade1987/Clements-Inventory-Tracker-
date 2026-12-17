@@ -22,7 +22,8 @@ export async function POST(req: Request) {
     if (token) {
       const source = body?.source === "onboarding" ? "onboarding" : "link";
       const { document, ack } = await recordTokenAck({ token, signedName, source });
-      return NextResponse.json({ ok: true, version: ack.version, slug: document.slug });
+      // Submit receipt: no one is notified; the signature is filed on the document.
+      return NextResponse.json({ ok: true, version: ack.version, slug: document.slug, notified: [], savedTo: [{ label: `${document.title} (v${ack.version}) · acknowledgment record` }] });
     }
 
     const slug = typeof body?.slug === "string" ? body.slug : "";
@@ -30,14 +31,14 @@ export async function POST(req: Request) {
     const user = await getSessionUser();
     if (!user) return NextResponse.json({ error: "Please sign in to acknowledge." }, { status: 401 });
 
-    const { ack, already } = await recordInAppAck({
+    const { doc, ack, already } = await recordInAppAck({
       slug,
       userId: user.id,
       employeeId: user.employeeId,
       signedName,
       email: user.email,
     });
-    return NextResponse.json({ ok: true, version: ack.version, acknowledgedAt: ack.acknowledgedAt, already });
+    return NextResponse.json({ ok: true, version: ack.version, acknowledgedAt: ack.acknowledgedAt, already, notified: [], savedTo: [{ label: `${doc.title} (v${ack.version}) · acknowledgment record` }] });
   } catch (e) {
     return fail(e);
   }

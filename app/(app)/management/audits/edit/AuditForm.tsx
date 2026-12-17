@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 import { Card, btn } from "@/components/ui";
 import DateInput from "@/components/DateInput";
 import { branchLabel } from "@/lib/management";
@@ -34,6 +35,7 @@ export default function AuditForm({
   employees: { id: string; name: string }[]; prefill: Prefill; emailConfigured: boolean;
 }) {
   const router = useRouter();
+  const { confirmSubmitted } = useSubmitConfirmation();
   const [visitDate, setVisitDate] = useState(prefill.visitDate);
   const [auditorName, setAuditorName] = useState(prefill.auditorName);
   const [facility, setFacility] = useState<Record<string, number | boolean>>(prefill.facility as Record<string, number | boolean>);
@@ -65,7 +67,16 @@ export default function AuditForm({
     const data = await res.json().catch(() => ({}));
     setBusy(null);
     if (!res.ok) return setError(data.error ?? "Save failed.");
-    if (action === "sign") { router.push("/management/audits"); router.refresh(); }
+    if (action === "sign") {
+      confirmSubmitted({
+        eyebrow: "Signed",
+        title: "Audit signed and sent",
+        summary: `Your signature is recorded on the ${branchLabel(branch)} Q${quarter} ${year} audit. It now goes to the branch manager to acknowledge and sign.`,
+        note: data.emailStatus === "sent" ? undefined : "The sign-request email was not delivered. The manager can still open and sign the audit from the portal.",
+        ...receiptOf(data),
+      });
+      router.push("/management/audits"); router.refresh();
+    }
     else { setMsg(`Draft saved · ${data.scorePct}%`); router.refresh(); }
   }
 

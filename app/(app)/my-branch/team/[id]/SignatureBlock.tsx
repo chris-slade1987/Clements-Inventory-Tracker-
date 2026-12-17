@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 import { signatureRoles } from "@/lib/personnel";
 
 type Sig = { id: string; role: string; signerName: string; signedAt: string | Date };
@@ -21,6 +22,7 @@ export default function SignatureBlock({
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { confirmSubmitted } = useSubmitConfirmation();
 
   if (roles.length === 0) return null;
   const signed = new Map(signatures.map((s) => [s.role, s]));
@@ -43,7 +45,15 @@ export default function SignatureBlock({
     const data = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return setError(data.error ?? "Could not send link.");
-    setOpenSend(null); setEmail(""); router.refresh();
+    setOpenSend(null); setEmail("");
+    confirmSubmitted({
+      eyebrow: "Sent",
+      title: "Signature link sent",
+      summary: "The signer gets a secure link and daily reminders until it's signed.",
+      note: data.emailStatus === "sent" ? undefined : "The email was not delivered. Check the address and resend.",
+      ...receiptOf(data),
+    });
+    router.refresh();
   }
 
   return (

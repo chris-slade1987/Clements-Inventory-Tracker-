@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card, btn } from "@/components/ui";
+import { useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 
 type Rankable = { id: string; name: string; rank: number | null; interviewAt: string | null };
 
@@ -113,6 +114,7 @@ function SubmitRankings({ jobId, rankable, hasRanked }: { jobId: string; rankabl
     return init;
   });
   const [busy, setBusy] = useState(false);
+  const { confirmSubmitted } = useSubmitConfirmation();
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -138,6 +140,7 @@ function SubmitRankings({ jobId, rankable, hasRanked }: { jobId: string; rankabl
     setBusy(false);
     if (!res.ok) return setError(data.error ?? "Could not submit rankings.");
     setMsg(`Rankings submitted — HR, the CEO and you were notified. HR has 48 hours to select the finalist.`);
+    confirmSubmitted({ title: "Rankings submitted", summary: "The ranked shortlist is saved. HR has 48 hours to select the finalist.", ...receiptOf(data) });
     router.refresh();
   }
 

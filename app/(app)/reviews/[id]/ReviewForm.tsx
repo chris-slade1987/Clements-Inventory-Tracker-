@@ -6,6 +6,7 @@ import { Card, btn } from "@/components/ui";
 import Glyph from "@/components/Glyph";
 import type { ReviewForm as FormDef, ReviewItem } from "@/lib/review-forms";
 import { incompleteQuestionsForRole } from "@/lib/review-forms";
+import { useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 
 const INCOMPLETE_HINT = "Finish all your questions before you can sign";
 
@@ -203,6 +204,7 @@ function SignRow({
   const [ack, setAck] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { confirmSubmitted } = useSubmitConfirmation();
 
   async function sign() {
     if (!nm.trim()) return setError("Type your full name to sign.");
@@ -214,8 +216,19 @@ function SignRow({
     }
     const res = await fetch("/api/reviews", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "sign", reviewId, role, signerName: nm, agree: true }) });
     setBusy(false);
-    if (!res.ok) { const d = await res.json().catch(() => ({})); return setError(d.error ?? "Sign failed."); }
-    setOpen(false); setAck(false); onDone();
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) return setError(d.error ?? "Sign failed.");
+    setOpen(false); setAck(false);
+    confirmSubmitted({
+      eyebrow: "Signed",
+      title: role === "hr" ? "Review approved and completed" : role === "reviewer" ? "Review signed" : "Signature recorded",
+      summary:
+        role === "hr" ? "HR final approval is recorded. The review is complete and filed."
+        : role === "reviewer" ? "Your reviewer signature is recorded. It now goes to the employee to sign."
+        : "The employee signature is recorded.",
+      ...receiptOf(d),
+    });
+    onDone();
   }
 
   async function reset() {
@@ -223,7 +236,9 @@ function SignRow({
     setBusy(true); setError(null);
     const res = await fetch("/api/reviews", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "reset_signature", reviewId, role }) });
     setBusy(false);
-    if (!res.ok) { const d = await res.json().catch(() => ({})); return setError(d.error ?? "Reset failed."); }
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) return setError(d.error ?? "Reset failed.");
+    confirmSubmitted({ eyebrow: "Updated", title: "Signature reset", summary: `The ${role} signature was cleared and they've been asked to sign again.`, ...receiptOf(d) });
     onDone();
   }
 
@@ -264,6 +279,7 @@ function HrTools({ reviewId, status, canReset, canResend, onDone }: { reviewId: 
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const dismissed = status === "dismissed";
+  const { confirmSubmitted } = useSubmitConfirmation();
 
   async function act(action: "reopen" | "recreate" | "dismiss" | "undismiss" | "resend", confirmMsg?: string) {
     if (confirmMsg && !confirm(confirmMsg)) return;
@@ -272,7 +288,19 @@ function HrTools({ reviewId, status, canReset, canResend, onDone }: { reviewId: 
     const d = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) { return setError(d.error ?? "Failed."); }
-    if (action === "resend") { setNote(d.emailedTo ? `Sent the sign link to ${d.emailedTo} and their inbox.` : "Sent to their inbox (no email on file)."); return; }
+    if (action === "resend") {
+      setNote(d.emailedTo ? `Sent the sign link to ${d.emailedTo} and their inbox.` : "Sent to their inbox (no email on file).");
+      confirmSubmitted({ eyebrow: "Sent", title: "Review resent", summary: "The employee's sign link was sent again. Signatures and status are unchanged.", ...receiptOf(d) });
+      return;
+    }
+    if (action === "reopen" || action === "recreate") {
+      confirmSubmitted({
+        eyebrow: "Updated",
+        title: action === "reopen" ? "Review reopened" : "Review recreated",
+        summary: action === "reopen" ? "All signatures were cleared; the answers are kept." : "Signatures and answers were cleared so the review starts fresh.",
+        ...receiptOf(d),
+      });
+    }
     onDone();
   }
 

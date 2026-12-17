@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { btn, UnitSelect } from "@/components/ui";
+import { useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 import { fileToJpegDataUrl } from "@/lib/client-image";
 import { DIVISIONS, divisionLabel } from "@/lib/constants";
 
@@ -73,6 +74,7 @@ function RequestModal({
   const [autofilling, setAutofilling] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const { confirmSubmitted } = useSubmitConfirmation();
 
   const full = photos.length >= MAX;
   const set = (k: keyof Fields, v: string) => setFields((f) => ({ ...f, [k]: v }));
@@ -138,6 +140,7 @@ function RequestModal({
       setBusy(false);
       if (!res.ok) { setError(data.error ?? "Could not send the request."); return; }
       setDone(true);
+      confirmSubmitted({ title: "Product request sent", summary: `“${fields.name.trim()}” is waiting for approval before it can be checked out.`, ...receiptOf(data) });
     } catch {
       setBusy(false);
       setError("Network error. Try again.");

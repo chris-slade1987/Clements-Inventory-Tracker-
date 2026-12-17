@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser, isBoardObserver } from "@/lib/auth";
 import { resolveRecipients, notifyThread, markRead } from "@/lib/threads";
+import { inboxNotified } from "@/lib/submit-receipt";
 
 export const runtime = "nodejs";
 export const maxDuration = 20;
@@ -76,7 +77,13 @@ export async function POST(req: Request) {
         isNew: true,
       }).catch(() => {});
 
-      return NextResponse.json({ ok: true, id: thread.id });
+      // Submit receipt for the confirmation dialog: each recipient's Inbox (a
+      // login) and/or email (an address, when a provider is configured).
+      return NextResponse.json({
+        ok: true, id: thread.id,
+        notified: inboxNotified(recipients.filter((r) => r.userId !== user.id)),
+        savedTo: [{ label: `Inbox · ${subject}`, href: `/inbox/${thread.id}` }],
+      });
     }
 
     const id = s(body?.id);

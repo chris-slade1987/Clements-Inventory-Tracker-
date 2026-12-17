@@ -13,6 +13,7 @@ import {
 } from "@/lib/review";
 import { branchLabel } from "@/lib/management";
 import { sendEmail } from "@/lib/email";
+import { emailListNotified, type NotifiedPerson } from "@/lib/submit-receipt";
 
 export const runtime = "nodejs";
 export const maxDuration = 20;
@@ -82,12 +83,14 @@ export async function POST(req: Request) {
     await prisma.newHireReview.update({ where: { id: review.id }, data: { employeeSignedName: signerName, employeeSignedAt: new Date() } });
 
     const fresh = await prisma.newHireReview.findUnique({ where: { id: review.id } });
+    let notified: NotifiedPerson[] = []; // submit receipt for the confirmation dialog
     if (fresh && fresh.reviewerSignedAt && fresh.employeeSignedAt && fresh.status !== "pending_approval" && fresh.status !== "completed") {
       await prisma.newHireReview.update({ where: { id: review.id }, data: { status: "pending_approval" } });
       const label = REVIEW_LABEL[review.type] ?? "review";
       const b = review.branch ? ` (${branchLabel(review.branch)})` : "";
-      await sendEmail({
-        to: await getHrEmail(),
+      const hrEmail = await getHrEmail();
+      const sent = await sendEmail({
+        to: hrEmail,
         subject: `Ready for approval: ${review.employee.name}'s ${label}`,
         kind: "review_pending_approval",
         relatedType: "newhire_review",
@@ -95,8 +98,9 @@ export async function POST(req: Request) {
         text: `${review.employee.name}${b} and their reviewer have both signed the ${label}. Please review and give final approval:\n${base()}/reviews/${review.id}\n\n— CanopyOS`,
         html: `<p><strong>${review.employee.name}</strong>${b} and their reviewer have both signed the <strong>${label}</strong>.</p><p><a href="${base()}/reviews/${review.id}">Review &amp; give final approval →</a></p><p>— CanopyOS</p>`,
       });
+      if (sent.status === "sent") notified = await emailListNotified([hrEmail], "HR — final approval");
     }
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, notified, savedTo: [{ label: `Your ${REVIEW_LABEL[review.type] ?? "review"} · personnel file` }] });
   } catch (e) {
     return fail(e);
   }

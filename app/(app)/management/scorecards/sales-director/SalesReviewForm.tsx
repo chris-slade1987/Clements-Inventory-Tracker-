@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 import { Card } from "@/components/ui";
 import { money } from "@/lib/format";
 import type { ReviewMetric, ReviewSection } from "@/lib/sales-review";
@@ -185,6 +186,7 @@ export default function SalesReviewForm({
   const [restored, setRestored] = useState(false);
   const skipNextSave = useRef(true);
   const [busy, setBusy] = useState<null | "release" | "reopen">(null);
+  const { confirmSubmitted } = useSubmitConfirmation();
   const [msg, setMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
   const [lastSignUrl, setLastSignUrl] = useState<string | null>(persisted?.signUrl ?? null);
 
@@ -214,6 +216,13 @@ export default function SalesReviewForm({
         text: sent
           ? `Released — ${out.directorName} was emailed a sign link${out.directorEmail ? ` at ${out.directorEmail}` : ""}.`
           : `Released, but the email ${out.directorEmail ? `to ${out.directorEmail} ` : ""}did not send (${out.emailStatus}). Copy the sign link below and send it to ${out.directorName} directly.`,
+      });
+      confirmSubmitted({
+        eyebrow: "Released",
+        title: "Review released for signature",
+        summary: `Your reviewer signature is recorded and the ${periodLabel} review is locked until you reopen it.`,
+        note: sent ? undefined : `The email did not send. Copy the sign link on the page and send it to ${out.directorName} directly.`,
+        ...receiptOf(out),
       });
     } else {
       setMsg({ tone: "ok", text: "Reopened — you can revise and release again." });

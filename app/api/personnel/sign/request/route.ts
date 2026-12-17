@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUser, branchLocked } from "@/lib/auth";
 import { signatureRoles, recordTypeLabel } from "@/lib/personnel";
 import { sendEmail } from "@/lib/email";
+import { emailListNotified } from "@/lib/submit-receipt";
 
 export const runtime = "nodejs";
 export const maxDuration = 20;
@@ -48,5 +49,9 @@ export async function POST(req: Request) {
     html: `<p>You have a <strong>${label.toLowerCase()}</strong> to review and sign as <strong>${roleDef.label}</strong>.</p><p><a href="${link}">Review &amp; e-sign →</a></p><p>Please sign within 24 hours. You'll receive daily reminders until it's signed.</p><p>— CanopyOS</p>`,
   });
 
-  return NextResponse.json({ ok: true, emailStatus: res.status, link });
+  return NextResponse.json({
+    ok: true, emailStatus: res.status, link,
+    notified: res.status === "sent" ? await emailListNotified([email], `${roleDef.label} — to sign`) : [],
+    savedTo: [{ label: `${record.employee.name}'s personnel record · ${label}` }],
+  });
 }

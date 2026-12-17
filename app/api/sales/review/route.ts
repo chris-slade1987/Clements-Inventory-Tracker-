@@ -36,7 +36,13 @@ export async function POST(req: Request) {
       let origin = "";
       try { origin = new URL(req.url).origin; } catch { /* ignore */ }
       const r = await releaseSalesReview({ year, quarter, draft, reviewerName, baseUrl: origin || undefined });
-      return NextResponse.json(r);
+      // Submit receipt for the confirmation dialog: the sign-request email is the
+      // only notice; it reached the Director only when it actually sent.
+      return NextResponse.json({
+        ...r,
+        notified: r.emailStatus === "sent" ? [{ name: r.directorName, role: "Sales Director — to sign", channels: ["email"] }] : [],
+        savedTo: [{ label: `Manager scorecards → Sales Director · Q${quarter} ${year}`, href: `/management/scorecards/sales-director?year=${year}&quarter=${quarter}` }],
+      });
     }
     if (action === "reopen") {
       const r = await reopenSalesReview(year, quarter);

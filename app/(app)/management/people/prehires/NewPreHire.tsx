@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 import { Card, btn } from "@/components/ui";
 import DateInput from "@/components/DateInput";
 import { BRANCHES } from "@/lib/management";
@@ -13,6 +14,7 @@ export default function NewPreHire({ packetDraft = false }: { packetDraft?: bool
   const [form, setForm] = useState<typeof empty | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { confirmSubmitted } = useSubmitConfirmation();
 
   async function save() {
     if (!form) return;
@@ -28,6 +30,13 @@ export default function NewPreHire({ packetDraft = false }: { packetDraft?: bool
     setBusy(false);
     if (!res.ok) return setError(data.error ?? "Could not create pre-hire.");
     setForm(null);
+    confirmSubmitted({
+      eyebrow: "Invited",
+      title: "Onboarding invite created",
+      summary: "The candidate's pre-hire record is set up with a personal onboarding link.",
+      note: data.emailStatus === "sent" ? undefined : "The invite email was not delivered. Copy the onboarding link from the pre-hire record and send it directly.",
+      ...receiptOf(data),
+    });
     if (data.id) router.push(`/management/people/prehires/${data.id}`);
     else router.refresh();
   }

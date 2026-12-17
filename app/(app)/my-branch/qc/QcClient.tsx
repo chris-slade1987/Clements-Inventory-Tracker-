@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card, btn } from "@/components/ui";
+import { useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 
 type QcType = "ghp" | "lo";
 type Item = { id: string; label: string };
@@ -164,6 +165,7 @@ function QcForm({
   const [results, setResults] = useState<Record<string, Result>>({});
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
+  const { confirmSubmitted } = useSubmitConfirmation();
   const [error, setError] = useState<string | null>(null);
 
   const graded = items.filter((it) => results[it.id]).length;
@@ -187,6 +189,7 @@ function QcForm({
     const d = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return setError(d.error ?? "Could not submit.");
+    confirmSubmitted({ title: "QC inspection filed", summary: "The quality-control review is saved.", ...receiptOf(d) });
     onDone();
   }
 

@@ -50,7 +50,12 @@ export async function POST(req: Request) {
         user.name,
       );
       const res = await sendInvite(pre);
-      return NextResponse.json({ ok: true, id: pre.id, link: magicLink(pre.token), emailStatus: res.status });
+      // Submit receipt for the confirmation dialog.
+      return NextResponse.json({
+        ok: true, id: pre.id, link: magicLink(pre.token), emailStatus: res.status,
+        notified: res.status === "sent" ? [{ name: pre.name, role: "New hire — onboarding link", channels: ["email"] }] : [],
+        savedTo: [{ label: `People → Pre-hires · ${pre.name}`, href: `/management/people/prehires/${pre.id}` }],
+      });
     }
 
     if (action === "resend") {

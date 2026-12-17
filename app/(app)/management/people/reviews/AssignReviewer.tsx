@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { REVIEW_TEMPLATES } from "@/lib/review-forms";
+import { useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 
 const BRANCH_LABEL: Record<string, string> = { vero: "Vero Beach", stuart: "Stuart", orlando: "Orlando", naples: "Naples" };
 
@@ -32,13 +33,17 @@ export default function AssignReviewer({
   const [template, setTemplate] = useState(currentTemplate);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { confirmSubmitted } = useSubmitConfirmation();
 
   async function send() {
     if (!reviewerUserId) return setError("Choose who will conduct the review.");
     setBusy(true); setError(null);
     const res = await fetch("/api/reviews", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "send", reviewId, reviewerUserId, template }) });
     setBusy(false);
-    if (!res.ok) { const d = await res.json().catch(() => ({})); return setError(d.error ?? "Could not send."); }
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) return setError(d.error ?? "Could not send.");
+    const who = candidates.find((c) => c.id === reviewerUserId)?.name;
+    confirmSubmitted({ eyebrow: "Assigned", title: "Reviewer assigned", summary: `${who ?? "The reviewer"} will conduct this review with the employee, then both sign.`, ...receiptOf(d) });
     router.refresh();
   }
 

@@ -5,6 +5,7 @@ import { teamFunnel, stageGoals } from "@/lib/sales-funnel";
 import { focusTypeLabel } from "@/lib/sales-focus";
 import { smarterLaunchConfigured, SL_LAST_BACKFILL_KEY } from "@/lib/smarterlaunch";
 import { postSystemThread, type SystemRecipient } from "@/lib/threads";
+import { inboxNotified, type NotifiedPerson } from "@/lib/submit-receipt";
 import { CHANNEL_LABEL } from "@/lib/sales-leads";
 import { EMPTY_RECAP } from "@/lib/sales-goal";
 import {
@@ -413,17 +414,20 @@ async function reviewerRecipients(): Promise<SystemRecipient[]> {
   return users.map((u) => ({ userId: u.id, name: u.name ?? "Reviewer", email: u.email }));
 }
 
-export async function submitAgenda(weekKey: string, by: { id: string; name: string }) {
+/** Submits the agenda; returns who the review notice reached (submit confirmation). */
+export async function submitAgenda(weekKey: string, by: { id: string; name: string }): Promise<NotifiedPerson[]> {
   const a = await draftAgenda(weekKey);
   await prisma.salesAgenda.update({ where: { id: a.id }, data: { status: "submitted", submittedAt: new Date(), submittedById: by.id, submittedByName: by.name, reviewedAt: null, reviewedByName: null } });
   const rec = await reviewerRecipients();
   if (rec.length) {
-    await postSystemThread({
+    const id = await postSystemThread({
       subject: `Weekly sales agenda submitted — ${weekLabel(weekKey)}`,
       body: `${by.name} submitted the weekly sales agenda for ${weekLabel(weekKey)}. Review the scorecards, coaching actions and any decisions needed before the meeting.`,
       recipients: rec, contextType: "general", contextLabel: "Weekly sales agenda", contextHref: `/sales/agenda/${weekKey}`,
     }).catch(() => null);
+    if (id) return inboxNotified(rec, { role: "Reviewer" });
   }
+  return [];
 }
 
 export async function reopenAgenda(weekKey: string) {
@@ -432,19 +436,21 @@ export async function reopenAgenda(weekKey: string) {
   await prisma.salesAgenda.update({ where: { id: a.id }, data: { status: "draft", reviewedAt: null, reviewedByName: null } });
 }
 
-export async function markReviewed(weekKey: string, by: { name: string }, note: unknown) {
+export async function markReviewed(weekKey: string, by: { name: string }, note: unknown): Promise<NotifiedPerson[]> {
   const a = await prisma.salesAgenda.findUnique({ where: { weekKey } });
   if (!a) throw new AgendaError("Agenda not found.", 404);
   if (a.status === "draft") throw new AgendaError("This agenda hasn't been submitted yet.", 409);
   await prisma.salesAgenda.update({ where: { id: a.id }, data: { status: "reviewed", reviewedAt: new Date(), reviewedByName: by.name, reviewNote: clip(note, 2000) || null } });
   const rec = await salesDirectorRecipients();
   if (rec.length) {
-    await postSystemThread({
+    const id = await postSystemThread({
       subject: `Weekly sales agenda reviewed — ${weekLabel(weekKey)}`,
       body: `${by.name} reviewed the weekly sales agenda for ${weekLabel(weekKey)}.${clip(note, 500) ? ` Note: ${clip(note, 500)}` : ""}`,
       recipients: rec, contextType: "general", contextLabel: "Weekly sales agenda", contextHref: `/sales/agenda/${weekKey}`,
     }).catch(() => null);
+    if (id) return inboxNotified(rec, { role: "Sales director" });
   }
+  return [];
 }
 
 export { CHANNEL_LABEL, noTarget };
