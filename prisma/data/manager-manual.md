@@ -242,7 +242,7 @@ You can't approve an eligible technician's review until the recommendation is fi
 
 The approver sees a list of every override at the top, and any override that changed the result is highlighted. Every change is logged with a reason.
 
-When everything's done, type your name and **Approve**. This is your certification that the review is fair and accurate. The review then **locks**. The super admins are notified, and the technician gets an in-app notice to read the review and **sign to acknowledge** it. Only a super admin can reopen an approved review, and they must give a reason. The signed review stays on the technician's profile for you, the technician and the super admins.
+When everything's done, type your name and **Approve**. This is your certification that the review is fair and accurate. The review then **locks**. The super admins are notified. **For the 2026 reviews, your approval is final:** technicians aren't on Canopy yet, so they don't sign and aren't sent a sign request. **From the 2027 reviews on, technician sign-off is mandatory:** the technician gets an in-app notice to read the review and **sign to acknowledge** it. Only a super admin can reopen an approved review, and they must give a reason. The signed review stays on the technician's profile for you, the technician and the super admins.
 
 ### Who can see a review
 
@@ -256,7 +256,7 @@ No one else can see it, whatever their role, including HR, senior leadership and
 
 - **New-hire reviews.** The reviewer the super admins assign fills in and signs the review, and the new hire reads and signs it. The new hire's direct supervisor can read it. The list of every new-hire review (**People / HR → New-hire reviews**) is for super admins only.
 - **Your quarterly scorecard** (**My Branch → Scorecard**) is your review. Only you, your direct supervisor and the super admins can see it, including the score, bonus, coaching notes and archived quarters in the **Branch Hub**. Your supervisor or a super admin scores and publishes it; you sign your line. A later manager of the branch doesn't see a predecessor's scorecards.
-- **Annual technician reviews.** The technician's direct supervisor completes the review, and the technician reads it once it's approved.
+- **Annual technician reviews.** The technician's direct supervisor completes the review, and the technician reads it once it's approved (from 2027 they must also sign it; the 2026 round has no technician signature).
 - **Profiles.** Filed reviews on a person's profile (and their printouts) show only to the same people. Other personnel records are unchanged.
 
 If you supervise someone but can't open their review, the org chart probably doesn't list you as their supervisor. Ask a super admin to fix the reporting line in **People / HR → Org chart**.
@@ -705,6 +705,7 @@ Starting now, any technician who:
 >   workplace accident?"** If **Yes**, link the employee's existing **accident report**; the
 >   profile and the accident report then both show an **out-of-work** banner tying the injury to
 >   the time off (workers'-comp / OSHA context).
+> - **Partial days:** the same card logs a **tardy** (minutes late, optional), **left early** (minutes before the end of the shift, optional) and a **half day** (say which half in the note). Each is a single date with an optional reason and note. Partial days don't count as absent days, need no medical note and send no alert; they show on the profile's attendance history and as amber days on its calendar (call-outs are red).
 > - **Corrections:** nothing is ever deleted — edit the call-out to correct it (the record is an
 >   HR audit trail).
 >

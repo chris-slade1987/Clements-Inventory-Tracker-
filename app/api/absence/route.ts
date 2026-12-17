@@ -1,4 +1,5 @@
 import { appUrl } from "@/lib/app-url";
+import { isPartialKind, kindTakesMinutes } from "@/lib/attendance-kinds";
 import { fail } from "@/lib/http";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -52,21 +53,22 @@ export async function POST(req: Request) {
       if (!canManageAbsenceBranch(user, employee.branch))
         return NextResponse.json({ error: "You can only log call-outs for your own branch." }, { status: 403 });
 
-      const kind = s(body?.kind) === "tardy" ? "tardy" : "absence";
+      const rawKind = s(body?.kind);
+      const kind = isPartialKind(rawKind) ? rawKind : "absence";
 
-      // ---- Tardy (late arrival): a single day with no absent-days, no medical
-      // note, and no notification. Lives in the same Attendance section but is
-      // counted separately from call-outs.
-      if (kind === "tardy") {
+      // ---- Partial day — tardy (late arrival), left early or half day (COO
+      // 2026-12-17): a single day with no absent-days, no medical note and no
+      // notification. Same Attendance section, counted separately from call-outs.
+      if (kind !== "absence") {
         const day = dateOf(body?.startDate);
         if (!day) return NextResponse.json({ error: "Choose the date." }, { status: 400 });
         const dUtc = toUtcDay(day);
         const tReason = s(body?.reason);
         if (tReason && !isReason(tReason)) return NextResponse.json({ error: "Choose a valid reason." }, { status: 400 });
         const rawMin = body?.minutesLate;
-        const minutesLate = rawMin == null || rawMin === "" ? null : Math.max(0, parseInt(String(rawMin), 10) || 0);
+        const minutesLate = !kindTakesMinutes(kind) || rawMin == null || rawMin === "" ? null : Math.max(0, parseInt(String(rawMin), 10) || 0);
         const tData = {
-          kind: "tardy",
+          kind,
           startDate: dUtc,
           endDate: dUtc,
           days: 0,
@@ -82,12 +84,12 @@ export async function POST(req: Request) {
           const existing = await prisma.absence.findUnique({ where: { id } });
           if (!existing) return NextResponse.json({ error: "Record not found." }, { status: 404 });
           await prisma.absence.update({ where: { id }, data: tData });
-          return NextResponse.json({ ok: true, id, kind: "tardy" });
+          return NextResponse.json({ ok: true, id, kind });
         }
         const created = await prisma.absence.create({
           data: { employeeId, branch: employee.branch, ...tData, loggedById: user.id, loggedByName: user.name },
         });
-        return NextResponse.json({ ok: true, id: created.id, kind: "tardy" });
+        return NextResponse.json({ ok: true, id: created.id, kind });
       }
 
       const start = dateOf(body?.startDate);

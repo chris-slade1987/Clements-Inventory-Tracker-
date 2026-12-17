@@ -6,7 +6,7 @@ import { btn } from "@/components/ui";
 import {
   METRICS, RATING_ITEMS, COMMENT_PROMPTS, TIERS, BAND_LABEL, TARGET_REASONS, SPEED_LABEL, ratingMet,
   scoreReview, speedStatusFromData, tierWithoutOverrides, callbackBand, speedOutcome, daysUntilDue,
-  normRouteType, ROUTE_TYPE_LABEL, SEVERE_PATTERN_MIN, serviceCancelPct,
+  normRouteType, ROUTE_TYPE_LABEL, SEVERE_PATTERN_MIN, serviceCancelPct, techSignoffRequired,
   type Inputs, type MetricKey, type TargetOverride, type MetricResult, type Band,
 } from "@/lib/tech-review-score";
 import type { CompEstimate } from "@/lib/tech-review-comp";
@@ -1098,6 +1098,7 @@ function SignOff({ rv, blockers, editable, canEdit, isTech, canReopen, viewerNam
   const [name, setName] = useState(viewerName);
   const [reason, setReason] = useState("");
   const fmt = (s: string | null) => (s ? new Date(s).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "long", day: "numeric", year: "numeric" }) : "");
+  const techSigns = techSignoffRequired(rv.year); // 2026: the manager's approval is final (COO 2026-12-17)
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Panel>
@@ -1109,7 +1110,8 @@ function SignOff({ rv, blockers, editable, canEdit, isTech, canReopen, viewerNam
           <div className="mt-3 space-y-2">
             {blockers.length ? <ul className="space-y-0.5 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">{blockers.map((b) => <li key={b}>· {b}</li>)}</ul> : null}
             <input className="w-full rounded-lg border border-line px-3 py-2 text-sm text-ink" value={name} onChange={(e) => setName(e.target.value)} aria-label="Type your name to sign" />
-            <button type="button" className={btn.primary + " w-full"} disabled={!!blockers.length || !name.trim()} onClick={() => onApprove(name.trim())}>Approve and send to HR and the technician</button>
+            <button type="button" className={btn.primary + " w-full"} disabled={!!blockers.length || !name.trim()} onClick={() => onApprove(name.trim())}>{techSigns ? "Approve and send to HR and the technician" : "Approve and send to HR"}</button>
+            {!techSigns ? <p className="text-[11px] text-muted">Your approval is final for the {rv.year} reviews: technicians don&rsquo;t sign this year.</p> : null}
           </div>
         ) : <div className="mt-3 text-sm text-muted">Waiting for the manager.</div>}
         {canReopen && rv.approvedAt ? (
@@ -1123,6 +1125,8 @@ function SignOff({ rv, blockers, editable, canEdit, isTech, canReopen, viewerNam
         <p className="mt-1 text-xs text-muted">By signing, I confirm that I have reviewed and discussed the contents of this evaluation with my manager.</p>
         {rv.acknowledgedAt ? (
           <div className="mt-3 text-sm text-ink">Signed <span className="font-medium">{rv.acknowledgedName}</span> · {fmt(rv.acknowledgedAt)}</div>
+        ) : !techSigns ? (
+          <div className="mt-3 text-sm text-muted">Not required for the {rv.year} reviews: technicians aren&rsquo;t on Canopy yet, so the manager&rsquo;s approval is final. From the 2027 reviews, every technician signs their review.</div>
         ) : isTech && rv.status === "approved" ? (
           <div className="mt-3 space-y-2">
             <input className="w-full rounded-lg border border-line px-3 py-2 text-sm text-ink" value={name} onChange={(e) => setName(e.target.value)} aria-label="Type your name to sign" />

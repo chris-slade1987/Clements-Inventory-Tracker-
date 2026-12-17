@@ -2,14 +2,14 @@ import Link from "next/link";
 import { Card } from "@/components/ui";
 import type { SessionUser } from "@/lib/auth";
 import { reviewForEmployee, canViewReview, REVIEW_YEAR } from "@/lib/tech-review";
-import { TIERS } from "@/lib/tech-review-score";
+import { TIERS, techSignoffRequired } from "@/lib/tech-review-score";
 
 // Employee profile → the annual technician review (managers, super admins and HR;
 // the technician themself once it's approved). Renders nothing for non-technicians.
 export default async function ProfileReviewCard({ employeeId, user }: { employeeId: string; user: SessionUser }) {
   const r = await reviewForEmployee(employeeId, REVIEW_YEAR);
   if (!r || !(await canViewReview(user, r))) return null;
-  const label = r.status === "acknowledged" ? "Signed by manager and technician" : r.status === "approved" ? "Approved · waiting for the technician to sign" : r.status === "in_progress" ? "Draft · not yet approved" : "Not started";
+  const label = r.status === "acknowledged" ? "Signed by manager and technician" : r.status === "approved" ? (techSignoffRequired(r.year) ? "Approved · waiting for the technician to sign" : "Approved · final (no technician sign-off this year)") : r.status === "in_progress" ? "Draft · not yet approved" : "Not started";
   const tier = r.tier ? TIERS[r.tier as keyof typeof TIERS] : null;
   return (
     <Card className="mb-4 overflow-hidden p-0">

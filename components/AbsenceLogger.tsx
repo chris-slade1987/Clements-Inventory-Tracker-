@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Card, btn } from "@/components/ui";
 import DateInput from "@/components/DateInput";
 import { REASONS } from "@/lib/absence";
+import { PARTIAL_KINDS, partialKind, isPartialKind, kindTakesMinutes, type AttendanceKind } from "@/lib/attendance-kinds";
 
 // The "Attendance / Call-Outs" logger + history. Calendar-based: a start/end
 // date-range picker plus a compact month view that highlights this employee's
@@ -15,7 +16,7 @@ import { REASONS } from "@/lib/absence";
 
 type AbsenceView = {
   id: string;
-  kind: string; // "absence" | "tardy"
+  kind: string; // "absence" | "tardy" | "left_early" | "half_day"
   minutesLate: number | null;
   startDate: string;
   endDate: string;
@@ -67,7 +68,7 @@ export default function AbsenceLogger({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
-  const [mode, setMode] = useState<"absence" | "tardy">("absence");
+  const [mode, setMode] = useState<AttendanceKind>("absence");
   const [minutesLate, setMinutesLate] = useState("");
   const [start, setStart] = useState(today());
   const [end, setEnd] = useState(today());
@@ -84,23 +85,24 @@ export default function AbsenceLogger({
   const absenceDays = useMemo(() => {
     const set = new Set<string>();
     for (const a of absences) {
-      if (a.kind === "tardy") continue; // tardies aren't absent days
+      if (a.kind !== "absence") continue; // partial days (tardy / left early / half day) aren't absent days
       const s = new Date(a.startDate);
       const e = new Date(a.endDate);
       for (const d = new Date(s); d.getTime() <= e.getTime(); d.setUTCDate(d.getUTCDate() + 1)) set.add(dayKey(d));
     }
     return set;
   }, [absences]);
+  const partialDays = useMemo(() => new Set(absences.filter((a) => a.kind !== "absence").map((a) => dayKey(new Date(a.startDate)))), [absences]);
 
   function resetForm() {
     setEditId(null); setMode("absence"); setMinutesLate(""); setStart(today()); setEnd(today()); setReason(""); setReasonDetail("");
     setWorkplaceRelated(""); setAccidentRecordId(""); setError(null);
   }
 
-  function beginAdd(m: "absence" | "tardy") { resetForm(); setMode(m); setOpen(true); setMsg(null); }
+  function beginAdd(m: AttendanceKind) { resetForm(); setMode(m); setOpen(true); setMsg(null); }
   function beginEdit(a: AbsenceView) {
     setEditId(a.id);
-    setMode(a.kind === "tardy" ? "tardy" : "absence");
+    setMode(isPartialKind(a.kind) ? a.kind : "absence");
     setMinutesLate(a.minutesLate != null ? String(a.minutesLate) : "");
     setStart(a.startDate.slice(0, 10));
     setEnd(a.endDate.slice(0, 10));
@@ -111,7 +113,8 @@ export default function AbsenceLogger({
     setError(null); setMsg(null); setOpen(true);
   }
 
-  const isTardy = mode === "tardy";
+  const isTardy = mode !== "absence"; // any partial day
+  const pk = partialKind(mode);
   const isInjury = !isTardy && reason === "physical_injury";
   const isOther = !isTardy && reason === "other";
 
@@ -128,9 +131,9 @@ export default function AbsenceLogger({
           action: editId ? "update" : "create",
           id: editId ?? undefined,
           employeeId,
-          kind: "tardy",
+          kind: mode,
           startDate: start,
-          minutesLate: minutesLate.trim() === "" ? undefined : minutesLate.trim(),
+          minutesLate: !kindTakesMinutes(mode) || minutesLate.trim() === "" ? undefined : minutesLate.trim(),
           reason: reason || undefined,
           reasonDetail: reasonDetail.trim() || undefined,
         }
@@ -155,7 +158,7 @@ export default function AbsenceLogger({
     setBusy(false);
     if (!res.ok) return setError(data.error ?? "Save failed.");
     const parts: string[] = isTardy
-      ? [editId ? "Tardy updated." : "Tardy logged."]
+      ? [`${pk?.label ?? "Record"} ${editId ? "updated" : "logged"}.`]
       : [editId ? "Call-out updated." : "Call-out logged."];
     if (data.noteRequired) parts.push("A medical note was requested.");
     if (Array.isArray(data.notified) && data.notified.length > 0) parts.push(`Leadership + HR notified (${data.notified.length}).`);
@@ -190,15 +193,15 @@ export default function AbsenceLogger({
       <div className="flex items-center justify-between mb-1">
         <div className="text-sm font-medium text-ink">Attendance / Call-Outs</div>
         {canManage && !open ? (
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
             <button onClick={() => beginAdd("absence")} className="text-xs font-medium text-brand-700 hover:underline">Log a call-out</button>
-            <button onClick={() => beginAdd("tardy")} className="text-xs font-medium text-brand-700 hover:underline">Log a tardy</button>
+            {PARTIAL_KINDS.map((k) => <button key={k.code} onClick={() => beginAdd(k.code)} className="text-xs font-medium text-brand-700 hover:underline">{k.action}</button>)}
           </div>
         ) : null}
       </div>
       <p className="text-xs text-muted mb-3">
-        Unplanned absences and tardies, tracked for attendance patterns. Not PTO — there is no allowance. An illness (employee or family)
-        over 2 days requires a medical note. Tardies do not count as absent days.
+        Unplanned absences, tardies, leaving early and half days, tracked for attendance patterns. Not PTO — there is no allowance. An illness (employee or family)
+        over 2 days requires a medical note. Tardies, leaving early and half days do not count as absent days.
       </p>
 
       {/* Compact month view highlighting this employee's absence days */}
@@ -214,9 +217,11 @@ export default function AbsenceLogger({
         <div className="grid grid-cols-7 gap-1">
           {cells.map((c, i) => {
             if (c == null) return <div key={i} />;
-            const isOff = absenceDays.has(dayKey(new Date(Date.UTC(viewMonth.y, viewMonth.m, c))));
+            const k = dayKey(new Date(Date.UTC(viewMonth.y, viewMonth.m, c)));
+            const isOff = absenceDays.has(k);
+            const isPartial = !isOff && partialDays.has(k);
             return (
-              <div key={i} className={`grid h-7 place-items-center rounded text-xs tabular-nums ${isOff ? "bg-red-500 text-white font-semibold" : "text-ink"}`}>{c}</div>
+              <div key={i} title={isOff ? "Called out" : isPartial ? "Partial day (late, left early or half day)" : undefined} className={`grid h-7 place-items-center rounded text-xs tabular-nums ${isOff ? "bg-red-500 text-white font-semibold" : isPartial ? "bg-amber-100 text-amber-900 font-medium ring-1 ring-amber-300" : "text-ink"}`}>{c}</div>
             );
           })}
         </div>
@@ -226,7 +231,7 @@ export default function AbsenceLogger({
       {open ? (
         <div className="mb-4 rounded-xl border border-line p-3 space-y-3">
           <div className="flex items-center justify-between">
-            <div className="text-sm font-medium text-ink">{editId ? (isTardy ? "Edit tardy" : "Edit call-out") : `Log a ${isTardy ? "tardy" : "call-out"} — ${employeeName.split(" ")[0]}`}</div>
+            <div className="text-sm font-medium text-ink">{editId ? `Edit ${isTardy ? (pk?.label ?? "record").toLowerCase() : "call-out"}` : `${isTardy ? pk?.action ?? "Log" : "Log a call-out"} — ${employeeName.split(" ")[0]}`}</div>
             <button onClick={() => { setOpen(false); resetForm(); }} className="text-xs text-muted hover:text-red-600">Cancel</button>
           </div>
           {isTardy ? (
@@ -234,9 +239,11 @@ export default function AbsenceLogger({
               <label className="block text-sm font-medium">Date
                 <DateInput className="mt-1" value={start} onChange={setStart} />
               </label>
-              <label className="block text-sm font-medium">Minutes late (optional)
-                <input type="number" min={0} value={minutesLate} onChange={(e) => setMinutesLate(e.target.value)} placeholder="e.g. 20" className="mt-1 w-full rounded-lg border border-line px-3 py-2 text-sm" />
-              </label>
+              {pk?.minutesLabel ? (
+                <label className="block text-sm font-medium">{pk.minutesLabel}
+                  <input type="number" min={0} inputMode="numeric" value={minutesLate} onChange={(e) => setMinutesLate(e.target.value)} placeholder={mode === "left_early" ? "e.g. 90" : "e.g. 20"} className="mt-1 w-full rounded-lg border border-line px-3 py-2 text-sm" />
+                </label>
+              ) : <p className="self-end pb-2 text-xs text-muted">Use the note to say which half (morning or afternoon).</p>}
             </div>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
@@ -294,7 +301,7 @@ export default function AbsenceLogger({
           {error ? <p className="text-sm text-red-600">{error}</p> : null}
           <div className="flex gap-2">
             <button onClick={() => { setOpen(false); resetForm(); }} className={btn.secondary}>Cancel</button>
-            <button onClick={submit} disabled={busy} className={`${btn.primary} flex-1`}>{busy ? "Saving…" : editId ? "Save changes" : isTardy ? "Log tardy" : "Log call-out"}</button>
+            <button onClick={submit} disabled={busy} className={`${btn.primary} flex-1`}>{busy ? "Saving…" : editId ? "Save changes" : isTardy ? `Log ${(pk?.label ?? "record").toLowerCase()}` : "Log call-out"}</button>
           </div>
         </div>
       ) : null}
@@ -309,11 +316,11 @@ export default function AbsenceLogger({
           {absences.map((a) => (
             <li key={a.id} className="py-2.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-medium text-ink">{a.kind !== "tardy" && a.days > 1 ? `${fmt(a.startDate)} – ${fmt(a.endDate)}` : fmt(a.startDate)}</span>
-                {a.kind === "tardy" ? (
+                <span className="text-sm font-medium text-ink">{a.kind === "absence" && a.days > 1 ? `${fmt(a.startDate)} – ${fmt(a.endDate)}` : fmt(a.startDate)}</span>
+                {isPartialKind(a.kind) ? (
                   <>
-                    <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-medium text-violet-700">Tardy</span>
-                    {a.minutesLate != null ? <span className="text-xs text-muted">· {a.minutesLate} min late</span> : null}
+                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${partialKind(a.kind)!.badge}`}>{partialKind(a.kind)!.label}</span>
+                    {a.minutesLate != null && partialKind(a.kind)!.unit ? <span className="text-xs text-muted">· {a.minutesLate} {partialKind(a.kind)!.unit}</span> : null}
                     {a.reason && a.reason !== "other" ? <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">{reasonLabel(a.reason)}</span> : null}
                   </>
                 ) : (

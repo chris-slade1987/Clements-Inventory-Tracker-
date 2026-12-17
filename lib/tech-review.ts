@@ -6,8 +6,7 @@ import { postSystemThread, employeeRecipient } from "@/lib/threads";
 import { reviewAudience, canConductReview, superAdminRecipients } from "@/lib/review-access";
 import {
   METRICS, RATING_ITEMS, COMMENT_PROMPTS, TIERS, scoreReview, speedStatusFromData, tierWithoutOverrides, normRouteType, serviceCancelPct,
-  type Inputs, type MetricKey, type TargetOverride,
-} from "@/lib/tech-review-score";
+  type Inputs, type MetricKey, type TargetOverride, techSignoffRequired } from "@/lib/tech-review-score";
 import { estimateComp, type CompYtd } from "@/lib/tech-review-comp";
 import { pickReviewEmployee, linkMatchesReview, type LinkEmployee, type PhoneRow } from "@/lib/tech-review-match";
 import { raiseEligibility, eligibilityContext, recommendationIssues, payTypeFromComp, ratePct, describeRecommendation, hasIncrease, RAISE_STEPS, type Recommendation } from "@/lib/tech-review-raise";
@@ -362,7 +361,7 @@ export async function approveReview(id: string, user: SessionUser, signedName: s
         (overridden ? ` OVERRIDE: the result was not eligible for an increase (${elig.causeShort ?? "see the review"}); ${signedName.trim()} recommended one anyway. Reason: ${rec.overrideReason ?? "—"}.` : ""),
       recipients: hr, contextType: "employee", contextLabel: `${r.year} annual review — ${r.technicianName}`, contextHref: href, branch: r.branch,
     });
-    if (r.employeeId) {
+    if (r.employeeId && techSignoffRequired(r.year)) { // no technician sign request for 2026 (COO 2026-12-17)
       const tech = await employeeRecipient(r.employeeId);
       if (tech) await postSystemThread({
         subject: `Your ${r.year} annual review is ready`,
@@ -377,6 +376,7 @@ export async function approveReview(id: string, user: SessionUser, signedName: s
 export async function acknowledgeReview(id: string, user: SessionUser, signedName: string): Promise<{ ok: true } | { ok: false; error: string }> {
   const r = await prisma.techReview.findUnique({ where: { id } });
   if (!r || !user.employeeId || r.employeeId !== user.employeeId) return { ok: false, error: "Only the technician can acknowledge their review" };
+  if (!techSignoffRequired(r.year)) return { ok: false, error: `Technicians don't sign the ${r.year} reviews: the manager's approval is final` };
   if (r.status !== "approved") return { ok: false, error: r.status === "acknowledged" ? "Already acknowledged" : "Not approved yet" };
   if (!signedName.trim()) return { ok: false, error: "Type your name to sign" };
   await prisma.techReview.update({ where: { id }, data: { status: "acknowledged", acknowledgedAt: new Date(), acknowledgedName: signedName.trim() } });

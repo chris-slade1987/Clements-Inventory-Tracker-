@@ -305,7 +305,7 @@ const getTimeOff: CopilotTool = {
   schema: {
     name: "get_time_off",
     description:
-      "PTO and CALL-OUTS. view='mine' → the caller's own PTO balance (allowance / used / remaining / pending) and their requests. view='team' (default) → PTO requests waiting for a decision, who is off this month (approved + pending) with coverage overlaps; branch managers are pinned to their own branch, HR/admins see the company PTO Center (plus balances and recent decision stats). view='balances' → low/negative PTO balances (HR/admins only). view='callouts' → unplanned absences: recent call-outs, frequent call-out patterns (last 90 days), reason mix, outstanding medical-note COUNT (HR/admins + branch managers for their own branch). Use for 'who's off next week?', 'what PTO do I need to approve?', 'how much PTO do I have left?', 'who calls out the most?', 'any coverage conflicts in Stuart?'. No medical details are ever returned.",
+      "PTO and CALL-OUTS. view='mine' → the caller's own PTO balance (allowance / used / remaining / pending) and their requests. view='team' (default) → PTO requests waiting for a decision, who is off this month (approved + pending) with coverage overlaps; branch managers are pinned to their own branch, HR/admins see the company PTO Center (plus balances and recent decision stats). view='balances' → low/negative PTO balances (HR/admins only). view='callouts' → unplanned absences: recent call-outs, partial-day counts (tardy / left early / half day, last 90 days), frequent call-out patterns (last 90 days), reason mix, outstanding medical-note COUNT (HR/admins + branch managers for their own branch). Use for 'who's off next week?', 'what PTO do I need to approve?', 'how much PTO do I have left?', 'who calls out the most?', 'any coverage conflicts in Stuart?'. No medical details are ever returned.",
     input_schema: {
       type: "object",
       properties: {
@@ -348,6 +348,9 @@ const getTimeOff: CopilotTool = {
       const [recent, patterns, notes] = await Promise.all([absencesForBranch(branch, 200), absencePatterns(branch, 90), outstandingMedicalNoteCount(branch)]);
       const last90 = recent.filter((a) => a.startDate >= since90);
       const prior90 = await prisma.absence.count({ where: { kind: "absence", startDate: { gte: new Date(Date.now() - 180 * DAY), lt: since90 }, ...(branch ? { branch } : {}) } });
+      // Partial days (tardy / left early / half day — COO 2026-12-17): branch-level counts only.
+      const partial = await prisma.absence.groupBy({ by: ["kind"], where: { kind: { in: ["tardy", "left_early", "half_day"] }, startDate: { gte: since90 }, ...(branch ? { branch } : {}) }, _count: { _all: true } });
+      const pc = (k: string) => partial.find((p) => p.kind === k)?._count._all ?? 0;
       return {
         asOf: asOf(),
         scope: branch ? branchLabel(branch) : "all branches",
@@ -356,8 +359,9 @@ const getTimeOff: CopilotTool = {
         byBranchLast90: branch ? undefined : countBy(last90, (a) => bLabel(a.branch)),
         reasonMixLast90: countBy(last90, (a) => reasonLabel(a.reason)),
         frequentCallouts: patterns.filter((p) => p.count >= 2).slice(0, 12).map((p) => ({ name: p.name, branch: bLabel(p.branch), callouts90d: p.count, daysOut: p.totalDays, last: iso(p.lastDate) })),
+        partialDaysLast90: { tardy: pc("tardy"), leftEarly: pc("left_early"), halfDay: pc("half_day") },
         outstandingMedicalNotes: notes,
-        note: "Attendance only. Reasons are shown only as a branch-level mix — never per person — and no medical detail is available. Medical notes are resolved by HR/admins.",
+        note: "Attendance only. Partial days (late, left early, half day) are separate from call-outs and aren't absent days. Reasons are shown only as a branch-level mix — never per person — and no medical detail is available. Medical notes are resolved by HR/admins.",
       };
     }
 

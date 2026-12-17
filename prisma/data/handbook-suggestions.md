@@ -272,3 +272,12 @@ Other Executive Team members, senior leadership, HR-flag holders and other manag
 Questions for HR/legal:
 1. Should the handbook say that performance reviews are restricted to the employee, their supervisor and designated administrators, or is the broader "Executive Team" wording intended to stay as policy?
 2. If the Executive Team must keep access to reviews as policy, should the portal rule be widened to match? Engineering would need a decision on who counts as the Executive Team.
+
+---
+
+### Technician review sign-off and partial-day attendance (2026-12-17)
+
+*For HR/legal review. The handbook was not changed.*
+
+1. **Annual technician review sign-off.** For the 2026 reviews, technicians do not sign their review in the portal (they don't have portal access yet); the manager's approval is final. From the 2027 reviews, technician sign-off is mandatory. If the handbook's review passage says the employee signs the review, HR may want to note the 2026 exception or how 2026 acknowledgment is captured on paper.
+2. **Partial-day attendance.** Managers can now record "left early" and "half day" in the portal beside tardies and call-outs. If the handbook's attendance policy defines how leaving early or a half day is treated (notice, approval, PTO deduction, discipline), confirm the portal records match that policy. The portal only records the occurrence; it does not deduct PTO.

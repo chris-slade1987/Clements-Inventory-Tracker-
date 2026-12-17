@@ -1353,11 +1353,12 @@ model Absence {
   id               String    @id @default(cuid())
   employeeId       String    @map("employee_id")
   branch           String? // denormalized from the employee for scoping/rollup
-  // "absence" = a call-out (day(s) missed); "tardy" = a late arrival (single day,
-  // days=0, no medical-note rule, no notification). Both live in the same
-  // Attendance section but are counted separately.
+  // "absence" = a call-out (day(s) missed); the partial-day kinds "tardy" (late
+  // arrival), "left_early" and "half_day" (COO 2026-12-17) are single days
+  // (days=0, no medical-note rule, no notification). All live in the same
+  // Attendance section but are counted separately (lib/attendance-kinds.ts).
   kind             String    @default("absence")
-  minutesLate      Int?      @map("minutes_late") // tardy only: how many minutes late (optional)
+  minutesLate      Int?      @map("minutes_late") // tardy: minutes late; left_early: minutes before the end of the shift (optional)
   startDate        DateTime  @map("start_date")
   endDate          DateTime  @map("end_date") // inclusive; equals startDate for a single day
   days             Int // inclusive calendar-day count of the span (0 for a tardy)

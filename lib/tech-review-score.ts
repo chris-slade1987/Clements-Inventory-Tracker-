@@ -304,3 +304,10 @@ export const SPEED_LABEL: Record<SpeedStatus, string> = { pass: "Pass", caution:
 export function daysUntilDue(dueDate: string, now: number = Date.now()): number {
   return Math.ceil((new Date(`${dueDate}T23:59:59-05:00`).getTime() - now) / 864e5);
 }
+
+// Technician sign-off (COO 2026-12-17): technicians aren't on Canopy yet, so the 2026
+// round has NO technician signature: the manager's approval is final and the
+// technician isn't sent a sign request. From the 2027 reviews on, every technician
+// must sign (acknowledge) their approved review.
+export const TECH_SIGNOFF_FROM_YEAR = 2027;
+export const techSignoffRequired = (year: number) => year >= TECH_SIGNOFF_FROM_YEAR;
