@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { branchLabel } from "@/lib/management";
 import { postTypeLabel, type BulletinTile as TileData } from "@/lib/bulletin";
-import { PinPost, DeletePost } from "@/app/(app)/bulletin/BulletinClient";
+import { PinPost, RemoveItem } from "@/app/(app)/bulletin/BulletinClient";
 import Glyph from "@/components/Glyph";
 
 const fmtLong = (d: Date) => d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
@@ -22,9 +22,9 @@ export default function BulletinTile({ p, author, needsAck = false, featured = f
   const external = !!p.linkUrl;
   const inner = (
     <>
-      {p.hasImage ? (
+      {p.imageUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={`/api/bulletin/post/${p.id}/image`} alt={p.imageAlt ?? ""} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+        <img src={p.imageUrl} alt={p.imageAlt ?? ""} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
       ) : (
         <div className={`absolute inset-0 bg-gradient-to-br ${accent.grad} transition-transform duration-500 group-hover:scale-105`} />
       )}
@@ -35,6 +35,7 @@ export default function BulletinTile({ p, author, needsAck = false, featured = f
         {p.pinned ? <span className="rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-ink">★ Featured</span> : null}
         {needsAck ? <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-semibold text-[#3a2a00]">Acknowledge</span> : null}
         {external ? <span className="rounded-full bg-white/85 px-2 py-0.5 text-[10px] font-semibold text-ink">↗ Link</span> : null}
+        {p.photoUrls.length > 1 ? <span className="inline-flex items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-medium text-white"><Glyph name="image" className="h-3 w-3" /> {p.photoUrls.length}</span> : null}
       </div>
 
       <div className="absolute inset-x-0 bottom-0 p-4">
@@ -61,7 +62,7 @@ export default function BulletinTile({ p, author, needsAck = false, featured = f
       {author ? (
         <div className="absolute right-2 top-2 z-20 flex gap-1">
           <PinPost id={p.id} pinned={p.pinned} />
-          <DeletePost id={p.id} />
+          <RemoveItem kind="post" id={p.id} variant="overlay" />
         </div>
       ) : null}
     </div>

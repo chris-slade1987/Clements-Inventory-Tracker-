@@ -47,7 +47,7 @@ import { certifiedOperators, branchContacts, rentIncreasePct } from "@/lib/branc
 import { checklistStatusForBranch, openMisses, missCountsByBranch } from "@/lib/checklists";
 import { listSopTemplates, openAssignments, recentSopCompletions, openAssignmentCountByTemplate, canManageSops } from "@/lib/sop";
 import { listMyWork, listProjects, type WorkItemDTO } from "@/lib/groundwork";
-import { postTypeLabel, calendarKindLabel, calendarFeed, myAckedPostIds, ACTIVE_DAYS } from "@/lib/bulletin";
+import { postTypeLabel, calendarKindLabel, calendarFeed, myAckedPostIds, canAuthorBulletin, ACTIVE_DAYS } from "@/lib/bulletin";
 import { UNIFORMS, UNIFORM_BY_KEY, uniformKeyForLevel } from "@/lib/uniforms";
 import { gate, scopeBranch, str, numIn, round, BRANCH_PARAM, type ToolContext, type CopilotTool } from "./tool-kit";
 
@@ -1058,7 +1058,7 @@ const getCompanyBoard: CopilotTool = {
   schema: {
     name: "get_company_board",
     description:
-      "Company-wide boards. view 'bulletin' (default) — the active Company Bulletin posts (announcements, stories, shoutouts, events; pinned first) and which posts the caller still needs to acknowledge; " +
+      "Company-wide boards. view 'bulletin' (default) — the active Company Bulletin posts (announcements, stories, shoutouts, events; pinned first; removed posts never appear) and which posts the caller still needs to acknowledge; for bulletin authors also the drafts/scheduled queue and acknowledgment progress on ack-required posts; " +
       "'calendar' — upcoming holidays, office closures, early releases, events, birthdays and work anniversaries (next `days`, default 45); " +
       "'uniforms' — the approved customer-facing uniform standard per field role, with the caller's own called out. " +
       "Examples: 'any announcements I need to read?', 'are we closed for the holidays?', 'whose birthday is coming up?', 'what's the technician uniform?'.",
@@ -1100,14 +1100,34 @@ const getCompanyBoard: CopilotTool = {
     // Read without promoting scheduled posts (that write happens when the page loads);
     // a scheduled post whose time has passed is treated as published.
     const now = new Date();
-    const [posts, acked] = await Promise.all([
+    const [posts, acked, author] = await Promise.all([
       prisma.bulletinPost.findMany({
-        where: { OR: [{ published: true }, { publishAt: { lte: now } }] },
+        where: { removedAt: null, OR: [{ published: true }, { publishAt: { lte: now } }] },
         orderBy: [{ pinned: "desc" }, { createdAt: "desc" }],
         select: { id: true, type: true, title: true, excerpt: true, eventDate: true, location: true, honoreeName: true, branch: true, pinned: true, requireAck: true, authorName: true, createdAt: true },
       }),
       myAckedPostIds(ctx.user.id),
+      canAuthorBulletin(ctx.user),
     ]);
+    // Authors (same rule as the page's New post / Drafts & scheduled card) also get
+    // their unpublished queue and how far each ack-required post has got vs staff.
+    let forAuthors: Record<string, unknown> | undefined;
+    if (author) {
+      const ackIds = posts.filter((p) => p.requireAck).slice(0, 8).map((p) => p.id);
+      const [queue, staff, ackCounts] = await Promise.all([
+        prisma.bulletinPost.findMany({ where: { removedAt: null, published: false, OR: [{ publishAt: null }, { publishAt: { gt: now } }] }, orderBy: [{ publishAt: "asc" }, { createdAt: "desc" }], take: 10, select: { title: true, type: true, publishAt: true } }),
+        prisma.user.count({ where: { active: true } }),
+        ackIds.length ? prisma.bulletinAck.groupBy({ by: ["postId"], where: { postId: { in: ackIds } }, _count: { _all: true } }) : Promise.resolve([] as { postId: string; _count: { _all: number } }[]),
+      ]);
+      const ackBy = new Map(ackCounts.map((a) => [a.postId, a._count._all]));
+      forAuthors = {
+        draftsAndScheduled: queue.map((q) => ({ title: q.title, type: postTypeLabel(q.type), status: q.publishAt ? `scheduled ${day(q.publishAt)}` : "draft" })),
+        acknowledgmentProgress: posts.filter((p) => ackIds.includes(p.id)).map((p) => {
+          const n = ackBy.get(p.id) ?? 0;
+          return { title: p.title, acknowledged: n, activeStaff: staff, pct: staff ? Math.round((n / staff) * 100) : null };
+        }),
+      };
+    }
     const active = posts.filter((p) => p.pinned || p.createdAt.getTime() >= now.getTime() - ACTIVE_DAYS * DAY || (p.eventDate && p.eventDate.getTime() >= now.getTime()));
     const needAck = posts.filter((p) => p.requireAck && !acked.has(p.id));
     return {
@@ -1116,7 +1136,8 @@ const getCompanyBoard: CopilotTool = {
       pastPosts: posts.length - active.length,
       needsYourAcknowledgment: needAck.map((p) => ({ title: p.title, type: postTypeLabel(p.type), posted: day(p.createdAt) })),
       posts: active.slice(0, 12).map((p) => ({ type: postTypeLabel(p.type), title: p.title, excerpt: trunc(p.excerpt, 200), posted: day(p.createdAt), eventDate: day(p.eventDate), location: p.location, honoree: p.honoreeName, branch: lbl(p.branch) ?? "Company-wide", pinned: p.pinned, requiresAck: p.requireAck, acknowledged: acked.has(p.id), author: p.authorName })),
-      notes: "Posts stay on the active board for 60 days (pinned posts and upcoming events stay longer); older ones move to Past bulletin.",
+      ...(forAuthors ? { forAuthors } : {}),
+      notes: "Posts stay on the active board for 60 days (pinned posts and upcoming events stay longer); older ones move to Past bulletin. Removed posts are hidden everywhere (kept only for the audit trail).",
     };
   },
 };

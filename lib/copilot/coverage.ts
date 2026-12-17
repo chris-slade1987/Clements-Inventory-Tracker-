@@ -128,6 +128,7 @@ export const COPILOT_COVERAGE: Record<string, Coverage> = {
   "groundwork": ["get_my_work", "get_this_month_tasks"],
   "uniforms": ["get_company_board"],
   "bulletin": ["get_company_board"],
+  "bulletin-post": ["get_company_board"],
   "help": { none: "Static how-to text for Check-In / Check-Out written into the page; no data behind it" },
   "my-branch": ["get_branch_operations", "get_needs_attention"],
 };
