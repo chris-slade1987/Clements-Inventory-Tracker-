@@ -8,7 +8,7 @@ import { collectAttention, type AttentionItem } from "@/lib/needs-attention";
 import { buildBranchRhythm } from "@/lib/rhythm";
 import RhythmRibbon from "@/components/RhythmRibbon";
 import { INVENTORY_ALERT_TYPES } from "@/lib/anomaly";
-import { reviewsForReviewer, REVIEW_LABEL } from "@/lib/review";
+import { reviewsForReviewer } from "@/lib/review";
 import { reviewsForUser } from "@/lib/tech-review";
 import { listEmployees } from "@/lib/people";
 import { listVehicles } from "@/lib/fleet";
@@ -32,9 +32,12 @@ import FollowUps from "./FollowUps";
 import MyBranchViewToggle from "./MyBranchViewToggle";
 import { AchievementBar, ProgressRing, encouragement } from "@/components/motivation";
 import AskCanopy from "@/components/AskCanopy";
+import MyReviewsCard from "@/components/MyReviewsCard";
 import WeatherTile from "@/components/WeatherTile";
 import { listProductionPeriods, getBranchProductionMonth } from "@/lib/branch-production-ingest";
 import { managerTodoPeriod, etPeriodKey } from "@/lib/date";
+import { computeUrgency, attentionUrgency, compareUrgency, isPressing, startOfEtMonth, type Urgency, type UrgencyPriority } from "@/lib/urgency";
+import { UrgencyLine, UrgencyIcon, urgencyRowClass, urgencyWellClass } from "@/components/UrgencyBadge";
 
 export const dynamic = "force-dynamic";
 
@@ -100,7 +103,10 @@ export default async function MyBranchPage({
     quarter: f.audit.quarter,
     year: f.audit.year,
     overdue: !!f.dueDate && f.dueDate.getTime() < nowMs,
-  }));
+    // Display-only deadline grade (lib/urgency.ts), computed here so the client list
+    // renders the same label the server would (no clock skew at hydration).
+    urgency: computeUrgency({ due: f.dueDate, now }),
+  })).sort((a, b) => compareUrgency(a.urgency, b.urgency));
 
   // Scorecard snapshot — current quarter, for the selected branch (or the first
   // branch when viewing all, just to show progress).
@@ -205,6 +211,10 @@ export default async function MyBranchPage({
   type CadenceRow = {
     label: string; href: string; done: boolean; status: string;
     cadence: "Weekly" | "Monthly"; due: Date; dueLabel: string; tracked?: boolean;
+    /** Window start for the time-elapsed bar (1st of the month for monthly duties). */
+    start?: Date; priority?: UrgencyPriority;
+    /** Replaces the "by {dueLabel}" note when the deadline is an event, not a date. */
+    dueNote?: string;
   };
   // During the October grace window the outstanding October items are due by end of
   // Fri 11/6 (the COO's extended deadline), so surface that date instead of the live
@@ -212,13 +222,16 @@ export default async function MyBranchPage({
   // normal month-end applies.
   const monthlyDue = todo.isOctoberGrace ? new Date(Date.UTC(2026, 10, 6, 23, 59, 59)) : endOfMonth(now);
   const monthlyDueLabel = todo.isOctoberGrace ? "Fri, Nov 6" : endOfMonthLabel(now);
+  // Window start for the urgency bar: the 1st of the live ET month (Oct 1 during the
+  // October grace window, whose items run to Fri 11/6).
+  const monthStart = todo.isOctoberGrace ? new Date(Date.UTC(2026, 9, 1)) : startOfEtMonth(now);
   const cadence: CadenceRow[] = [
     // TEMPORARILY REMOVED (COO, 2026-11-02) — re-add during the November to-do update
     // (week of 11/9). Restore this line and re-import `fridayEndOf`/`fridayLabel` above:
     // { label: "Branch Command (weekly review)", href: `/branch-command?branch=${scBranch}`, done: bwSummary.signed, status: bwSummary.signed ? `Signed by ${bwSummary.signedName ?? "manager"}` : "Not yet signed", cadence: "Weekly", due: fridayEndOf(now), dueLabel: fridayLabel(now) },
-    { label: `Complete ${routingMonthName} routing sign-off`, href: `/routing-approval?branch=${scBranch}&period=${routingPeriodKey}&signoff=1`, done: routingSignoffDone, status: routingSignoffStatus, cadence: "Monthly", due: routingDue, dueLabel: routingDue.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }) },
-    { label: todo.isOctoberGrace ? "Vehicle Inspections (October)" : "Vehicle Inspections", href: "/my-branch/inspections", done: insp.pending === 0, status: insp.total > 0 ? `${insp.completed}/${insp.total} completed` : "No vehicles assigned", cadence: "Monthly", due: monthlyDue, dueLabel: monthlyDueLabel },
-    { label: todo.isOctoberGrace ? "Warehouse safety inspection (October)" : "Warehouse safety inspection", href: "/my-branch/warehouse", done: warehouse.done, status: warehouse.done ? "Logged this month" : "Not logged yet", cadence: "Monthly", due: monthlyDue, dueLabel: monthlyDueLabel },
+    { label: `Complete ${routingMonthName} routing sign-off`, href: `/routing-approval?branch=${scBranch}&period=${routingPeriodKey}&signoff=1`, done: routingSignoffDone, status: routingSignoffStatus, cadence: "Monthly", due: routingDue, dueLabel: routingDue.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }), start: monthStart, priority: "required" },
+    { label: todo.isOctoberGrace ? "Vehicle Inspections (October)" : "Vehicle Inspections", href: "/my-branch/inspections", done: insp.pending === 0, status: insp.total > 0 ? `${insp.completed}/${insp.total} completed` : "No vehicles assigned", cadence: "Monthly", due: monthlyDue, dueLabel: monthlyDueLabel, start: monthStart },
+    { label: todo.isOctoberGrace ? "Warehouse safety inspection (October)" : "Warehouse safety inspection", href: "/my-branch/warehouse", done: warehouse.done, status: warehouse.done ? "Logged this month" : "Not logged yet", cadence: "Monthly", due: monthlyDue, dueLabel: monthlyDueLabel, start: monthStart },
     // Quality control ride-behinds roll out November 2026: omitted during the October
     // grace window (qcProgress===null), then shown as a REAL tracked monthly to-do from
     // the 11/9 flip (goal 10 GHP + 10 L&O per month). October is credited on the
@@ -235,9 +248,10 @@ export default async function MyBranchPage({
           cadence: "Monthly" as const,
           due: endOfMonth(now),
           dueLabel: endOfMonthLabel(now),
+          start: monthStart,
         }]
       : []),
-    { label: "Onboarding / CEU training", href: "/my-branch/training", done: totalTraining === 0 || trainingDone, status: totalTraining === 0 ? "None assigned" : trainingDone ? "All current" : `${openTraining} outstanding`, cadence: "Monthly", due: endOfMonth(now), dueLabel: endOfMonthLabel(now) },
+    { label: "Onboarding / CEU training", href: "/my-branch/training", done: totalTraining === 0 || trainingDone, status: totalTraining === 0 ? "None assigned" : trainingDone ? "All current" : `${openTraining} outstanding`, cadence: "Monthly", due: endOfMonth(now), dueLabel: endOfMonthLabel(now), start: monthStart },
   ];
   // Quarterly branch audit — surfaces only once the Director of Field Ops has
   // routed one to this branch for the current quarter. The manager signs via the
@@ -255,7 +269,7 @@ export default async function MyBranchPage({
       href: signed || !auditRow.managerSignToken ? `/management/audits/${auditRow.id}` : `/audit-sign/${auditRow.managerSignToken}`,
       done: signed,
       status: signed ? `Signed by ${auditRow.managerSignedName ?? "manager"}` : "Awaiting manager signature",
-      cadence: "Monthly", due: endOfMonth(now), dueLabel: "Director of Field Ops visit",
+      cadence: "Monthly", due: endOfMonth(now), dueLabel: endOfMonthLabel(now), dueNote: "Director of Field Ops visit", start: monthStart,
     });
   }
 
@@ -273,16 +287,21 @@ export default async function MyBranchPage({
     }
   }
 
-  const cadScore = (r: CadenceRow) => (r.done ? 1000 : r.tracked === false ? 900 : daysUntilCal(r.due, now));
-  const attnScore = (a: AttentionItem) => (a.severity === "critical" ? -50 : a.severity === "warning" ? 5 : 15);
+  // Deadline urgency (lib/urgency.ts, COO 2026-12-17): every open row is graded on
+  // the same ET-day scale — overdue → due today → due soon → coming up → on track —
+  // and the list is sorted by it, so the most pressing work rises to the top. An
+  // untracked duty (no completion feed) has no deadline grade and stays neutral.
+  const cadUrgency = (r: CadenceRow): Urgency =>
+    computeUrgency({ due: r.tracked === false ? null : r.due, start: r.start, priority: r.priority, done: r.done, now });
   // "What needs you" lists only OPEN work — a completed duty no longer "needs you,"
   // so done cadence rows drop off the list entirely (their completion still shows in
   // the Momentum tile + rings). Attention items are open by nature.
-  const worklist: ({ sort: number } & ({ k: "cadence"; row: CadenceRow } | { k: "attn"; a: AttentionItem }))[] = [
-    ...cadence.filter((row) => !row.done).map((row) => ({ sort: cadScore(row), k: "cadence" as const, row })),
-    ...attention.map((a) => ({ sort: attnScore(a), k: "attn" as const, a })),
-  ].sort((x, y) => x.sort - y.sort);
+  const worklist: ({ u: Urgency } & ({ k: "cadence"; row: CadenceRow } | { k: "attn"; a: AttentionItem }))[] = [
+    ...cadence.filter((row) => !row.done).map((row) => ({ u: cadUrgency(row), k: "cadence" as const, row })),
+    ...attention.map((a) => ({ u: attentionUrgency(a, now), k: "attn" as const, a })),
+  ].sort((x, y) => compareUrgency(x.u, y.u));
   const openWork = worklist.filter((it) => (it.k === "cadence" ? it.row.tracked !== false : true)).length;
+  const pressing = worklist.filter((it) => isPressing(it.u.level)).length;
 
   // Super admins (Chris, Julie, April) MONITOR branch compliance — these recurring
   // duties aren't assigned to them personally, so the dashboard is framed as a
@@ -435,11 +454,13 @@ export default async function MyBranchPage({
           its own Discuss/Clear actions. Replaces the former separate Manager
           Checklist + Needs-attention cards. */}
       <Card id="needs-attention" className="scroll-mt-20 p-0 overflow-hidden mb-5" data-testid="manager-checklist">
-        <div className="px-4 py-3 border-b border-line flex items-start justify-between gap-2">
-          <div>
+        <div className="px-4 py-3 border-b border-line flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-[12rem] flex-1">
             <div className="text-sm font-medium text-ink">What needs you</div>
             <p className="text-xs text-muted mt-0.5">
-              {openWork > 0 ? `${openWork} item${openWork === 1 ? "" : "s"} need action — most urgent first.` : "You're all caught up — nothing outstanding."}
+              {openWork > 0
+                ? `${openWork} open · ${pressing > 0 ? `${pressing} due soon or overdue` : "nothing pressing yet"} — most urgent first.`
+                : "You're all caught up — nothing outstanding."}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-3">
@@ -454,37 +475,16 @@ export default async function MyBranchPage({
         <ul className="divide-y divide-line">
           {worklist.map((it, i) =>
             it.k === "cadence" ? (
-              <ManagerChecklistRow key={`c-${it.row.label}`} {...it.row} now={now} />
+              <ManagerChecklistRow key={`c-${it.row.label}`} {...it.row} u={it.u} />
             ) : (
-              <ReminderRow key={`a-${i}`} r={it.a} showBranch={branch === null} />
+              <ReminderRow key={`a-${i}`} r={it.a} u={it.u} showBranch={branch === null} />
             ),
           )}
         </ul>
       </Card>
 
       {/* New-hire reviews this manager is conducting */}
-      {myReviews.length > 0 ? (
-        <Card className="p-0 overflow-hidden mb-5">
-          <div className="px-4 py-3 border-b border-line text-sm font-medium text-ink">New-hire reviews to complete</div>
-          <ul className="divide-y divide-line">
-            {myReviews.map((r) => (
-              <li key={r.id}>
-                <Link href={`/reviews/${r.id}`} className="flex items-start gap-3 px-4 py-3 hover:bg-black/[0.02]">
-                  <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${r.dueDate.getTime() < nowMs ? "bg-red-500" : "bg-amber-500"}`} />
-                  <span className="flex-1">
-                    <span className="block text-sm font-medium text-ink">{r.employee.name} — {REVIEW_LABEL[r.type]}</span>
-                    <span className="block text-xs text-muted">
-                      {r.status === "pending_approval" ? "Signed — awaiting HR approval" : r.reviewerSignedAt ? "You signed — awaiting employee" : "Complete & sign with the employee"}
-                      {` · due ${r.dueDate.toLocaleDateString()}`}
-                    </span>
-                  </span>
-                  <span className="text-xs font-medium text-brand-700 mt-0.5">Open →</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      ) : null}
+      <MyReviewsCard userId={user.id} reviews={myReviews} />
 
       {/* Audit action items (resolvable) */}
       <FollowUps items={followUpItems} />
@@ -492,18 +492,30 @@ export default async function MyBranchPage({
   );
 }
 
-function ReminderRow({ r, showBranch }: { r: AttentionItem; showBranch: boolean }) {
+function ReminderRow({ r, u, showBranch }: { r: AttentionItem; u: Urgency; showBranch: boolean }) {
+  // Dated alerts carry the deadline treatment; undated ones keep their workflow
+  // severity dot and a neutral row (never red just for being open).
+  const dated = u.level !== "none";
   const dot = r.severity === "critical" ? "bg-red-500" : r.severity === "warning" ? "bg-amber-500" : "bg-brand-400";
   return (
-    <li className="flex items-start gap-2 pr-3">
-      <Link href={r.href} className="flex flex-1 items-start gap-3 px-4 py-3 hover:bg-black/[0.02]">
-        <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${dot}`} />
-        <span className="flex-1">
+    <li className={`flex items-start gap-2 pr-3 ${urgencyRowClass(u.level)}`}>
+      <Link href={r.href} className="flex min-w-0 flex-1 items-start gap-3 py-3 pl-[13px] pr-1">
+        {dated ? (
+          <span className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full ${urgencyWellClass(u.level)}`}>
+            <UrgencyIcon level={u.level} />
+          </span>
+        ) : (
+          <span className="grid h-7 w-7 shrink-0 place-items-center" aria-hidden="true">
+            <span className={`h-2 w-2 rounded-full ${dot}`} />
+          </span>
+        )}
+        <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium text-ink">
             {r.title}
             {showBranch && r.branch ? <span className="ml-2 text-[11px] font-normal text-muted">{branchLabel(r.branch)}</span> : null}
           </span>
-          <span className="block text-xs text-muted">{r.detail}</span>
+          {r.detail ? <span className="block text-xs text-muted">{r.detail}</span> : null}
+          {dated ? <UrgencyLine u={u} showBar={false} /> : null}
         </span>
       </Link>
       <div className="shrink-0 self-center flex items-center gap-3">
@@ -518,54 +530,35 @@ function ReminderRow({ r, showBranch }: { r: AttentionItem; showBranch: boolean 
   );
 }
 
-// Whole calendar-day difference (UTC) from `now` to `due`: today=0, tomorrow=1,
-// yesterday=-1. Ignores time-of-day so "due in N days" / "due today" read right.
-function daysUntilCal(due: Date, now: Date): number {
-  const d0 = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const d1 = Date.UTC(due.getUTCFullYear(), due.getUTCMonth(), due.getUTCDate());
-  return Math.round((d1 - d0) / 86400000);
-}
-
 function ManagerChecklistRow({
-  label, href, done, status, cadence, due, dueLabel, now, tracked = true,
+  label, href, status, cadence, dueLabel, dueNote, tracked = true, u,
 }: {
   label: string; href: string; done: boolean; status: string;
-  cadence: "Weekly" | "Monthly"; due: Date; dueLabel: string; now: Date; tracked?: boolean;
+  cadence: "Weekly" | "Monthly"; due: Date; dueLabel: string; dueNote?: string; tracked?: boolean; u: Urgency;
 }) {
-  const n = daysUntilCal(due, now);
-  const overdue = tracked && n < 0;
-  // Urgency escalates the whole row once it's within a day of due (or overdue).
-  // An untracked item (no completion feed yet) is never urgent/overdue.
-  const urgent = tracked && !done && n <= 1;
-  const countdown = !tracked || done
-    ? null
-    : overdue
-      ? `Overdue by ${-n} day${n === -1 ? "" : "s"}`
-      : n === 0 ? "Due today" : n === 1 ? "Due tomorrow" : `Due in ${n} days`;
-  // Neutral styling when untracked: never red, never an alert icon.
-  const labelColor = !tracked ? "text-ink" : done ? "text-ink" : "text-red-600";
-  const statusColor = !tracked ? "text-muted" : done ? "text-brand-600" : "text-red-600";
-  const iconWrap = !tracked ? "bg-black/[0.05] text-muted" : done ? "bg-brand-100 text-brand-700" : urgent ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700";
+  // The deadline (not mere openness) sets the tone: calm green while there's
+  // plenty of runway, amber in the last few days, red only on the day or after.
+  // An untracked item (no completion feed yet) is neutral — never red.
   return (
     <li>
-      <Link href={href} className={`flex items-center gap-3 px-4 py-3.5 ${urgent ? "bg-red-50 hover:bg-red-100" : "hover:bg-black/[0.02]"}`}>
-        <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${iconWrap}`}>
-          {!tracked ? (
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /></svg>
-          ) : done ? (
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M5 13l4 4L19 7" /></svg>
+      <Link href={href} className={`flex items-start gap-3 py-3.5 pl-[13px] pr-4 ${urgencyRowClass(u.level)}`}>
+        <span className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full ${urgencyWellClass(u.level)}`}>
+          <UrgencyIcon level={u.level} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium text-ink">{label}</span>
+          <span className="block text-xs text-muted">{status}</span>
+          {tracked ? (
+            <UrgencyLine
+              u={u}
+              dueNote={dueNote ?? (u.level === "overdue" ? `was due ${dueLabel}` : u.level === "due_today" ? null : `by ${dueLabel}`)}
+            />
           ) : (
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M12 8v5" /><path d="M12 16.5v.5" /></svg>
+            <span className="mt-1 block text-[11px] text-muted">Not yet tracked</span>
           )}
         </span>
-        <span className="flex-1 min-w-0">
-          <span className={`block text-sm font-medium ${labelColor}`}>{label}</span>
-          <span className={`block text-xs ${statusColor}`}>{status}</span>
-        </span>
-        <span className="shrink-0 text-right">
-          <span className="block"><FreqBadge>{cadence}</FreqBadge></span>
-          {tracked ? <span className="mt-1 block text-[11px] text-muted">Due by {dueLabel}</span> : <span className="mt-1 block text-[11px] text-muted">Not yet tracked</span>}
-          {countdown ? <span className={`block text-[11px] font-medium ${urgent ? "text-red-600" : "text-muted"}`}>{countdown}</span> : null}
+        <span className="shrink-0 pt-0.5">
+          <FreqBadge>{cadence}</FreqBadge>
         </span>
       </Link>
     </li>

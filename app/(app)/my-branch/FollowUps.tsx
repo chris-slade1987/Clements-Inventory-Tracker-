@@ -3,8 +3,12 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui";
+import type { Urgency } from "@/lib/urgency";
+import { UrgencyIcon, UrgencyLine, urgencyRowClass, urgencyWellClass } from "@/components/UrgencyBadge";
 
-type FollowUp = { id: string; description: string; dueDate: string | null; quarter: number; year: number; overdue: boolean };
+// `urgency` is graded on the server (lib/urgency.ts) and passed in, so the list
+// shows the shared deadline treatment without a client-side clock.
+type FollowUp = { id: string; description: string; dueDate: string | null; quarter: number; year: number; overdue: boolean; urgency: Urgency };
 
 export default function FollowUps({ items }: { items: FollowUp[] }) {
   const router = useRouter();
@@ -32,15 +36,16 @@ export default function FollowUps({ items }: { items: FollowUp[] }) {
       </div>
       <ul className="divide-y divide-line">
         {visible.map((f) => (
-          <li key={f.id} className="flex items-start gap-3 px-4 py-3">
-            <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${f.overdue ? "bg-red-500" : "bg-amber-500"}`} />
-            <span className="flex-1">
-              <span className="block text-sm text-ink">{f.description}</span>
-              <span className="block text-xs text-muted">
-                Q{f.quarter} {f.year} audit{f.dueDate ? ` · ${f.overdue ? "overdue" : "due"} ${new Date(f.dueDate).toLocaleDateString()}` : ""}
-              </span>
+          <li key={f.id} className={`flex items-start gap-3 py-3 pl-[13px] pr-4 ${urgencyRowClass(f.urgency.level)}`}>
+            <span className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full ${urgencyWellClass(f.urgency.level)}`}>
+              <UrgencyIcon level={f.urgency.level} />
             </span>
-            <button onClick={() => done(f.id)} disabled={busy === f.id} className="shrink-0 rounded-lg bg-brand-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-brand-700 disabled:opacity-50">
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm text-ink">{f.description}</span>
+              <span className="block text-xs text-muted">Q{f.quarter} {f.year} audit</span>
+              {f.urgency.level !== "none" ? <UrgencyLine u={f.urgency} /> : null}
+            </span>
+            <button onClick={() => done(f.id)} disabled={busy === f.id} className="min-h-10 shrink-0 rounded-lg bg-brand-600 px-3 py-2 text-xs font-medium text-white hover:bg-brand-700 disabled:opacity-50">
               {busy === f.id ? "…" : "Mark done"}
             </button>
           </li>

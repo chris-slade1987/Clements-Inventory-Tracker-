@@ -10,6 +10,8 @@ import MyReviewsCard from "@/components/MyReviewsCard";
 import RhythmRibbon from "@/components/RhythmRibbon";
 import { listVehicles, isDueSoon } from "@/lib/fleet";
 import { collectAttention, severityToTone } from "@/lib/needs-attention";
+import { attentionUrgency, compareUrgency, type Urgency } from "@/lib/urgency";
+import { UrgencyLine } from "@/components/UrgencyBadge";
 import { buildFieldOpsRhythm } from "@/lib/rhythm";
 
 export const dynamic = "force-dynamic";
@@ -53,13 +55,19 @@ export default async function FieldOpsHomePage() {
   // model (its field-ops source), so every command center builds its queue the
   // same way. The per-branch stat tiles + status matrix below keep their own reads.
   const attention = await collectAttention({ user, audience: "field_ops", now });
-  const needAttention: ActionItem[] = attention.map((a) => ({
-    href: a.href,
-    label: a.title,
-    count: a.count ?? 1,
-    tone: severityToTone(a.severity),
-    chips: a.chips?.map((c) => c.label),
-  }));
+  // Deadline urgency (lib/urgency.ts): dated items show how close the deadline is
+  // and take their tone from it; the queue is ordered most pressing first.
+  const needAttention: ActionItem[] = attention
+    .map((a) => ({ a, u: attentionUrgency(a, now) }))
+    .sort((x, y) => compareUrgency(x.u, y.u))
+    .map(({ a, u }) => ({
+      href: a.href,
+      label: a.title,
+      count: a.count ?? 1,
+      tone: urgencyTone(u) ?? severityToTone(a.severity),
+      chips: a.chips?.map((c) => c.label),
+      urgency: u,
+    }));
   const totalOpen = needAttention.reduce((s, a) => s + a.count, 0);
 
   // Operating-rhythm ribbon — field-ops cadence from the reads above.
@@ -171,7 +179,13 @@ export default async function FieldOpsHomePage() {
 }
 
 type Tone = "red" | "amber" | "emerald" | "slate";
-type ActionItem = { href: string; label: string; count: number; tone: Tone; chips?: string[] };
+type ActionItem = { href: string; label: string; count: number; tone: Tone; chips?: string[]; urgency?: Urgency };
+
+/** Card tone from a dated item's deadline (red only on/after the due day); null → use severity. */
+function urgencyTone(u: Urgency): Tone | null {
+  if (u.level === "none") return null;
+  return u.level === "overdue" || u.level === "due_today" ? "red" : u.level === "due_soon" ? "amber" : "slate";
+}
 
 const BADGE_TONE: Record<string, string> = {
   red: "bg-red-100 text-red-700",
@@ -193,12 +207,13 @@ function Stat({ label, value, href, tone }: { label: string; value: string; href
   );
 }
 
-function ActionCard({ href, label, count, tone, chips }: ActionItem) {
+function ActionCard({ href, label, count, tone, chips, urgency }: ActionItem) {
   return (
     <Link href={href} className="group flex items-start gap-3 rounded-xl border border-line bg-surface p-4 transition-colors hover:border-brand-200 hover:bg-black/[0.02]">
       <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg text-lg font-semibold tabular-nums ${BADGE_TONE[tone]}`}>{count}</span>
       <div className="min-w-0">
         <div className="text-sm font-medium text-ink group-hover:text-brand-700">{label}</div>
+        {urgency && urgency.level !== "none" ? <UrgencyLine u={urgency} showBar={false} tight /> : null}
         {chips && chips.length > 0 ? (
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {chips.map((c) => (
