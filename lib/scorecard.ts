@@ -4,6 +4,7 @@ import { cell, periodValues, BRANCHES, branchLabel, type Cell } from "@/lib/mana
 import { branchQuarterAll, type BranchKpiKey } from "@/lib/branch-kpis";
 import { notifyList, hrDirectorEmail } from "@/lib/personnel";
 import { sendEmail, type SendResult } from "@/lib/email";
+import { emailListNotified, type NotifiedPerson } from "@/lib/submit-receipt";
 import { quarterInspectionCompliance } from "@/lib/inspection";
 import { quarterWarehouseCompliance } from "@/lib/warehouse";
 import { quarterTrainingCompliance } from "@/lib/training";
@@ -375,9 +376,9 @@ export async function sendManagerSignEmail(opts: {
   // when APP_URL isn't configured — callers pass the live request host so the
   // emailed link is never a broken relative path.
   baseUrl?: string;
-}): Promise<{ status: SendResult["status"]; managerEmail: string | null; signUrl: string }> {
+}): Promise<{ status: SendResult["status"]; managerEmail: string | null; managerName: string | null; signUrl: string }> {
   const { year, quarter, branch, token, reviewId } = opts;
-  const { email } = await branchManagerEmail(branch, opts.managerName);
+  const { email, name } = await branchManagerEmail(branch, opts.managerName);
   const signUrl = `${(opts.baseUrl || APP_BASE()).replace(/\/$/, "")}/scorecard-sign/${token}`;
   const b = branchLabel(branch);
   const r = await sendEmail({
@@ -387,7 +388,7 @@ export async function sendManagerSignEmail(opts: {
     text: `Your Q${quarter} ${year} branch scorecard has been reviewed and is ready for your signature. Open the secure link below to review the final scorecard and comments and add your signature:\n\n${signUrl}\n\nYour signature confirms receipt and discussion of the ratings — not necessarily agreement. Once you sign, the scorecard is finalized.\n\n— CanopyOS`,
     html: `<p>Your <strong>Q${quarter} ${year}</strong> ${b} branch scorecard has been reviewed and is ready for your signature.</p><p><a href="${signUrl}">Review &amp; sign your scorecard →</a></p><p style="color:#5b7a70;font-size:13px">Your signature confirms receipt and discussion of the ratings — not necessarily agreement. Once you sign, the scorecard is finalized.</p><p>— CanopyOS</p>`,
   }).catch(() => null);
-  return { status: r?.status ?? "error", managerEmail: email, signUrl };
+  return { status: r?.status ?? "error", managerEmail: email, managerName: name, signUrl };
 }
 
 /** The latest sign-request email attempt logged for a review (for admin visibility). */
@@ -485,27 +486,31 @@ export async function finalizeScorecard(reviewId: string, actorName: string) {
   const bonusStr = `$${bonus.toLocaleString()}`;
   const poolStr = `$${MANAGER_BONUS_TARGET.toLocaleString()}`;
   const finalizeRecipients = [...new Set([hrDirectorEmail(), ...(await notifyList("note"))].filter(Boolean) as string[])];
-  await sendEmail({
+  // Who these emails actually reached — returned for the submit confirmation.
+  const notified: NotifiedPerson[] = [];
+  const finalSend = await sendEmail({
     to: finalizeRecipients,
     subject: `Manager scorecard ${wasEdit ? "UPDATED" : "completed"}: ${b} Q${quarter} ${year} — ${score}% (bonus ${bonusStr})`,
     kind: "scorecard_bonus", relatedType: "scorecard_review", relatedId: review.id,
     text: `The Q${quarter} ${year} manager scorecard for ${b} is ${wasEdit ? "edited and re-published" : "complete and signed"} (by ${actorName}).\n\nScore: ${score}%\nQuarterly bonus earned: ${bonusStr} of ${poolStr} (${score}% of the pool)\n\nPlease pay ${emp?.name ?? "the branch manager"} ${bonusStr} on the next payroll cycle.${emp ? `\nFiled to ${emp.name}'s personnel record + the branch hub.` : ""}\n\n${link}\n\n— CanopyOS`,
     html: `<p>The <strong>Q${quarter} ${year}</strong> manager scorecard for <strong>${b}</strong> is ${wasEdit ? "<strong>edited and re-published</strong>" : "complete and signed"} (by ${actorName}).</p><p>Score: <strong>${score}%</strong><br/>Quarterly bonus earned: <strong>${bonusStr}</strong> of ${poolStr} (${score}% of the pool)</p><p>Please pay ${emp?.name ?? "the branch manager"} <strong>${bonusStr}</strong> on the next payroll cycle.</p>${emp ? `<p>Filed to <strong>${emp.name}</strong>'s personnel record + the branch hub.</p>` : ""}<p><a href="${link}">View scorecard →</a></p><p>— CanopyOS</p>`,
   }).catch(() => null);
+  if (finalSend?.status === "sent") notified.push(...(await emailListNotified(finalizeRecipients, "HR & leadership")));
 
   // 3) Edited-after-archive → notify every admin + the manager that it CHANGED.
   if (wasEdit) {
     const recips = [...new Set([...(await adminEmails()), managerEmail].filter(Boolean) as string[])];
-    await sendEmail({
+    const changedSend = await sendEmail({
       to: recips,
       subject: `Scorecard CHANGED: ${b} Q${quarter} ${year} — now ${score}%`,
       kind: "scorecard_changed", relatedType: "scorecard_review", relatedId: review.id,
       text: `Heads up: the previously-archived Q${quarter} ${year} manager scorecard for ${b} was edited by an admin (${actorName}) and re-published. The updated version (score ${score}%) has replaced the prior copy on ${emp?.name ?? "the manager"}'s profile and in the branch hub.\n\n${link}\n\n— CanopyOS`,
       html: `<p>Heads up: the previously-archived <strong>Q${quarter} ${year}</strong> manager scorecard for <strong>${b}</strong> was edited by an admin (${actorName}) and re-published.</p><p>The updated version (score <strong>${score}%</strong>) has replaced the prior copy on ${emp?.name ?? "the manager"}'s profile and in the branch hub.</p><p><a href="${link}">View scorecard →</a></p><p>— CanopyOS</p>`,
     }).catch(() => null);
+    if (changedSend?.status === "sent") notified.push(...(await emailListNotified(recips, "Scorecard changed notice")));
   }
 
-  return { score, filed: !!emp, personnelRecordId, changed: wasEdit };
+  return { score, filed: !!emp, personnelRecordId, changed: wasEdit, employeeId: emp?.id ?? null, employeeName: emp?.name ?? null, notified };
 }
 
 export type ScorecardRow = {

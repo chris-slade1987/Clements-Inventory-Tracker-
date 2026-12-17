@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { btn } from "@/components/ui";
+import { useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 import {
   METRICS, RATING_ITEMS, COMMENT_PROMPTS, TIERS, BAND_LABEL, TARGET_REASONS, SPEED_LABEL, ratingMet,
   scoreReview, speedStatusFromData, tierWithoutOverrides, callbackBand, speedOutcome, daysUntilDue,
@@ -103,10 +104,13 @@ export default function TechReviewForm(props: {
   const speed = speedOutcome(inputs.speedStatus, rv.speedingDecision);
 
   const [savedAt, setSavedAt] = useState<string | null>(props.review.savedAt ?? null);
+  const { confirmSubmitted } = useSubmitConfirmation();
+  const lastResp = useRef<unknown>(null);
   async function send(body: unknown): Promise<boolean> {
     setSaving("saving"); setErr(null);
     const r = await fetch(`/api/tech-reviews/${rv.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     if (!r.ok) { const j = await r.json().catch(() => ({})); setErr(j.error ?? "Couldn't save"); setSaving("error"); return false; }
+    lastResp.current = await r.json().catch(() => null);
     setSaving("saved"); setSavedAt(new Date().toISOString());
     setRv((s) => (s.status === "not_started" ? { ...s, status: "in_progress" } : s));
     return true;
@@ -405,8 +409,16 @@ export default function TechReviewForm(props: {
       {/* ── 8. Sign-off ── */}
       <Section id="signoff" eyebrow="8 · Sign-off" title="Certification and acknowledgment">
         <SignOff rv={rv} blockers={[...res.blockers, ...recIssues]} editable={editable} canEdit={canEdit} isTech={isTech} canReopen={props.canReopen} viewerName={props.viewerName}
-          onApprove={async (name) => { if (await send({ action: "approve", signedName: name })) router.refresh(); }}
-          onAck={async (name) => { if (await send({ action: "acknowledge", signedName: name })) router.refresh(); }}
+          onApprove={async (name) => {
+            if (!(await send({ action: "approve", signedName: name }))) return;
+            confirmSubmitted({ title: "Annual review approved", summary: `You signed and approved ${tech.technician}'s ${props.review.year} annual review. It's now locked.`, ...receiptOf(lastResp.current) });
+            router.refresh();
+          }}
+          onAck={async (name) => {
+            if (!(await send({ action: "acknowledge", signedName: name }))) return;
+            confirmSubmitted({ title: "Review acknowledged", summary: "Your signature is recorded on your annual review.", eyebrow: "Signed", ...receiptOf(lastResp.current) });
+            router.refresh();
+          }}
           onReopen={async (reason) => { if (await send({ action: "reopen", reason })) router.refresh(); }} />
       </Section>
 

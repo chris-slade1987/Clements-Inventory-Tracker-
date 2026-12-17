@@ -144,7 +144,7 @@ export async function POST(req: Request) {
       if (!allowed) return NextResponse.json({ error: "Only HR or the assigned supervisor can submit rankings." }, { status: 403 });
       const ordered = Array.isArray(body?.orderedIds) ? (body.orderedIds as unknown[]).map((x) => String(x)) : [];
       const res = await submitRankings(jobId, ordered, user.name);
-      return NextResponse.json({ ok: true, ...res });
+      return NextResponse.json({ ok: true, ...res, savedTo: [{ label: "Hiring · job → ranked shortlist", href: `/management/people/jobs/${jobId}` }] });
     }
 
     return NextResponse.json({ error: "Unknown action." }, { status: 400 });

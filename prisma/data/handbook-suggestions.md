@@ -281,3 +281,11 @@ Questions for HR/legal:
 
 1. **Annual technician review sign-off.** For the 2026 reviews, technicians do not sign their review in the portal (they don't have portal access yet); the manager's approval is final. From the 2027 reviews, technician sign-off is mandatory. If the handbook's review passage says the employee signs the review, HR may want to note the 2026 exception or how 2026 acknowledgment is captured on paper.
 2. **Partial-day attendance.** Managers can now record "left early" and "half day" in the portal beside tardies and call-outs. If the handbook's attendance policy defines how leaving early or a half day is treated (notice, approval, PTO deduction, discipline), confirm the portal records match that policy. The portal only records the occurrence; it does not deduct PTO.
+
+---
+
+### Submission confirmations (2026-12-17)
+
+*For HR/legal review. The handbook was not changed.*
+
+Employee-facing screens that submit something to another person (a PTO request, a review or handbook acknowledgment) now show a confirmation naming who was notified and where the record is saved. No policy changed. If the handbook tells employees how they'll know a request was received (for example "your supervisor will confirm"), HR may want to mention the on-screen confirmation.

@@ -2,7 +2,8 @@ import { fail } from "@/lib/http";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser, branchLocked } from "@/lib/auth";
-import { BRANCHES } from "@/lib/management";
+import { BRANCHES, branchLabel } from "@/lib/management";
+import type { SavedLocation } from "@/lib/submit-receipt";
 import { attestationText, parseItems, periodLabelFor, type ItemResult } from "@/lib/checklists";
 
 export const runtime = "nodejs";
@@ -93,6 +94,8 @@ export async function POST(req: Request) {
       },
     });
 
+    // Submit receipt for the confirmation dialog: no one is notified; it's filed.
+    const savedTo: SavedLocation[] = [{ label: `Checklists · ${template.title} · ${branchLabel(branch)} · ${periodLabel}`, href: `/checklists/${template.key}` }];
     // Archive the signed completion onto the branch manager's personnel profile
     // so it lives on their record alongside write-ups/reviews. Non-fatal — a
     // filing hiccup must never fail the (already-saved) attestation.
@@ -115,12 +118,13 @@ export async function POST(req: Request) {
             authorName: signedName,
           },
         });
+        savedTo.push({ label: `${mgr.name}'s personnel record` });
       }
     } catch {
       /* non-fatal: the completion is the system of record; the profile copy is a convenience */
     }
 
-    return NextResponse.json({ ok: true, id: completion.id });
+    return NextResponse.json({ ok: true, id: completion.id, notified: [], savedTo });
   } catch (e) {
     // Unique-constraint race → treat as a duplicate.
     if ((e as { code?: string }).code === "P2002") {

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 import { Card, btn } from "@/components/ui";
 import DateInput from "@/components/DateInput";
 import Glyph from "@/components/Glyph";
@@ -58,6 +59,7 @@ export default function MyPtoPanel({ balance, requests, types, routesToHr = fals
   const countsAgainstBalance = f.type === "vacation" || f.type === "personal" || f.type === "sick";
   const overBalance = countsAgainstBalance && preview > balance.remaining;
 
+  const { confirmSubmitted } = useSubmitConfirmation();
   async function submit() {
     if (!f.start || !f.end) return setError("Choose a start and end date.");
     if (preview < 1) return setError("That range has no working (Mon–Fri) days.");
@@ -68,6 +70,11 @@ export default function MyPtoPanel({ balance, requests, types, routesToHr = fals
     if (!res.ok) return setError(data.error ?? "Could not submit.");
     const to = typeof data.routedLabel === "string" ? data.routedLabel : routesToHr ? "the Director of HR" : "your branch supervisor";
     setSent(`Request submitted — sent to ${to} for approval. You'll see the decision here and in your Inbox.`);
+    confirmSubmitted({
+      title: "Time-off request sent",
+      summary: `Your request went to ${to} for approval. You'll see the decision here and in your Inbox.`,
+      ...receiptOf(data),
+    });
     setF({ start: "", end: "", type: "vacation", note: "" });
     router.refresh();
   }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 import { Card, btn } from "@/components/ui";
 
 // Lightweight "other notes" box — a general comment a manager files on a team
@@ -13,6 +14,7 @@ export default function OtherNoteForm({ employeeId, employeeName }: { employeeId
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const { confirmSubmitted } = useSubmitConfirmation();
 
   async function submit() {
     if (!note.trim()) return setError("Type a note first.");
@@ -29,6 +31,7 @@ export default function OtherNoteForm({ employeeId, employeeName }: { employeeId
     if (!res.ok) return setError(d.error ?? "Could not save the note.");
     setNote("");
     setDone(true);
+    confirmSubmitted({ eyebrow: "Filed", title: "Note filed", summary: `Saved to ${employeeName}'s personnel record, where HR can see it.`, ...receiptOf(d) });
     router.refresh();
   }
 

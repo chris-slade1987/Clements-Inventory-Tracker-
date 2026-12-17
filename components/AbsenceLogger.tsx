@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Card, btn } from "@/components/ui";
 import DateInput from "@/components/DateInput";
 import { REASONS } from "@/lib/absence";
+import { useSubmitConfirmation } from "@/components/SubmitConfirmation";
 import { PARTIAL_KINDS, partialKind, isPartialKind, kindTakesMinutes, type AttendanceKind } from "@/lib/attendance-kinds";
 
 // The "Attendance / Call-Outs" logger + history. Calendar-based: a start/end
@@ -66,6 +67,7 @@ export default function AbsenceLogger({
   absences: AbsenceView[];
 }) {
   const router = useRouter();
+  const { confirmSubmitted } = useSubmitConfirmation();
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [mode, setMode] = useState<AttendanceKind>("absence");
@@ -164,6 +166,15 @@ export default function AbsenceLogger({
     if (Array.isArray(data.notified) && data.notified.length > 0) parts.push(`Leadership + HR notified (${data.notified.length}).`);
     setMsg(parts.join(" "));
     setOpen(false); resetForm();
+    // Global submission confirmation (COO 2026-12-17): who was told and where it's filed.
+    const names: string[] = Array.isArray(data.notified) ? data.notified : [];
+    void confirmSubmitted({
+      title: parts[0].replace(/\.$/, ""),
+      summary: `${employeeName} · ${isTardy ? fmt(start + "T00:00:00Z") : start === end ? fmt(start + "T00:00:00Z") : `${fmt(start + "T00:00:00Z")} – ${fmt(end + "T00:00:00Z")}`}${data.noteRequired ? " · a medical note was requested" : ""}`,
+      notified: names.map((name) => ({ name, role: "Leadership / HR", channels: ["inbox" as const] })),
+      savedTo: [{ label: `Attendance on ${employeeName}'s profile` }],
+      note: names.length ? undefined : isTardy ? "Partial days don't send an alert." : undefined,
+    });
     router.refresh();
   }
 

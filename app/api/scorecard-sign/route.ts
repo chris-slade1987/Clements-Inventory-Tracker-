@@ -28,5 +28,7 @@ export async function POST(req: Request) {
   await prisma.scorecardReview.update({ where: { id: review.id }, data: { signToken: null } });
   const r = await finalizeScorecard(review.id, typedName).catch((e) => ({ error: String(e) }));
   if ((r as { error?: string }).error) return NextResponse.json({ error: "Signed, but completion failed — an admin will finalize." }, { status: 200 });
-  return NextResponse.json({ ok: true, ...r });
+  // Submit receipt: `notified` comes from finalizeScorecard; add where it's filed.
+  const filed = r as { employeeName?: string | null };
+  return NextResponse.json({ ok: true, ...r, savedTo: filed.employeeName ? [{ label: `${filed.employeeName}'s personnel record · Q${review.quarter} ${review.year} scorecard` }] : [] });
 }

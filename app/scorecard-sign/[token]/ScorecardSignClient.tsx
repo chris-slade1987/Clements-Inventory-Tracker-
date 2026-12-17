@@ -1,17 +1,19 @@
 "use client";
 
 import { useState } from "react";
+import { SubmitConfirmationProvider, useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 
 const STATEMENT =
   "I acknowledge that I have received and reviewed this quarterly scorecard with my supervisor. My signature indicates receipt and discussion — not necessarily agreement — of the ratings and comments above.";
 
-export default function ScorecardSignClient({ token }: { token: string }) {
+function ScorecardSignClientInner({ token }: { token: string }) {
   const [name, setName] = useState("");
   const [title, setTitle] = useState("");
   const [ack, setAck] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { confirmSubmitted } = useSubmitConfirmation();
 
   async function submit() {
     if (!name.trim()) return setError("Type your full name to sign.");
@@ -25,6 +27,7 @@ export default function ScorecardSignClient({ token }: { token: string }) {
     const d = await res.json().catch(() => ({}));
     if (!res.ok) return setError(d.error ?? "Could not sign.");
     setDone(true);
+    confirmSubmitted({ eyebrow: "Signed", title: "Scorecard signed", summary: "Your quarterly scorecard is complete and on file.", ...receiptOf(d) });
   }
 
   if (done)
@@ -46,5 +49,14 @@ export default function ScorecardSignClient({ token }: { token: string }) {
         {busy ? "Signing…" : "Apply signature & complete"}
       </button>
     </div>
+  );
+}
+
+// Public token page — outside the app shell, so it mounts its own confirmation provider.
+export default function ScorecardSignClient(props: React.ComponentProps<typeof ScorecardSignClientInner>) {
+  return (
+    <SubmitConfirmationProvider>
+      <ScorecardSignClientInner {...props} />
+    </SubmitConfirmationProvider>
   );
 }

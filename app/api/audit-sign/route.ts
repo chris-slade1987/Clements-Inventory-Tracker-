@@ -31,5 +31,6 @@ export async function POST(req: Request) {
   const r = await finalizeAudit(audit.id, typedName).catch((e) => ({ error: String(e) }));
   if ((r as { error?: string }).error)
     return NextResponse.json({ ok: true, warning: "Signed, but filing failed — an admin will finalize." }, { status: 200 });
-  return NextResponse.json({ ok: true });
+  const receipt = r as { notified?: unknown; savedTo?: unknown };
+  return NextResponse.json({ ok: true, notified: receipt.notified ?? [], savedTo: receipt.savedTo ?? [] });
 }

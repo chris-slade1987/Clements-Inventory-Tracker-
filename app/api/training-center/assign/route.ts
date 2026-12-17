@@ -7,16 +7,18 @@ import { fail, HttpError } from "@/lib/http";
 import { sendEmail } from "@/lib/email";
 import { postSystemThread, employeeRecipient } from "@/lib/threads";
 import { appUrl } from "@/lib/app-url";
+import { inboxNotified, emailNotified, mergeNotified, type NotifiedPerson } from "@/lib/submit-receipt";
 
 /** Notify an employee that training was assigned: an in-app Inbox notice PLUS one
  *  purpose-built email with a direct link to their Employee Hub training. The
  *  Inbox thread is created WITHOUT its generic "New discussion" email (the single
  *  training email below replaces it). Best-effort — a failed notice never fails
  *  the assignment. */
-async function notifyTrainingAssigned(employeeId: string, what: string, branch: string | null) {
+async function notifyTrainingAssigned(employeeId: string, what: string, branch: string | null): Promise<NotifiedPerson[]> {
+  const notified: NotifiedPerson[][] = []; // returned for the submit confirmation
   try {
     const recip = await employeeRecipient(employeeId);
-    if (!recip) return;
+    if (!recip) return [];
     const body = `You've been assigned ${what}. Open My Training to get started — your progress and any sign-offs are tracked there.`;
     await postSystemThread({
       subject: "New training assigned",
@@ -28,6 +30,7 @@ async function notifyTrainingAssigned(employeeId: string, what: string, branch: 
       branch,
       emailParticipants: false, // the dedicated training email below is sent instead
     });
+    notified.push(inboxNotified([recip], { role: "Employee", emailed: false }));
     if (recip.email) {
       // Deep-link straight to the employee's Training & Certificates area.
       const hubLink = `${appUrl()}/me/training`;
@@ -35,7 +38,7 @@ async function notifyTrainingAssigned(employeeId: string, what: string, branch: 
       const button = appUrl()
         ? `<p style="margin:16px 0"><a href="${hubLink}" style="background:#146A3A;color:#fff;padding:9px 16px;border-radius:8px;text-decoration:none;font-weight:600">Open my Training &amp; Certificates</a></p>`
         : "";
-      await sendEmail({
+      const sent = await sendEmail({
         to: recip.email,
         subject: `New training assigned: ${what}`,
         kind: "training_assigned",
@@ -44,10 +47,12 @@ async function notifyTrainingAssigned(employeeId: string, what: string, branch: 
         text: `Hi ${first},\n\nYou've been assigned ${what}.\n\nOpen your Training & Certificates in the Employee Hub to get started:\n${hubLink}\n\n— CanopyOS`,
         html: `<p>Hi ${first},</p><p>You've been assigned <strong>${what}</strong>.</p><p>Open your <strong>Training &amp; Certificates</strong> in the Employee Hub to get started.</p>${button}<p style="margin:12px 0 0;font-size:12px;color:#889">— CanopyOS</p>`,
       });
+      if (sent.status === "sent") notified.push(emailNotified(recip.name, recip.email, "Employee"));
     }
   } catch {
     /* non-fatal */
   }
+  return mergeNotified(...notified);
 }
 
 export const runtime = "nodejs";
@@ -94,16 +99,16 @@ export async function POST(req: Request) {
           skipped: result.skipped,
           message: "Every step of this advancement program is already complete.",
         });
-      await notifyTrainingAssigned(employeeId, `the next step of the ${programCode} program (module ${result.assignedModuleCode})`, employee.branch ?? null);
-      return NextResponse.json({ ok: true, advancement: true, ...result });
+      const notified = await notifyTrainingAssigned(employeeId, `the next step of the ${programCode} program (module ${result.assignedModuleCode})`, employee.branch ?? null);
+      return NextResponse.json({ ok: true, advancement: true, ...result, notified, savedTo: [{ label: "Training Center → employee training record" }] });
     }
 
     if (!moduleCode && !standaloneCourseCode)
       throw new HttpError("Pick a module or a single course to assign.");
 
     const result = await confirmAssignment(prisma, { ...common, moduleCode, programCode, standaloneCourseCode });
-    await notifyTrainingAssigned(employeeId, moduleCode ? `the ${moduleCode} training module` : `the ${standaloneCourseCode} course`, employee.branch ?? null);
-    return NextResponse.json({ ok: true, advancement: false, assignmentId: result.assignmentId, preview: result.preview });
+    const notified = await notifyTrainingAssigned(employeeId, moduleCode ? `the ${moduleCode} training module` : `the ${standaloneCourseCode} course`, employee.branch ?? null);
+    return NextResponse.json({ ok: true, advancement: false, assignmentId: result.assignmentId, preview: result.preview, notified, savedTo: [{ label: "Training Center → employee training record", href: `/management/training-center/employee/${employeeId}` }] });
   } catch (e) {
     return fail(e);
   }

@@ -1,17 +1,19 @@
 "use client";
 
 import { useState } from "react";
+import { SubmitConfirmationProvider, useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 
 const STATEMENT =
   "I acknowledge that I have reviewed this quarterly branch audit with the Director of Field Operations and received the action items above. My signature indicates receipt and discussion — not necessarily agreement — of the ratings and notes.";
 
-export default function AuditSignClient({ token }: { token: string }) {
+function AuditSignClientInner({ token }: { token: string }) {
   const [name, setName] = useState("");
   const [title, setTitle] = useState("");
   const [ack, setAck] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { confirmSubmitted } = useSubmitConfirmation();
 
   async function submit() {
     if (!name.trim()) return setError("Type your full name to sign.");
@@ -25,6 +27,7 @@ export default function AuditSignClient({ token }: { token: string }) {
     const d = await res.json().catch(() => ({}));
     if (!res.ok) return setError(d.error ?? "Could not sign.");
     setDone(true);
+    confirmSubmitted({ eyebrow: "Signed", title: "Audit signed", summary: "Your acknowledgment is recorded and the audit is complete.", note: d.warning, ...receiptOf(d) });
   }
 
   if (done)
@@ -46,5 +49,14 @@ export default function AuditSignClient({ token }: { token: string }) {
         {busy ? "Signing…" : "Apply signature & file audit"}
       </button>
     </div>
+  );
+}
+
+// Public token page — outside the app shell, so it mounts its own confirmation provider.
+export default function AuditSignClient(props: React.ComponentProps<typeof AuditSignClientInner>) {
+  return (
+    <SubmitConfirmationProvider>
+      <AuditSignClientInner {...props} />
+    </SubmitConfirmationProvider>
   );
 }

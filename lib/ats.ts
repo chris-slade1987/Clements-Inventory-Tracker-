@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { parseJson } from "@/lib/inspection";
 import { sendEmail } from "@/lib/email";
 import { notifyThread } from "@/lib/threads";
+import { inboxNotified, mergeNotified, type NotifiedPerson } from "@/lib/submit-receipt";
 import { branchLabel } from "@/lib/management";
 import { createPreHire } from "@/lib/prehire";
 import { buildIcs, googleCalendarUrl, locationLine, interviewTitle } from "@/lib/calendar";
@@ -1356,8 +1357,8 @@ export async function submitRankings(jobId: string, orderedIds: string[], byName
     prisma.job.update({ where: { id: jobId }, data: { selectionDeadline } }),
   ]);
 
-  await notifyRankings(job, ranked, selectionDeadline, byName).catch(() => {});
-  return { ranked: ranked.length, selectionDeadline };
+  const notified = await notifyRankings(job, ranked, selectionDeadline, byName).catch(() => [] as NotifiedPerson[]);
+  return { ranked: ranked.length, selectionDeadline, notified };
 }
 
 async function notifyRankings(
@@ -1365,7 +1366,7 @@ async function notifyRankings(
   rankedIds: string[],
   selectionDeadline: Date,
   byName: string | null,
-) {
+): Promise<NotifiedPerson[]> {
   const cands = await prisma.candidate.findMany({ where: { id: { in: rankedIds } }, select: { id: true, name: true, interviewRank: true } });
   const byId = new Map(cands.map((c) => [c.id, c]));
   const lines = rankedIds.map((id, i) => `${i + 1}. ${byId.get(id)?.name ?? "—"}`).join("\n");
@@ -1384,12 +1385,12 @@ async function notifyRankings(
     : null;
 
   const now = new Date();
-  const participants: { userId: string | null; name: string; email: string | null }[] = [];
+  const participants: { userId: string | null; name: string; email: string | null; role: string }[] = [];
   const hrUser = await prisma.user.findFirst({ where: { email: hrEmail }, select: { id: true, name: true } });
-  participants.push({ userId: hrUser?.id ?? null, name: hrUser?.name ?? "HR", email: hrEmail });
+  participants.push({ userId: hrUser?.id ?? null, name: hrUser?.name ?? "HR", email: hrEmail, role: "HR — select the finalist" });
   const ceoUser = await prisma.user.findFirst({ where: { email: CEO_EMAIL }, select: { id: true, name: true } });
-  participants.push({ userId: ceoUser?.id ?? null, name: ceoUser?.name ?? "CEO", email: CEO_EMAIL });
-  if (supervisor?.email) participants.push({ userId: supervisor.id, name: supervisor.name, email: supervisor.email });
+  participants.push({ userId: ceoUser?.id ?? null, name: ceoUser?.name ?? "CEO", email: CEO_EMAIL, role: "CEO" });
+  if (supervisor?.email) participants.push({ userId: supervisor.id, name: supervisor.name, email: supervisor.email, role: "Interviewing supervisor" });
 
   // Dedupe participants by email; only keep those with an email.
   const seen = new Set<string>();
@@ -1423,6 +1424,8 @@ async function notifyRankings(
     body,
     isNew: true,
   }).catch(() => {});
+  // Who this reached (submit confirmation): Inbox for a login, email for an address.
+  return mergeNotified(...parts.map((p) => inboxNotified([p], { role: p.role })));
 }
 
 /**

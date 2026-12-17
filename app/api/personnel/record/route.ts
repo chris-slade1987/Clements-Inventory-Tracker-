@@ -7,6 +7,7 @@ import { saveUpload } from "@/lib/storage";
 import { branchLabel } from "@/lib/management";
 import { recordTypeLabel, notifyList } from "@/lib/personnel";
 import { sendEmail } from "@/lib/email";
+import { emailListNotified } from "@/lib/submit-receipt";
 
 export const runtime = "nodejs";
 export const maxDuration = 20;
@@ -85,7 +86,14 @@ export async function POST(req: Request) {
     });
     if (res.status === "sent") await prisma.personnelRecord.update({ where: { id: record.id }, data: { hrNotified: true } });
 
-    return NextResponse.json({ ok: true, id: record.id, notified: recipients, emailStatus: res.status });
+    // Submit receipt for the confirmation dialog: `notified` lists who the email
+    // actually reached (empty when it was only queued); `recipientCount` is the
+    // number it was addressed to.
+    return NextResponse.json({
+      ok: true, id: record.id, recipientCount: recipients.length, emailStatus: res.status,
+      notified: res.status === "sent" ? await emailListNotified(recipients, type === "writeup" || type === "accident" ? "HR & leadership" : "HR") : [],
+      savedTo: [{ label: `${employee.name}'s personnel record · ${label}` }],
+    });
   } catch (e) {
     return fail(e);
   }

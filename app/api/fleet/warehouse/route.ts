@@ -6,6 +6,7 @@ import { scoreWarehouse, criticalFailures, photoPromptLabel, mondayOf, type Chec
 import { branchLabel } from "@/lib/management";
 import { saveUpload } from "@/lib/storage";
 import { sendEmail } from "@/lib/email";
+import { emailListNotified, type NotifiedPerson, type SavedLocation } from "@/lib/submit-receipt";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -127,6 +128,7 @@ export async function POST(req: Request) {
 
     const needKey = `warehouse_need:${branch}:${period}`;
     let emailStatus: string | null = null;
+    let notified: NotifiedPerson[] = [];
     if (needsIn.length > 0) {
       const msg = `${branchLabel(branch)} warehouse: ${needsIn.length} item${needsIn.length === 1 ? "" : "s"} flagged for the supervisor — ${needsIn.map((n) => n.request).join("; ")}.`;
       await prisma.alert.upsert({ where: { dedupeKey: needKey }, create: { dedupeKey: needKey, type: "warehouse_need", message: msg, severity: "warning", status: "open" }, update: { message: msg, severity: "warning" } });
@@ -146,11 +148,16 @@ export async function POST(req: Request) {
         html: `<p>During the <strong>${new Date(year, month - 1, 1).toLocaleString("en-US", { month: "long", year: "numeric" })}</strong> warehouse safety inspection at <strong>${label}</strong>, ${inspectorName} raised <strong>${needsIn.length}</strong> alert${needsIn.length === 1 ? "" : "s"} for the supervisor — a failed item the branch needs help with (e.g. a missing fire extinguisher, a broken lock):</p><ul>${needsIn.map((n) => `<li>${n.label ? `<strong>${n.label}:</strong> ` : ""}${n.request}</li>`).join("")}</ul><p>These are highlighted on the inspection report and tracked as open until the supervisor resolves them.</p><p>— CanopyOS</p>`,
       });
       emailStatus = res.status;
+      if (res.status === "sent") notified = await emailListNotified(to, "Supervisor escalation — items you need");
     } else {
       await prisma.alert.deleteMany({ where: { dedupeKey: needKey } });
     }
 
-    return NextResponse.json({ ok: true, id: saved.id, score, maxScore, scorePct, grade, criticalFailures: fails.length, needs: needsIn.length, emailStatus });
+    // Submit receipt for the confirmation dialog.
+    const savedTo: SavedLocation[] = [{ label: `Warehouse · ${branchLabel(branch)} · ${new Date(year, month - 1, 1).toLocaleString("en-US", { month: "long", year: "numeric" })} safety inspection`, href: "/my-branch/warehouse" }];
+    if (fails.length || needsIn.length) savedTo.push({ label: `Alerts · ${fails.length + needsIn.length} item${fails.length + needsIn.length === 1 ? "" : "s"} flagged`, href: "/alerts" });
+
+    return NextResponse.json({ ok: true, id: saved.id, score, maxScore, scorePct, grade, criticalFailures: fails.length, needs: needsIn.length, emailStatus, notified, savedTo });
   } catch (e) {
     return fail(e);
   }

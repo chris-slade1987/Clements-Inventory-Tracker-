@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Card, btn } from "@/components/ui";
+import { useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 import type { AssignmentPreview } from "@/lib/training-assign";
 import type { EmployeePick, CoursePick } from "@/lib/training-center-types";
 import type { Situation } from "@/lib/certifications";
@@ -35,6 +36,7 @@ export default function AssignClient({
 
   const [preview, setPreview] = useState<AssignmentPreview | null>(null);
   const [loading, setLoading] = useState(false);
+  const { confirmSubmitted } = useSubmitConfirmation();
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<string | null>(null);
 
@@ -135,6 +137,9 @@ export default function AssignClient({
       } else {
         const certs = (data.preview?.certsEarned ?? []).map((c: { code: string }) => c.code);
         setResult(`Assignment created.${certs.length ? ` On completion earns: ${certs.join(", ")}.` : ""}`);
+      }
+      if (!data.advancement || data.assignedModuleCode) {
+        confirmSubmitted({ eyebrow: "Assigned", title: "Training assigned", summary: "The assignment is created and tracked in the Training Center.", ...receiptOf(data) });
       }
       setPreview(null);
     } catch (e) {

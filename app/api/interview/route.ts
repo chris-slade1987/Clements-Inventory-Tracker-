@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 import { getHrEmail } from "@/lib/personnel";
 import { sendEmail } from "@/lib/email";
+import { emailListNotified } from "@/lib/submit-receipt";
 import {
   canManageAts,
   saveInterviewScorecard,
@@ -65,8 +66,9 @@ export async function POST(req: Request) {
       // Notify HR the scorecard is in and a decision may be needed.
       const rec = recommendation ? RECOMMENDATION_LABELS[recommendation as RecommendationKey] ?? recommendation : "—";
       const link = `${base()}/management/people/candidates/${interview.candidateId}`;
-      await sendEmail({
-        to: await getHrEmail(),
+      const hrEmail = await getHrEmail();
+      const sent = await sendEmail({
+        to: hrEmail,
         subject: `Interview scorecard in: ${interview.candidate.name}`,
         kind: "interview_completed",
         relatedType: "interview",
@@ -75,7 +77,12 @@ export async function POST(req: Request) {
         html: `<p><strong>${interview.interviewerName ?? user.name}</strong> completed the interview scorecard for <strong>${interview.candidate.name}</strong>${interview.candidate.job?.title ? ` (${interview.candidate.job.title})` : ""}.</p><p><strong>Recommendation:</strong> ${rec}${overallRating ? ` · Overall ${overallRating}/5` : ""}</p><p><a href="${link}">Review &amp; decide next steps →</a></p><p>— CanopyOS</p>`,
       });
 
-      return NextResponse.json({ ok: true });
+      // Submit receipt for the confirmation dialog.
+      return NextResponse.json({
+        ok: true,
+        notified: sent.status === "sent" ? await emailListNotified([hrEmail], "HR — hiring decision") : [],
+        savedTo: [{ label: `Hiring · ${interview.candidate.name}${interview.candidate.job?.title ? ` · ${interview.candidate.job.title}` : ""} · interview scorecards` }],
+      });
     }
 
     // HR-only: reopen a completed scorecard for correction.

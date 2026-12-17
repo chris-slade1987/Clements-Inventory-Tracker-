@@ -5,6 +5,7 @@ import { getSessionUser, isSuperAdmin, isBoardObserver } from "@/lib/auth";
 import { saveUpload } from "@/lib/storage";
 import { postSystemThread, type SystemRecipient } from "@/lib/threads";
 import { superAdminRecipients } from "@/lib/product-requests";
+import { inboxNotified } from "@/lib/submit-receipt";
 import { resolveWarehouseId } from "@/lib/inventory-scope";
 import { autofillProduct, classifyPhoto } from "@/lib/inventory-identify";
 import { uomCode } from "@/lib/uom";
@@ -122,7 +123,7 @@ export async function POST(req: Request) {
       // Notify every super admin — Inbox thread (the dashboard alert) + email.
       const recipients = await superAdminRecipients(user.id);
       const where = branch ? ` at ${branchLabel(branch)}` : "";
-      await postSystemThread({
+      const threadId = await postSystemThread({
         subject: `Product approval request: ${proposedName}`,
         body:
           `${user.name} is requesting that "${proposedName}" be added to the approved catalog${where} so it can be checked out.` +
@@ -134,9 +135,14 @@ export async function POST(req: Request) {
         contextLabel: "Product approval request",
         contextHref: REQUESTS_HREF,
         branch,
-      }).catch(() => {});
+      }).catch(() => null);
 
-      return NextResponse.json({ ok: true, id: request.id });
+      // Submit receipt for the confirmation dialog.
+      return NextResponse.json({
+        ok: true, id: request.id,
+        notified: threadId ? inboxNotified(recipients, { role: "Super admin — to approve" }) : [],
+        savedTo: [{ label: `Inventory Administration → Requests · ${proposedName}` }],
+      });
     }
 
     // ── Decide a request (super admins only) ─────────────────────────────────

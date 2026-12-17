@@ -2,6 +2,7 @@ import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { branchLabel } from "@/lib/management";
 import { sendEmail } from "@/lib/email";
+import { emailListNotified } from "@/lib/submit-receipt";
 import { auditTitle, managerEmployeeForBranch, fieldOpsEmployee } from "@/lib/audit";
 
 // Server-only audit completion: signing-token mint + the finalize/filing that
@@ -71,7 +72,7 @@ export async function finalizeAudit(auditId: string, actorName: string) {
   const label = branchLabel(audit.branch);
   const admins = await prisma.user.findMany({ where: { role: "admin" }, select: { email: true } });
   const to = [...admins.map((a) => a.email), process.env.FIELD_OPS_EMAIL || "gfoster@clementspestcontrol.com"].filter(Boolean) as string[];
-  await sendEmail({
+  const sent = await sendEmail({
     to,
     kind: "audit_signed",
     relatedType: "branch_audit",
@@ -81,5 +82,12 @@ export async function finalizeAudit(auditId: string, actorName: string) {
     html: `<p>The <strong>Q${audit.quarter} ${audit.year}</strong> field-operations audit for <strong>${label}</strong> is complete and signed.</p><p>Conducted by ${audit.auditorName ?? "the Director of Field Ops"} and acknowledged by ${audit.managerSignedName ?? mgr?.name ?? "the branch manager"}.<br/>Branch compliance score: <strong>${audit.scorePct}%</strong>.</p><p>Filed to the Branch Hub${mgr ? `, ${mgr.name}'s profile` : ""}${auditor ? `, and ${auditor.name}'s profile (quarterly responsibility credit)` : ""}.</p><p>— CanopyOS</p>`,
   }).catch(() => null);
 
-  return { ok: true, filedManager: !!mgr, filedAuditor: !!auditor };
+  // Submit receipt (who the completion notice reached; where it was filed).
+  const notified = sent?.status === "sent" ? await emailListNotified(to, "Leadership — filed notice") : [];
+  const savedTo = [
+    { label: `Branch audits · ${title}`, href: `/management/audits/${audit.id}` },
+    ...(mgr ? [{ label: `${mgr.name}'s personnel record` }] : []),
+    ...(auditor ? [{ label: `${auditor.name}'s personnel record (audit credit)` }] : []),
+  ];
+  return { ok: true, filedManager: !!mgr, filedAuditor: !!auditor, notified, savedTo };
 }

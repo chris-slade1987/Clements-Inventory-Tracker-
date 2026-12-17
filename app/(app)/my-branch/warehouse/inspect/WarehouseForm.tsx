@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 import { Card, btn } from "@/components/ui";
 import DateInput from "@/components/DateInput";
 import { fileToJpegDataUrl } from "@/lib/client-image";
@@ -44,6 +45,7 @@ export default function WarehouseForm({
   branch: string; year: number; month: number; isEdit: boolean; prefill: Prefill;
 }) {
   const router = useRouter();
+  const { confirmSubmitted } = useSubmitConfirmation();
   const [date, setDate] = useState(prefill.date);
   const [inspectorName, setInspectorName] = useState(prefill.inspectorName);
   const [checks, setChecks] = useState<Checks>(prefill.checks ?? {});
@@ -218,7 +220,13 @@ export default function WarehouseForm({
     const data = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return setError(data.error ?? "Save failed.");
-    setDone(true); router.refresh();
+    setDone(true);
+    confirmSubmitted({
+      title: "Warehouse inspection filed",
+      summary: needsPayload.length ? `Saved, with ${needsPayload.length} item${needsPayload.length === 1 ? "" : "s"} raised for the supervisor.` : "Your warehouse safety inspection is saved.",
+      ...receiptOf(data),
+    });
+    router.refresh();
   }
 
   if (done) {

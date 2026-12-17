@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 import { Card, btn } from "@/components/ui";
 import { groupByCategory, type ChecklistItem, type ItemResult } from "@/lib/checklists";
 import { AchievementBar } from "@/components/motivation";
@@ -39,6 +40,7 @@ export default function ChecklistRun({
   existing: ExistingRecord | null;
 }) {
   const router = useRouter();
+  const { confirmSubmitted } = useSubmitConfirmation();
   const groups = useMemo(() => groupByCategory(items), [items]);
 
   const [checked, setChecked] = useState<Record<string, boolean>>({});
@@ -113,6 +115,12 @@ export default function ChecklistRun({
       attestation,
       createdAt: new Date().toISOString(),
       itemResults,
+    });
+    confirmSubmitted({
+      eyebrow: "Signed",
+      title: "Checklist signed",
+      summary: `Your attestation is recorded (${itemResults.filter((r) => r.checked).length}/${itemResults.length} items complete). Signed records can't be changed.`,
+      ...receiptOf(data),
     });
     router.refresh();
   }

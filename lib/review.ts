@@ -5,6 +5,7 @@ import { sendEmail } from "@/lib/email";
 import { branchLabel } from "@/lib/management";
 import { REVIEW_LABEL, type SignRole } from "@/lib/review-forms";
 import { postSystemThread, employeeRecipient, hrRecipients, type SystemRecipient } from "@/lib/threads";
+import { inboxNotified, emailNotified, mergeNotified, type NotifiedPerson } from "@/lib/submit-receipt";
 
 // New-hire 30 / 60-day reviews — server side. The role-specific FORMS and the
 // pure helpers that both server and client share live in `lib/review-forms.ts`
@@ -27,10 +28,12 @@ export async function notifyReviewAssigned(params: {
   type: string;
   branch: string | null;
   dueDate: Date;
-}): Promise<void> {
+}): Promise<NotifiedPerson[]> {
   const label = REVIEW_LABEL[params.type] ?? "review";
   const b = params.branch ? ` (${branchLabel(params.branch)})` : "";
   const link = `${appUrl()}/reviews/${params.reviewId}`;
+  // Who this reached — returned for the submit confirmation (lib/submit-receipt.ts).
+  const notified: NotifiedPerson[][] = [emailNotified(params.reviewerName, params.reviewerEmail, "Reviewer")];
 
   await sendEmail({
     to: params.reviewerEmail,
@@ -43,6 +46,7 @@ export async function notifyReviewAssigned(params: {
   });
 
   if (params.employeeEmail) {
+    notified.push(emailNotified(params.employeeName, params.employeeEmail, "Employee reviewed"));
     await sendEmail({
       to: params.employeeEmail,
       subject: `Your ${label} is scheduled`,
@@ -65,15 +69,17 @@ export async function notifyReviewAssigned(params: {
     });
     const href = `/reviews/${params.reviewId}`;
     if (review?.reviewerUserId) {
+      const reviewerRecip = { userId: review.reviewerUserId, name: params.reviewerName, email: params.reviewerEmail };
       await postSystemThread({
         subject: `Action needed: ${params.employeeName}'s ${label}`,
         body: `You've been asked to conduct ${params.employeeName}'s ${label}${b}, due ${params.dueDate.toLocaleDateString()}. Open it, complete it with the employee, and both of you sign.`,
-        recipients: [{ userId: review.reviewerUserId, name: params.reviewerName, email: params.reviewerEmail }],
+        recipients: [reviewerRecip],
         contextType: "reminder",
         contextLabel: `${label} — ${params.employeeName}`,
         contextHref: href,
         branch: params.branch,
       });
+      notified.push(inboxNotified([reviewerRecip], { role: "Reviewer" }));
     }
     if (review?.employeeId) {
       const recip = await employeeRecipient(review.employeeId);
@@ -87,11 +93,13 @@ export async function notifyReviewAssigned(params: {
           contextHref: href,
           branch: params.branch,
         });
+        notified.push(inboxNotified([recip], { role: "Employee reviewed" }));
       }
     }
   } catch {
     /* non-fatal */
   }
+  return mergeNotified(...notified);
 }
 
 /**
@@ -106,14 +114,14 @@ export async function notifyReviewSignNeeded(params: {
   employeeId: string;
   label: string;
   branch: string | null;
-}): Promise<void> {
+}): Promise<NotifiedPerson[]> {
   const href = `/reviews/${params.reviewId}`;
   let recipients: SystemRecipient[] = [];
   let subject = "";
   let body = "";
   if (params.role === "employee") {
     const recip = await employeeRecipient(params.employeeId);
-    if (!recip) return;
+    if (!recip) return [];
     recipients = [recip];
     subject = `Your signature is needed: ${params.label}`;
     body = `Your reviewer has signed your ${params.label}. Please review it and add your signature.`;
@@ -122,7 +130,7 @@ export async function notifyReviewSignNeeded(params: {
     subject = `Ready for approval: ${params.employeeName}'s ${params.label}`;
     body = `${params.employeeName} and their reviewer have both signed the ${params.label}. Please review and give final approval.`;
   }
-  await postSystemThread({
+  const id = await postSystemThread({
     subject,
     body,
     recipients,
@@ -130,7 +138,8 @@ export async function notifyReviewSignNeeded(params: {
     contextLabel: params.role === "employee" ? `Your ${params.label}` : `${params.label} — ${params.employeeName}`,
     contextHref: href,
     branch: params.branch,
-  }).catch(() => {});
+  }).catch(() => null);
+  return id ? inboxNotified(recipients, { role: params.role === "employee" ? "Employee reviewed — to sign" : "HR — final approval" }) : [];
 }
 
 /**
@@ -154,12 +163,13 @@ export async function notifyReviewSignNeeded(params: {
 export async function notifyReviewReopened(params: {
   reviewId: string;
   roles: SignRole[];
-}): Promise<void> {
+}): Promise<NotifiedPerson[]> {
   const review = await prisma.newHireReview.findUnique({
     where: { id: params.reviewId },
     include: { employee: { select: { id: true, name: true, email: true, personalEmail: true, branch: true } } },
   });
-  if (!review) return;
+  if (!review) return [];
+  const notified: NotifiedPerson[][] = [];
   const label = REVIEW_LABEL[review.type] ?? "review";
   const b = review.branch ? ` (${branchLabel(review.branch)})` : "";
   const reviewLink = `${appUrl()}/reviews/${review.id}`;
@@ -185,9 +195,11 @@ export async function notifyReviewReopened(params: {
       text: `Hi ${first},\n\nYour ${label}${b} was reopened and needs your answers and signature again. Open your secure link to finish your questions and e-sign:\n${signLink}\n\n— CanopyOS`,
       html: `<p>Hi ${first},</p><p>Your <strong>${label}</strong>${b} was reopened and needs your answers and signature again.</p><p><a href="${signLink}">Finish your questions &amp; e-sign →</a></p><p>— CanopyOS</p>`,
     }).catch(() => {});
+    notified.push(emailNotified(review.employee.name, to, "Employee reviewed — to re-sign"));
     try {
       const recip = await employeeRecipient(review.employee.id);
       if (recip) {
+        notified.push(inboxNotified([recip], { role: "Employee reviewed — to re-sign" }));
         await postSystemThread({
           subject: `Your ${label} was reopened`,
           body: `Your ${label} was reopened and needs your answers and signature again. Open it to finish your questions and e-sign.`,
@@ -218,6 +230,8 @@ export async function notifyReviewReopened(params: {
         text: `${review.employee.name}'s ${label}${b} was reopened and needs your review and signature again:\n${reviewLink}\n\n— CanopyOS`,
         html: `<p><strong>${review.employee.name}</strong>'s <strong>${label}</strong>${b} was reopened and needs your review and signature again.</p><p><a href="${reviewLink}">Open the review →</a></p><p>— CanopyOS</p>`,
       }).catch(() => {});
+      const reviewerRecip = { userId: reviewer.id, name: reviewer.name, email: reviewer.email };
+      notified.push(emailNotified(reviewer.name, reviewer.email, "Reviewer — to re-sign"), inboxNotified([reviewerRecip], { role: "Reviewer — to re-sign" }));
       await postSystemThread({
         subject: `${review.employee.name}'s ${label} was reopened`,
         body: `${review.employee.name}'s ${label} was reopened and needs your review and signature again.`,
@@ -229,6 +243,7 @@ export async function notifyReviewReopened(params: {
       }).catch(() => {});
     }
   }
+  return mergeNotified(...notified);
 }
 
 /**
@@ -237,12 +252,12 @@ export async function notifyReviewReopened(params: {
  * the employee never received their copy to sign (reuses the live token, mints one
  * if missing). Emails the token link (work email, then personal) + an Inbox nudge.
  */
-export async function notifyReviewResent(reviewId: string): Promise<{ to: string | null }> {
+export async function notifyReviewResent(reviewId: string): Promise<{ to: string | null; notified: NotifiedPerson[] }> {
   const review = await prisma.newHireReview.findUnique({
     where: { id: reviewId },
     include: { employee: { select: { id: true, name: true, email: true, personalEmail: true, branch: true } } },
   });
-  if (!review) return { to: null };
+  if (!review) return { to: null, notified: [] };
   const label = REVIEW_LABEL[review.type] ?? "review";
   const b = review.branch ? ` (${branchLabel(review.branch)})` : "";
   let token = review.employeeToken;
@@ -262,9 +277,11 @@ export async function notifyReviewResent(reviewId: string): Promise<{ to: string
     text: `Hi ${first},\n\nHere is your ${label}${b} to review and e-sign. Open your secure link to finish your questions and sign:\n${signLink}\n\n— CanopyOS`,
     html: `<p>Hi ${first},</p><p>Here is your <strong>${label}</strong>${b} to review and e-sign.</p><p><a href="${signLink}">Open &amp; e-sign →</a></p><p>— CanopyOS</p>`,
   }).catch(() => {});
+  const notified: NotifiedPerson[][] = [emailNotified(review.employee.name, to, "Employee reviewed — to sign")];
   try {
     const recip = await employeeRecipient(review.employee.id);
     if (recip) {
+      notified.push(inboxNotified([recip], { role: "Employee reviewed — to sign" }));
       await postSystemThread({
         subject: `Sign your ${label}`,
         body: `Please review and e-sign your ${label}.`,
@@ -278,7 +295,7 @@ export async function notifyReviewResent(reviewId: string): Promise<{ to: string
   } catch {
     /* non-fatal */
   }
-  return { to };
+  return { to, notified: mergeNotified(...notified) };
 }
 
 /**
@@ -286,16 +303,16 @@ export async function notifyReviewResent(reviewId: string): Promise<{ to: string
  * version is on their radar for re-approval. Paired with the reopen's employee
  * re-invite, this is "a revised review automatically goes to the employee AND HR."
  */
-export async function notifyReviewRevisedHr(reviewId: string): Promise<void> {
+export async function notifyReviewRevisedHr(reviewId: string): Promise<NotifiedPerson[]> {
   const review = await prisma.newHireReview.findUnique({
     where: { id: reviewId },
     include: { employee: { select: { name: true, branch: true } } },
   });
-  if (!review) return;
+  if (!review) return [];
   const label = REVIEW_LABEL[review.type] ?? "review";
   const recipients = await hrRecipients();
-  if (recipients.length === 0) return;
-  await postSystemThread({
+  if (recipients.length === 0) return [];
+  const id = await postSystemThread({
     subject: `Revised: ${review.employee.name}'s ${label}`,
     body: `${review.employee.name}'s ${label} was reopened and revised after being signed. The employee has been asked to re-sign; it will return to HR for final approval.`,
     recipients,
@@ -303,7 +320,8 @@ export async function notifyReviewRevisedHr(reviewId: string): Promise<void> {
     contextLabel: `${label} — ${review.employee.name}`,
     contextHref: `/reviews/${review.id}`,
     branch: review.branch,
-  }).catch(() => {});
+  }).catch(() => null);
+  return id ? inboxNotified(recipients, { role: "HR — revised review" }) : [];
 }
 
 export async function reviewsForEmployee(employeeId: string) {

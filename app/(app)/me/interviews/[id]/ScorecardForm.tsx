@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 import { Card, btn } from "@/components/ui";
 import Glyph from "@/components/Glyph";
 import {
@@ -56,6 +57,7 @@ export default function ScorecardForm({
   const responses: ScorecardResponses = useMemo(() => ({ competencies: comps, basics, extras, impressions, additional }), [comps, basics, extras, impressions, additional]);
   const ratedCount = template.competencies.filter((c) => typeof comps[c.key]?.rating === "number").length;
 
+  const { confirmSubmitted } = useSubmitConfirmation();
   async function post(action: "save" | "submit") {
     setBusy(action); setError(null);
     const res = await fetch("/api/interview", {
@@ -67,7 +69,10 @@ export default function ScorecardForm({
     setBusy(null);
     if (!res.ok) { setError(data.error ?? "Something went wrong."); return; }
     if (action === "save") { setSaved(true); router.refresh(); }
-    else router.refresh();
+    else {
+      confirmSubmitted({ title: "Interview scorecard submitted", summary: "Your scorecard is complete and locked. HR reviews it to decide next steps.", ...receiptOf(data) });
+      router.refresh();
+    }
   }
 
   function submit() {

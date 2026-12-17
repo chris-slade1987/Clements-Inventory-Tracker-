@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 import { Card, btn } from "@/components/ui";
 import DateInput from "@/components/DateInput";
 import { fileToJpegDataUrl } from "@/lib/client-image";
@@ -143,6 +144,7 @@ export default function InspectionForm({
     }
   }
 
+  const { confirmSubmitted } = useSubmitConfirmation();
   async function save() {
     const vmsg = validationMessage();
     if (vmsg) return setError(vmsg);
@@ -157,6 +159,7 @@ export default function InspectionForm({
     setBusy(false);
     if (!res.ok) return setError(data.error ?? "Save failed.");
     setDone(true);
+    confirmSubmitted({ title: "Inspection filed", summary: `${vehicleLabel} — ${MONTHS[month]} ${year} inspection is saved.`, ...receiptOf(data) });
     router.refresh();
   }
 

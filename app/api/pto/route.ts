@@ -13,6 +13,7 @@ import {
   employeeIsManagerOrAbove,
 } from "@/lib/pto";
 import { sendEmail } from "@/lib/email";
+import { inboxNotified, emailNotified, emailListNotified, mergeNotified, type NotifiedPerson } from "@/lib/submit-receipt";
 import { hrDirectorEmail } from "@/lib/personnel";
 import { branchLabel } from "@/lib/management";
 import { postSystemThread, employeeRecipient, hrRecipients, branchSupervisorRecipients } from "@/lib/threads";
@@ -67,7 +68,7 @@ export async function POST(req: Request) {
       const hrRouteNote = managerPlus
         ? `<p style="color:#5b7a70;font-size:13px">This is a manager-level PTO request and has been routed to the Director of HR for approval.</p>`
         : "";
-      await sendEmail({
+      const reqSend = await sendEmail({
         to,
         subject: `PTO request${managerPlus ? " (HR approval)" : ""} — ${request.employee.name} (${request.days} day${request.days === 1 ? "" : "s"})`,
         html: `<p><strong>${request.employee.name}</strong>${request.employee.branch ? ` (${branchLabel(request.employee.branch)})` : ""} requested paid time off.</p>
@@ -84,7 +85,9 @@ ${hrRouteNote}<p>Review it${link ? `: <a href="${link}">${link}</a>` : "."}.${ma
       // their branch supervisor, falling back to HR when the branch has none.
       let approverRecipients = managerPlus ? await hrRecipients(user.id) : await branchSupervisorRecipients(request.employee.branch, user.id);
       if (approverRecipients.length === 0) approverRecipients = await hrRecipients(user.id);
-      await postSystemThread({
+      const approverRole = managerPlus ? "HR — to approve" : "Branch supervisor — to approve";
+      const notified: NotifiedPerson[][] = [reqSend.status === "sent" ? await emailListNotified(to, approverRole) : []];
+      const threadId = await postSystemThread({
         subject: `PTO request${managerPlus ? " (HR approval)" : ""} — ${request.employee.name}`,
         body: `${request.employee.name}${request.employee.branch ? ` (${branchLabel(request.employee.branch)})` : ""} requested ${request.days} ${ptoTypeLabel(request.type)} day${request.days === 1 ? "" : "s"}: ${range}.${request.note ? `\nNote: ${request.note}` : ""}\n\nReview it to approve or deny.`,
         recipients: approverRecipients,
@@ -92,12 +95,17 @@ ${hrRouteNote}<p>Review it${link ? `: <a href="${link}">${link}</a>` : "."}.${ma
         contextLabel: `PTO — ${request.employee.name}`,
         contextHref: link,
         branch: request.employee.branch,
-      }).catch(() => {});
+      }).catch(() => null);
+      if (threadId) notified.push(inboxNotified(approverRecipients, { role: approverRole }));
 
       // Tell the employee who the request routed to (supervisor vs HR director).
       const routedTo = managerPlus ? "hr" : "supervisor";
       const routedLabel = managerPlus ? "the Director of HR" : "your branch supervisor";
-      return NextResponse.json({ ok: true, id: request.id, routedTo, routedLabel });
+      return NextResponse.json({
+        ok: true, id: request.id, routedTo, routedLabel,
+        notified: mergeNotified(...notified),
+        savedTo: [{ label: "My PTO → Requests (pending)", href: "/me/pto" }],
+      });
     }
 
     // -- Supervisor / HR / admin approves or denies ------------------------
@@ -123,7 +131,7 @@ ${hrRouteNote}<p>Review it${link ? `: <a href="${link}">${link}</a>` : "."}.${ma
       // Notify the employee of the decision.
       const range = request.days > 1 ? `${fmt(request.startDate)} – ${fmt(request.endDate)}` : fmt(request.startDate);
       const decision = approve ? "approved" : "denied";
-      await sendEmail({
+      const decSend = await sendEmail({
         to: request.employee.email,
         subject: `Your PTO request was ${decision}`,
         html: `<p>Your paid-time-off request has been <strong>${decision}</strong> by ${user.name}.</p>
@@ -136,7 +144,9 @@ ${hrRouteNote}<p>Review it${link ? `: <a href="${link}">${link}</a>` : "."}.${ma
 
       // In-app Inbox notice to the employee — survives email being unconfigured.
       const recip = await employeeRecipient(request.employeeId);
+      const notified: NotifiedPerson[][] = [decSend.status === "sent" ? emailNotified(request.employee.name, request.employee.email, "Employee") : []];
       if (recip) {
+        notified.push(inboxNotified([recip], { role: "Employee" }));
         await postSystemThread({
           subject: `Your PTO request was ${decision}`,
           body: `Your paid-time-off request (${ptoTypeLabel(request.type)}, ${request.days} day${request.days === 1 ? "" : "s"}: ${range}) was ${decision} by ${user.name}.${request.decisionNote ? `\nNote: ${request.decisionNote}` : ""}`,
@@ -148,7 +158,11 @@ ${hrRouteNote}<p>Review it${link ? `: <a href="${link}">${link}</a>` : "."}.${ma
         }).catch(() => {});
       }
 
-      return NextResponse.json({ ok: true });
+      return NextResponse.json({
+        ok: true,
+        notified: mergeNotified(...notified),
+        savedTo: [{ label: `${request.employee.name}'s PTO record (${decision})` }],
+      });
     }
 
     // -- Employee cancels their own pending request ------------------------

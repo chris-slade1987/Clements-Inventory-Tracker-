@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 import { btn } from "@/components/ui";
 
 export default function HandbookAck({
@@ -24,6 +25,7 @@ export default function HandbookAck({
   const [error, setError] = useState<string | null>(null);
 
   const current = acknowledgedVersion === version;
+  const { confirmSubmitted } = useSubmitConfirmation();
 
   async function submit() {
     if (!name.trim()) return setError("Type your full name to acknowledge.");
@@ -38,6 +40,7 @@ export default function HandbookAck({
     const data = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return setError(data.error ?? "Could not record your acknowledgment.");
+    confirmSubmitted({ eyebrow: "Signed", title: "Acknowledgment recorded", summary: `Your signature is on file for version ${data.version ?? version}.`, note: "HR sees it on the acknowledgment tracker.", ...receiptOf(data) });
     router.refresh();
   }
 

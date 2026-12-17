@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 import { Card } from "@/components/ui";
 import Glyph from "@/components/Glyph";
 
@@ -38,6 +39,7 @@ export default function PtoReviewPanel({ pending, showBranch = false }: { pendin
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
 
+  const { confirmSubmitted } = useSubmitConfirmation();
   async function decide(id: string, approve: boolean) {
     setBusy(id); setError(null);
     const res = await fetch("/api/pto", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "decide", id, approve, note: noteFor === id ? note : undefined }) });
@@ -45,6 +47,12 @@ export default function PtoReviewPanel({ pending, showBranch = false }: { pendin
     setBusy(null);
     if (!res.ok) return setError(data.error ?? "Could not save.");
     setNoteFor(null); setNote("");
+    confirmSubmitted({
+      eyebrow: "Decided",
+      title: approve ? "Time off approved" : "Time off denied",
+      summary: `The request is ${approve ? "approved" : "denied"} and the decision is recorded.`,
+      ...receiptOf(data),
+    });
     router.refresh();
   }
 

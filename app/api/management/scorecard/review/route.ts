@@ -8,6 +8,14 @@ import {
   finalizeScorecard,
   sendManagerSignEmail,
 } from "@/lib/scorecard";
+import { branchLabel } from "@/lib/management";
+import type { NotifiedPerson, SavedLocation } from "@/lib/submit-receipt";
+
+// Submit receipt for the confirmation dialog: the sign-request email reached the
+// manager only when the send actually went out.
+function managerNotified(sent: { status: string; managerName: string | null }): NotifiedPerson[] {
+  return sent.status === "sent" ? [{ name: sent.managerName ?? "Branch manager", role: "Branch manager — to sign", channels: ["email"] }] : [];
+}
 
 export const runtime = "nodejs";
 export const maxDuration = 20;
@@ -76,6 +84,8 @@ export async function POST(req: Request) {
   // and super admins (COO 2026-12-08). The supervisor or a super admin conducts it;
   // the manager signs their own line.
   const acc = await scorecardAccess(user, branch, existing?.managerName ?? null);
+  const scorecardHref = `/management/scorecards?year=${year}&quarter=${quarter}&branch=${branch}`;
+  const savedTo: SavedLocation[] = [{ label: `Manager scorecards · Q${quarter} ${year} · ${branchLabel(branch)}`, href: scorecardHref }];
   if (!acc.see) return NextResponse.json({ error: "Only the manager reviewed, their supervisor, or a super admin can open this review." }, { status: 403 });
 
   // ---- reopen (admin only) — un-archive a completed review to edit it --------
@@ -150,7 +160,7 @@ export async function POST(req: Request) {
     // send outcome (sent / no-provider / no-address / error) + a copyable link so
     // a silent email failure can never strand the review again.
     const sent = await sendManagerSignEmail({ reviewId: review.id, year, quarter, branch, token, managerName: existing?.managerName ?? null, baseUrl: reqBase(req) });
-    return NextResponse.json({ ok: true, emailed: sent.status === "sent", emailStatus: sent.status, managerEmail: sent.managerEmail, signUrl: sent.signUrl });
+    return NextResponse.json({ ok: true, emailed: sent.status === "sent", emailStatus: sent.status, managerEmail: sent.managerEmail, signUrl: sent.signUrl, notified: managerNotified(sent), savedTo });
   }
 
   // ---- resend (admin) — re-email the manager the sign link for a FINAL review -
@@ -165,7 +175,7 @@ export async function POST(req: Request) {
       await prisma.scorecardReview.update({ where: { id: existing.id }, data: { signToken: token } });
     }
     const sent = await sendManagerSignEmail({ reviewId: existing.id, year, quarter, branch, token, managerName: existing.managerName, baseUrl: reqBase(req) });
-    return NextResponse.json({ ok: true, emailed: sent.status === "sent", emailStatus: sent.status, managerEmail: sent.managerEmail, signUrl: sent.signUrl });
+    return NextResponse.json({ ok: true, emailed: sent.status === "sent", emailStatus: sent.status, managerEmail: sent.managerEmail, signUrl: sent.signUrl, notified: managerNotified(sent), savedTo });
   }
 
   // ---- unpublish (admin) — FINAL → draft to correct an unsigned scorecard -----
@@ -213,9 +223,13 @@ export async function POST(req: Request) {
     const after = await prisma.scorecardSignature.findMany({ where: { reviewId: review.id } });
     if (hasRequiredSignatures(after)) {
       const r = await finalizeScorecard(review.id, user.name).catch((e) => ({ error: String(e) }));
-      return NextResponse.json({ ok: true, completed: true, ...r });
+      const filedTo: SavedLocation[] =
+        "employeeId" in r && r.employeeId
+          ? [{ label: `${r.employeeName}'s personnel record`, href: `/management/people/${r.employeeId}` }]
+          : [];
+      return NextResponse.json({ ok: true, completed: true, ...r, savedTo: [...savedTo, ...filedTo] });
     }
-    return NextResponse.json({ ok: true, completed: false });
+    return NextResponse.json({ ok: true, completed: false, notified: [], savedTo });
   }
 
   return NextResponse.json({ error: "Unknown action." }, { status: 400 });

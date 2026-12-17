@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 import { Card, btn } from "@/components/ui";
 import AskCanopy from "@/components/AskCanopy";
 import RouteLeafletMap, { type MapGroup } from "./RouteLeafletMap";
@@ -141,6 +142,7 @@ export default function RoutingBoard({ data, canUpload, periodKey }: { data: Dat
   const pendingFocusRef = useRef(false);
   const [signName, setSignName] = useState("");
   const signed = data.month.status === "signed";
+  const { confirmSubmitted } = useSubmitConfirmation();
   const sel = data.techs.find((t) => t.id === selId) || data.techs[0] || null;
   const days = sel ? daysByTech[sel.name] : undefined;
 
@@ -150,6 +152,7 @@ export default function RoutingBoard({ data, canUpload, periodKey }: { data: Dat
       const res = await fetch("/api/routing-approval", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ branch: data.month.branch, periodKey, ...payload }) });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) { setErr(j.error || "Something went wrong."); return false; }
+      if (payload.action === "sign") confirmSubmitted({ eyebrow: "Signed", title: "Routing signed off", summary: `Your ${periodKey} routing approval is recorded and the month is locked.`, ...receiptOf(j) });
       router.refresh(); return true;
     } catch (e) { setErr((e as Error).message); return false; } finally { setBusy(null); }
   };

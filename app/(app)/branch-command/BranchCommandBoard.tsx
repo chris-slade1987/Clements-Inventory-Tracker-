@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 import { Card, btn } from "@/components/ui";
 
 type Status = "good" | "warn" | "alarm" | "info";
@@ -54,6 +55,7 @@ export default function BranchCommandBoard({ data }: { data: Data }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const signed = data.status === "signed";
+  const { confirmSubmitted } = useSubmitConfirmation();
 
   async function post(payload: Record<string, unknown>, tag: string) {
     setBusy(tag);
@@ -68,6 +70,14 @@ export default function BranchCommandBoard({ data }: { data: Data }) {
       if (!res.ok) {
         setErr(j.error || "Something went wrong.");
         return false;
+      }
+      if (payload.action === "sign") {
+        confirmSubmitted({
+          eyebrow: "Signed",
+          title: "Week signed off",
+          summary: "Your weekly Branch Command attestation is recorded and the week is locked.",
+          ...receiptOf(j),
+        });
       }
       router.refresh();
       return true;

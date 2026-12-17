@@ -111,7 +111,7 @@ export async function POST(req: Request) {
 
     // Email the evaluated technician the result.
     const techEmail = tech.email || tech.user?.email || null;
-    await sendEmail({
+    const sent = await sendEmail({
       to: techEmail,
       subject: `QC review — ${qcTypeShort(type)} at ${customer} (${passCount}/${items.length} pass)`,
       kind: "qc_inspection",
@@ -121,7 +121,15 @@ export async function POST(req: Request) {
       html: `<p><strong>${user.name}</strong> completed a ${qcTypeLabel(type)} quality-control review of your service.</p><p>Account <strong>${acctNumber}</strong> — ${customer} (${b}). Inspected ${fmt(inspectionDate)}.</p><p>Result: <strong>${passCount} pass · ${failCount} fail</strong>.</p>${failLabels.length ? `<p>Needs attention:</p><ul>${failLabels.map((l) => `<li>${l}</li>`).join("")}</ul>` : ""}${s(body?.notes) ? `<p>Notes: ${s(body?.notes)}</p>` : ""}<p>— CanopyOS</p>`,
     }).catch(() => null);
 
-    return NextResponse.json({ ok: true, id: inspection.id });
+    // Submit receipt for the confirmation dialog.
+    return NextResponse.json({
+      ok: true, id: inspection.id,
+      notified: sent?.status === "sent" ? [{ name: tech.name, role: "Technician evaluated", channels: ["email"] }] : [],
+      savedTo: [
+        { label: `Quality control · ${b}`, href: "/my-branch/qc" },
+        ...(rec ? [{ label: `${tech.name}'s personnel record` }] : []),
+      ],
+    });
   } catch (e) {
     return fail(e);
   }

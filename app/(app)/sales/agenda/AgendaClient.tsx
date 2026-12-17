@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Card, btn } from "@/components/ui";
+import { useSubmitConfirmation, receiptOf } from "@/components/SubmitConfirmation";
 import type { LoadedAgenda, RepScorecard, CommitmentDTO, GoalRow } from "@/lib/sales-agenda";
 import type { MV, DealStats } from "@/lib/sales-agenda-calc";
 
@@ -24,12 +25,16 @@ function MVText({ m, unit = "$" }: { m: MV; unit?: "$" | "#" }) {
   return <span title={m.note}>{unit === "$" ? money(m.v) : m.v.toLocaleString()}{m.note ? <span className="text-muted"> *</span> : null}</span>;
 }
 
-async function post(body: Record<string, unknown>): Promise<string | null> {
+async function postWithData(body: Record<string, unknown>): Promise<{ error: string | null; data: unknown }> {
   try {
     const r = await fetch("/api/sales/agenda", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
-    return r.ok ? null : j.error ?? "Couldn't save.";
-  } catch { return "Network error — try again."; }
+    return { error: r.ok ? null : j.error ?? "Couldn't save.", data: j };
+  } catch { return { error: "Network error — try again.", data: null }; }
+}
+
+async function post(body: Record<string, unknown>): Promise<string | null> {
+  return (await postWithData(body)).error;
 }
 
 function Section({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
@@ -283,10 +288,13 @@ export default function AgendaClient({ a, weeks, perms, printMode, viewerName }:
   const [reviewNote, setReviewNote] = useState("");
   useEffect(() => { if (printMode) setTimeout(() => window.print(), 400); }, [printMode]);
 
+  const { confirmSubmitted } = useSubmitConfirmation();
   const act = async (body: Record<string, unknown>, done: string) => {
     setBusy(true); setMsg(null);
-    const e = await post({ ...body, weekKey: agenda.weekKey });
+    const { error: e, data } = await postWithData({ ...body, weekKey: agenda.weekKey });
     setBusy(false); setMsg(e ?? done);
+    if (!e && body.action === "submit") confirmSubmitted({ title: "Agenda submitted for review", summary: "This week's sales agenda is locked until it's reopened.", ...receiptOf(data) });
+    if (!e && body.action === "review") confirmSubmitted({ eyebrow: "Reviewed", title: "Agenda marked reviewed", summary: "Your review is recorded on this week's agenda.", ...receiptOf(data) });
     if (!e) router.refresh();
   };
 
