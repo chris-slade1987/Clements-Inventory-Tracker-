@@ -331,6 +331,8 @@ On the day itself, CanopyOS celebrates automatically (all timed to Eastern Time)
 
 Each of these fires once per person per year — nothing is duplicated if the daily job runs more than once. All of it runs off the month and day only; the birth year is never used.
 
+**Company Bulletin — posting, photos and removing.** Super admins, admins and anyone granted **Company Bulletin · Post & manage** in Access Rights can post. Open **Company Bulletin** and tap **New post**, or **+ Event** on the calendar for a holiday, closure or company event. Add a title, then tap **Add photos** to choose from your photo library or computer, or **Take photo** to use your phone's camera; on a computer you can also drag photos into the box. You'll see each photo before you post. A post holds up to six photos and the first is the cover (**Make cover** changes it); a calendar event holds one. Photos are resized automatically, and iPhone photos are converted automatically in Safari. If a photo can't be used, the screen tells you why and which types work (JPG, PNG, WebP, GIF; HEIC through Safari). To take something down, tap the trash icon on its tile, **Remove** on its calendar line, or **Remove** at the bottom of the post, then confirm. It disappears for everyone, but the record and everyone's acknowledgments are kept.
+
 ## Cancellation Center
 
 **Cancellation Center (`Company → Cancellation Center`; branch managers find it under My Branch).** One place to see which customers cancelled and where the losses cluster. It reads two PestPac reports: the **Gain & Loss Report** (which services cancelled and their value) and the **Service Setup List** (the cancel reason for each).
