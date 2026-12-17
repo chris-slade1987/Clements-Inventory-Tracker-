@@ -1,7 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { isSuperAdmin, type SessionUser } from "@/lib/auth";
-import { matchEmployeeByName } from "@/lib/people";
+import techPhoneList from "@/prisma/data/tech-numbers.json";
 import { postSystemThread, employeeRecipient } from "@/lib/threads";
 import { reviewAudience, canConductReview, superAdminRecipients } from "@/lib/review-access";
 import {
@@ -9,7 +9,7 @@ import {
   type Inputs, type MetricKey, type TargetOverride,
 } from "@/lib/tech-review-score";
 import { estimateComp, type CompYtd } from "@/lib/tech-review-comp";
-import { matchTechByLastName } from "@/lib/tech-review-match";
+import { pickReviewEmployee, linkMatchesReview, type LinkEmployee, type PhoneRow } from "@/lib/tech-review-match";
 import { raiseEligibility, eligibilityContext, recommendationIssues, payTypeFromComp, ratePct, describeRecommendation, hasIncrease, RAISE_STEPS, type Recommendation } from "@/lib/tech-review-raise";
 
 // Annual technician review — server side (COO 2026-12-01). The KPI numbers come
@@ -57,25 +57,45 @@ export function ensureTechReviews(): Promise<void> {
   if (!_inflight) _inflight = run().catch((e) => { console.error("ensureTechReviews failed (non-fatal):", e); }).finally(() => { setTimeout(() => { _inflight = null; }, 60_000); });
   return _inflight;
 }
+// Link version: bump when the linking rules change so every row is re-checked once.
+const LINK_VERSION = "link2";
 async function run() {
   const data = await loadReviewData();
   if (!data) return;
   const key = `tech_reviews_rev:${data.year}`;
+  const want = `${data.rev}:${LINK_VERSION}`;
   const marker = await prisma.setting.findUnique({ where: { key } });
   const unmatched = await prisma.techReview.count({ where: { year: data.year, employeeId: null } });
-  if (marker?.value === String(data.rev) && unmatched === 0) return;
-  const emps = await prisma.employee.findMany({ where: { status: "active" }, select: { id: true, name: true, nickname: true, role: true, division: true, branch: true, routeNumber: true } });
+  if (marker?.value === want && unmatched === 0) return;
+  const all = await prisma.employee.findMany({
+    select: { id: true, name: true, nickname: true, branch: true, routeNumber: true, status: true, reportsToId: true },
+  });
+  const byId = new Map(all.map((e) => [e.id, e]));
+  const emps: LinkEmployee[] = all.filter((e) => e.status === "active").map((e) => ({ id: e.id, name: e.name, nickname: e.nickname, branch: e.branch, routeNumber: e.routeNumber, hasSupervisor: !!e.reportsToId }));
+  const phone = (techPhoneList as { people: PhoneRow[] }).people;
   for (const t of data.technicians) {
-    const byRoute = emps.filter((e) => e.routeNumber && e.routeNumber.replace(/^0+/, "") === t.route.replace(/^0+/, ""));
-    const employeeId = (byRoute.length === 1 ? byRoute[0].id : null) ?? matchEmployeeByName(t.technician, emps) ?? matchTechByLastName(t.technician, BRANCH_SLUG[t.branch] ?? null, emps);
     const branch = BRANCH_SLUG[t.branch] ?? null;
+    const best = pickReviewEmployee({ technician: t.technician, route: t.route, branch }, phone, emps);
     const existing = await prisma.techReview.findUnique({ where: { year_technicianName: { year: data.year, technicianName: t.technician } } });
-    if (!existing) await prisma.techReview.create({ data: { year: data.year, technicianName: t.technician, route: t.route, branch, employeeId } });
-    else if (existing.status === "not_started" || existing.status === "in_progress") {
-      await prisma.techReview.update({ where: { id: existing.id }, data: { route: t.route, branch, ...(existing.employeeId ? {} : { employeeId }) } });
-    } else if (!existing.employeeId && employeeId) await prisma.techReview.update({ where: { id: existing.id }, data: { employeeId } });
+    if (!existing) { await prisma.techReview.create({ data: { year: data.year, technicianName: t.technician, route: t.route, branch, employeeId: best } }); continue; }
+    // Correct a link that is missing, names another person (privacy), points at an
+    // inactive profile, or sits on a duplicate profile that's off the org chart —
+    // the conducting supervisor is found through this link (COO 2026-12-17).
+    const cur = existing.employeeId ? byId.get(existing.employeeId) ?? null : null;
+    const curOk = !!cur && linkMatchesReview(t.technician, cur);
+    const bestEmp = best ? byId.get(best) ?? null : null;
+    let employeeId = existing.employeeId;
+    if (!curOk) employeeId = best; // wrong person or none → best (or unlink)
+    else if (best && best !== cur!.id && (cur!.status !== "active" || (!cur!.reportsToId && !!bestEmp?.reportsToId))) employeeId = best;
+    if (employeeId !== existing.employeeId) {
+      console.log(`[tech-reviews] relink ${t.technician}: ${cur?.name ?? "none"} → ${employeeId ? byId.get(employeeId)?.name : "none"}`);
+    }
+    const open = existing.status === "not_started" || existing.status === "in_progress";
+    if (open || employeeId !== existing.employeeId) {
+      await prisma.techReview.update({ where: { id: existing.id }, data: { ...(open ? { route: t.route, branch } : {}), employeeId } });
+    }
   }
-  await prisma.setting.upsert({ where: { key }, update: { value: String(data.rev) }, create: { key, value: String(data.rev) } });
+  await prisma.setting.upsert({ where: { key }, update: { value: want }, create: { key, value: want } });
 }
 
 // ── Access ─────────────────────────────────────────────────────────────────────
@@ -86,9 +106,12 @@ async function run() {
 // is orphaned). HR flags, senior leadership and team-scoped admins get no access by
 // role alone. The technician sees their own once it's approved.
 type ReviewLite = { branch: string | null; employeeId: string | null; status: string; approvedByUserId?: string | null };
+// A supervisor "on file" must be someone who can sign in to conduct it; a supervisor
+// with no active login leaves the review to the branch manager (COO 2026-12-17).
+const CONDUCTING_SUPERVISOR = { reportsToId: { not: null }, reportsTo: { user: { is: { active: true } } } } as const;
 async function supervisorOf(employeeId: string | null): Promise<{ id: string; name: string } | null> {
   if (!employeeId) return null;
-  const e = await prisma.employee.findUnique({ where: { id: employeeId }, select: { reportsTo: { select: { id: true, name: true } } } });
+  const e = await prisma.employee.findFirst({ where: { id: employeeId, ...CONDUCTING_SUPERVISOR }, select: { reportsTo: { select: { id: true, name: true } } } });
   return e?.reportsTo ?? null;
 }
 function branchStandIn(user: SessionUser, r: ReviewLite, hasSupervisor: boolean): boolean {
@@ -112,12 +135,40 @@ export async function reviewsForUser(user: SessionUser, year = REVIEW_YEAR) {
   if (a.superAdmin) return all;
   const ids = all.map((r) => r.employeeId).filter((x): x is string => !!x);
   const withSupervisor = new Set(
-    (await prisma.employee.findMany({ where: { id: { in: ids }, reportsToId: { not: null } }, select: { id: true } })).map((e) => e.id),
+    (await prisma.employee.findMany({ where: { id: { in: ids }, ...CONDUCTING_SUPERVISOR }, select: { id: true } })).map((e) => e.id),
   );
   return all.filter((r) =>
     canConductReview(a, { employeeId: r.employeeId, reviewerUserId: r.approvedByUserId }) ||
     branchStandIn(user, r, !!r.employeeId && withSupervisor.has(r.employeeId)),
   );
+}
+
+/** Who conducts each review — for super admins to spot an orphaned or misrouted review
+ *  (COO 2026-12-17). The linked profile's org-chart supervisor (with an active login),
+ *  else the branch's manager login(s) stand in. Names only; never review content. */
+export type ReviewConductor = { profile: string | null; conductor: string; via: "supervisor" | "branch_manager"; warn: string | null };
+export async function reviewConductors(rows: { id: string; technicianName: string; branch: string | null; employeeId: string | null }[]): Promise<Map<string, ReviewConductor>> {
+  const ids = rows.map((r) => r.employeeId).filter((x): x is string => !!x);
+  const emps = await prisma.employee.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, name: true, reportsTo: { select: { name: true, user: { select: { active: true } } } } },
+  });
+  const empBy = new Map(emps.map((e) => [e.id, e]));
+  const managers = await prisma.user.findMany({ where: { active: true, role: "manager", branch: { not: null } }, select: { name: true, branch: true }, orderBy: { name: "asc" } });
+  const mgrBy = (b: string | null) => managers.filter((m) => m.branch === b).map((m) => m.name).join(", ") || "no branch manager login";
+  const out = new Map<string, ReviewConductor>();
+  for (const r of rows) {
+    const e = r.employeeId ? empBy.get(r.employeeId) ?? null : null;
+    const sup = e?.reportsTo ?? null;
+    if (sup && sup.user?.active) out.set(r.id, { profile: e!.name, conductor: sup.name, via: "supervisor", warn: null });
+    else out.set(r.id, {
+      profile: e?.name ?? null,
+      conductor: mgrBy(r.branch),
+      via: "branch_manager",
+      warn: !e ? "Not linked to a profile" : sup ? `Supervisor ${sup.name} has no active login` : "No supervisor on the org chart",
+    });
+  }
+  return out;
 }
 
 export async function reviewForEmployee(employeeId: string, year = REVIEW_YEAR) {

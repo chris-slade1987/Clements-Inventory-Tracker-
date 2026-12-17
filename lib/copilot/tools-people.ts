@@ -76,7 +76,7 @@ const getTechReviews: CopilotTool = {
   schema: {
     name: "get_tech_reviews",
     description:
-      "Annual TECHNICIAN reviews (Annual Technician Reviews, /reviews/technician): progress, status, score, result tier (Exceptional / Strong / Developing), the speeding safety check (and whether it still needs confirming), increase-eligibility state and cause, and whether an increase was recommended by OVERRIDE. Use for 'how are the tech reviews going?', 'which reviews haven't I started?', 'who failed the speeding check?', 'how many Exceptional results does Naples have?', 'what's left before the Dec 20 deadline?', or a technician asking about their own review. PRIVATE: returns only the reviews the caller conducts (their org-chart direct reports, or their branch when no supervisor is on file), the caller's OWN approved review, or every review for super admins. NEVER returns anyone's pay or rate; super admins get only BRANCH-TOTAL cost of recommended increases.",
+      "Annual TECHNICIAN reviews (Annual Technician Reviews, /reviews/technician): progress, status, score, result tier (Exceptional / Strong / Developing), the speeding safety check (and whether it still needs confirming), increase-eligibility state and cause, and whether an increase was recommended by OVERRIDE. Use for 'how are the tech reviews going?', 'which reviews haven't I started?', 'who failed the speeding check?', 'how many Exceptional results does Naples have?', 'what's left before the Dec 20 deadline?', or a technician asking about their own review. PRIVATE: returns only the reviews the caller conducts (their org-chart direct reports, or their branch when no supervisor is on file), the caller's OWN approved review, or every review for super admins (who also get linkedProfile / conductedBy / routingIssue per review — use these to explain why a review is missing from a supervisor's list: a review reaches the supervisor only through its linked profile's org-chart supervisor). NEVER returns anyone's pay or rate; super admins get only BRANCH-TOTAL cost of recommended increases.",
     input_schema: {
       type: "object",
       properties: {
@@ -109,6 +109,9 @@ const getTechReviews: CopilotTool = {
     const compRows = await prisma.techCompensation.findMany({ where: { year: tr.REVIEW_YEAR }, select: { technicianName: true, data: true } });
     const compBy = new Map(compRows.map((c) => [c.technicianName, parseJson<CompYtd | null>(c.data, null)]));
 
+    // Who conducts each review (super admins only — names, never content): explains a
+    // review missing from a supervisor's list (COO 2026-12-17).
+    const conductors = overseer ? await tr.reviewConductors(rows) : null;
     const items = rows.map((r) => {
       const t = byName.get(r.technicianName);
       const inputs = t ? tr.inputsFor(t, r) : null;
@@ -140,6 +143,7 @@ const getTechReviews: CopilotTool = {
           increaseOverride: override,
           blockers: r.status === "approved" || r.status === "acknowledged" ? [] : (res?.blockers ?? []).slice(0, 4),
           profileLinked: !!r.employeeId,
+          ...(conductors?.get(r.id) ? (() => { const c = conductors.get(r.id)!; return { linkedProfile: c.profile, conductedBy: c.conductor + (c.via === "branch_manager" ? " (branch manager stand-in)" : ""), routingIssue: c.warn }; })() : {}),
           isYou: !!ctx.user.employeeId && r.employeeId === ctx.user.employeeId,
         },
       };

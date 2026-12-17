@@ -45,7 +45,8 @@ const DOCS: DocSeed[] = [
     audience: "manager",
     file: "manager-manual.md",
     summary: "Manager-only operating reference, reconciled against what the Clements Command & Control portal does today.",
-    effective: "Version 90 · Last updated December 17, 2026",
+    effective: "Version 91 · Last updated December 17, 2026",
+    // v91: Technician reviews — branch manager also stands in when the supervisor has no login; super admins see "Conducted by" on the review list. (Label only.)
     // v90: Ask Canopy reads every area of the portal (access-scoped) and answers with comparisons, patterns and next steps. (Label only.)
     // v89: Technician reviews — a not-eligible result says why (speeding Fail / Developing score / 30% cap) and what to do; the reviewer can always override with a reason, shown on the review, list, log and notice. (Label only.)
     // v88: Check out to a technician from the Check-In receipt draws on what that invoice received (not blocked by an earlier on-hand shortfall); received products awaiting approval can go out too. (Label only.)

@@ -4,7 +4,7 @@ import { Card, PageHeader } from "@/components/ui";
 import { requireUser, homePath, isSuperAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { branchLabel, BRANCHES } from "@/lib/management";
-import { reviewsForUser, loadReviewData, inputsFor, REVIEW_YEAR } from "@/lib/tech-review";
+import { reviewsForUser, loadReviewData, inputsFor, reviewConductors, REVIEW_YEAR } from "@/lib/tech-review";
 import { scoreReview, TIERS, SPEED_LABEL, speedStatusFromData, daysUntilDue, normRouteType } from "@/lib/tech-review-score";
 
 const ROUTE_TYPE_SHORT = { pest: "Pest / GHP", lawn: "Lawn", service: "Service" } as const;
@@ -51,6 +51,9 @@ export default async function TechReviewsPage() {
     }
     return by;
   })() : null;
+  // Who each review goes to — super admins only, so a review missing from a
+  // supervisor's list is visible at a glance (COO 2026-12-17).
+  const conductors = overseer ? await reviewConductors(rows) : null;
   const daysLeft = daysUntilDue(data?.dueDate ?? "2026-12-20");
   const done = rows.filter((r) => r.status === "approved" || r.status === "acknowledged").length;
   const items = rows.map((r) => {
@@ -108,18 +111,19 @@ export default async function TechReviewsPage() {
       ) : null}
       <Card className="overflow-hidden p-0">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-sm">
+          <table className="w-full min-w-[900px] text-sm">
             <thead>
               <tr className="border-b border-line text-left text-xs text-muted">
                 <th className="px-4 py-2.5 font-medium">Technician</th><th className="px-3 py-2.5 font-medium">Route</th><th className="px-3 py-2.5 font-medium">Branch</th>
                 <th className="px-3 py-2.5 font-medium">Safety</th><th className="px-3 py-2.5 text-right font-medium">Score</th><th className="px-3 py-2.5 font-medium">Result</th>
-                <th className="px-3 py-2.5 font-medium">Status</th>{overseer ? <th className="px-4 py-2.5 font-medium">Pay loaded</th> : null}
+                <th className="px-3 py-2.5 font-medium">Status</th>{overseer ? <><th className="px-3 py-2.5 font-medium">Conducted by</th><th className="px-4 py-2.5 font-medium">Pay loaded</th></> : null}
               </tr>
             </thead>
             <tbody>
               {items.map(({ r, t, res, speed, override, overrideReason }) => (
                 <tr key={r.id} className="border-b border-line last:border-0 hover:bg-brand-50/50">
-                  <td className="px-4 py-2.5"><Link href={`/reviews/technician/${r.id}`} className="font-medium text-ink hover:underline">{r.technicianName}</Link>{!r.employeeId ? <span className="ml-2 whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-[10px] text-amber-800" title="Not linked to an employee profile yet, so it won't show on a profile or to the technician">No profile link</span> : null}</td>
+                  <td className="px-4 py-2.5"><Link href={`/reviews/technician/${r.id}`} className="font-medium text-ink hover:underline">{r.technicianName}</Link>{!r.employeeId ? <span className="ml-2 whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-[10px] text-amber-800" title="Not linked to an employee profile yet, so it won't show on a profile or to the technician">No profile link</span> : null}
+                    {(() => { const c = conductors?.get(r.id); return c?.profile && c.profile !== r.technicianName ? <div className="text-[10.5px] text-muted">Profile: {c.profile}</div> : null; })()}</td>
                   <td className="px-3 py-2.5 tabular-nums text-muted">{r.route}{t ? <div className="text-[10.5px]">{ROUTE_TYPE_SHORT[normRouteType(t.routeType)]}</div> : null}</td>
                   <td className="whitespace-nowrap px-3 py-2.5 text-muted">{r.branch ? branchLabel(r.branch) : "—"}</td>
                   <td className={`whitespace-nowrap px-3 py-2.5 ${speed === "fail" ? "text-red-700" : speed === "caution" ? "text-amber-700" : "text-muted"}`}>{SPEED_LABEL[speed]}{(speed === "fail" || speed === "caution") && !r.speedingDecision ? " · to check" : ""}</td>
@@ -128,6 +132,7 @@ export default async function TechReviewsPage() {
                   <td className="px-3 py-2.5"><span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS[r.status]?.cls ?? ""}`}>{STATUS[r.status]?.label ?? r.status}</span>
                     {override ? <span className="ml-1.5 whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800" title={overrideReason ? `Override reason: ${overrideReason}` : "Increase recommended by override"}>Override</span> : null}
                   </td>
+                  {overseer ? <td className="px-3 py-2.5 text-xs">{(() => { const c = conductors?.get(r.id); if (!c) return "—"; return <><div className="text-ink">{c.conductor}{c.via === "branch_manager" ? <span className="text-muted"> (branch manager)</span> : null}</div>{c.warn ? <div className="text-[10.5px] text-amber-700">{c.warn}</div> : null}</>; })()}</td> : null}
                   {overseer ? <td className="px-4 py-2.5 text-xs text-muted">{compNames.has(r.technicianName) ? "Yes" : "Not yet"}</td> : null}
                 </tr>
               ))}
