@@ -210,7 +210,7 @@ export default async function MyBranchPage({
   // follow-ups stay as their own queues below — they're distinct, not cadence/alerts.)
   type CadenceRow = {
     label: string; href: string; done: boolean; status: string;
-    cadence: "Weekly" | "Monthly"; due: Date; dueLabel: string; tracked?: boolean;
+    cadence: "Weekly" | "Monthly" | "Annual"; due: Date; dueLabel: string; tracked?: boolean;
     /** Window start for the time-elapsed bar (1st of the month for monthly duties). */
     start?: Date; priority?: UrgencyPriority;
     /** Replaces the "by {dueLabel}" note when the deadline is an event, not a date. */
@@ -281,7 +281,7 @@ export default async function MyBranchPage({
       const approved = tr.filter((r) => r.status === "approved" || r.status === "acknowledged").length;
       cadence.push({
         label: "Annual technician reviews", href: "/reviews/technician", done: approved === tr.length,
-        status: `${approved}/${tr.length} approved`, cadence: "Monthly",
+        status: `${approved}/${tr.length} approved`, cadence: "Annual",
         due: new Date(Date.UTC(2026, 11, 21, 4, 59, 59)), dueLabel: "Sun, Dec 20",
       });
     }
@@ -534,7 +534,7 @@ function ManagerChecklistRow({
   label, href, status, cadence, dueLabel, dueNote, tracked = true, u,
 }: {
   label: string; href: string; done: boolean; status: string;
-  cadence: "Weekly" | "Monthly"; due: Date; dueLabel: string; dueNote?: string; tracked?: boolean; u: Urgency;
+  cadence: "Weekly" | "Monthly" | "Annual"; due: Date; dueLabel: string; dueNote?: string; tracked?: boolean; u: Urgency;
 }) {
   // The deadline (not mere openness) sets the tone: calm green while there's
   // plenty of runway, amber in the last few days, red only on the day or after.
