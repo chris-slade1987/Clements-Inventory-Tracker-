@@ -10,6 +10,9 @@
 //   "Need help addressing a personnel issue?", "Why is fuel % over budget?"
 // with sensible per-screen + per-role variants.
 
+import { matchPathToItem } from "@/lib/access-paths";
+import { MODULES } from "@/lib/access-catalog";
+
 /** Coarse role buckets the panel resolves from the AppShell principal flags. */
 export type CopilotRole =
   | "admin"
@@ -230,5 +233,10 @@ export function screenLabel(path: string): string {
   for (const [prefix, label] of map) {
     if (p === prefix || p.startsWith(prefix + "/")) return label;
   }
-  return "Home";
+  // Any other screen: its Access Rights name (e.g. Command Center → "Expenses"),
+  // so the panel never says "Home" for a real page.
+  const itemId = matchPathToItem(p);
+  const item = itemId ? MODULES.flatMap((m) => m.items).find((i) => i.id === itemId) : null;
+  if (item) return item.name;
+  return p === "/" || p === "/home" ? "Home" : "this page";
 }

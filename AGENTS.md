@@ -25,3 +25,14 @@ The Manager Operating Manual (`prisma/data/manager-manual.md`) and Employee Hand
 
 Derive canonical steps by **reading the code**, never by assuming. Mark anything ambiguous
 "verify" rather than asserting it.
+
+# Copilot tracks the code
+
+Every Access Rights item (`lib/access-catalog.ts`) must be readable by Canopy Copilot. When a
+change adds or alters a screen or the data it shows, in the same change add/extend a tool in
+`lib/copilot/tools*.ts` (see the rules in `lib/copilot/tool-kit.ts`) and map the item in
+`lib/copilot/coverage.ts`; `lib/copilot/coverage.test.ts` enforces it. Tools are read-only,
+re-check access with the screen's own item(s), branch-lock like the screen, never expose
+individual pay or review content outside its audience, and return comparisons (budget,
+prior period, peers) so Canopy can give insight, not just numbers.
+

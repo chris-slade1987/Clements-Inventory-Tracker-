@@ -1,16 +1,7 @@
 import "server-only";
+import { isServiceAdvisor, isFieldOpsDirector } from "@/lib/auth";
+import { hasAccess } from "@/lib/access-catalog";
 import {
-  branchLocked,
-  canViewExec,
-  isServiceAdvisor,
-  isFieldOpsDirector,
-  isSuperAdmin,
-  type SessionUser,
-} from "@/lib/auth";
-import { effectiveGrantsForUser, canManageAccessRights } from "@/lib/access";
-import { hasAccess, type Grants } from "@/lib/access-catalog";
-import {
-  BRANCHES,
   branchLabel,
   cell,
   periodValues,
@@ -49,71 +40,14 @@ import { isServiceTag } from "@/lib/service-catalog";
 // agent loop (lib/copilot/agent.ts) exposes the schemas to Claude and runs the
 // matching handler under a resolved ToolContext.
 
-// ---- tool context (the one place scope is resolved) -------------------------
-
-export type ToolContext = {
-  user: SessionUser;
-  grants: Grants;
-  /** Super admin (Chris / Julie / April) — may see everything. */
-  superadmin: boolean;
-  /** May view company-wide / cross-branch data (admin, senior leadership, board). */
-  canExec: boolean;
-  /** True when this principal is NOT pinned to a single branch. */
-  allBranches: boolean;
-  /** The principal's home branch (the lock target for branch-scoped data). */
-  branch: string | null;
-};
-
-/** Resolve the caller's real scope ONCE. Mirrors the access model used across the
- *  portal (lib/auth + lib/access) so tools gate on exactly what the user may see. */
-export async function resolveToolContext(user: SessionUser): Promise<ToolContext> {
-  const grants = await effectiveGrantsForUser(user);
-  const superadmin = isSuperAdmin(user) || canManageAccessRights(user);
-  const canExec = canViewExec(user);
-  const locked = branchLocked(user);
-  return {
-    user,
-    grants,
-    superadmin,
-    canExec,
-    // Branch-locked managers are pinned to their branch; exec/admin principals are not.
-    allBranches: !locked || canExec,
-    branch: user.branch,
-  };
-}
-
-const BRANCH_KEYS = new Set<string>(BRANCHES.map((b) => b.key));
-
-/** Resolve which branch a data tool should act on, ENFORCING branch-lock:
- *  a branch-locked principal is always forced to their own branch regardless of
- *  what the model asked for. Returns null when an exec asked for all/company. */
-function scopeBranch(ctx: ToolContext, requested?: string | null, opts: { companyOk?: boolean } = {}): { branch: string | null; forced: boolean } {
-  if (!ctx.allBranches) {
-    // Branch-locked: ignore the model's request entirely.
-    return { branch: ctx.branch, forced: true };
-  }
-  const req = typeof requested === "string" ? requested.trim().toLowerCase() : "";
-  if (req && BRANCH_KEYS.has(req)) return { branch: req, forced: false };
-  if (req === "company" && opts.companyOk) return { branch: null, forced: false };
-  // Default for an all-branch principal: company scope if allowed, else their branch.
-  if (opts.companyOk) return { branch: null, forced: false };
-  return { branch: ctx.branch, forced: false };
-}
-
-// ---- Anthropic tool-use schema type -----------------------------------------
-
-export type AnthropicToolSchema = {
-  name: string;
-  description: string;
-  input_schema: { type: "object"; properties: Record<string, unknown>; required?: string[] };
-};
-
-export type CopilotTool = {
-  schema: AnthropicToolSchema;
-  handler: (input: Record<string, unknown>, ctx: ToolContext) => Promise<unknown>;
-};
-
-const str = (v: unknown): string | undefined => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+// Context, schema types and the scope/gate helpers live in ./tool-kit (shared by
+// every tools*.ts file). Re-exported here for existing importers.
+export { resolveToolContext, type ToolContext, type AnthropicToolSchema, type CopilotTool } from "./tool-kit";
+import { scopeBranch, str, BRANCH_KEYS, type ToolContext, type CopilotTool } from "./tool-kit";
+import { OPERATIONS_TOOLS } from "./tools-operations";
+import { FIELD_TOOLS } from "./tools-field";
+import { PEOPLE_TOOLS } from "./tools-people";
+import { ADMIN_TOOLS } from "./tools-admin";
 
 // ===========================================================================
 // 1. get_branch_kpis — a branch's (or the company's) KPIs vs budget
@@ -638,7 +572,13 @@ const proposeRouteRebalance: CopilotTool = {
   },
 };
 
+// Every area of Canopy (COO 2026-12-17) — the domain tool files; coverage per
+// Access Rights item is in ./coverage.ts (tested).
 export const COPILOT_TOOLS: CopilotTool[] = [
+  ...OPERATIONS_TOOLS,
+  ...FIELD_TOOLS,
+  ...PEOPLE_TOOLS,
+  ...ADMIN_TOOLS,
   getBranchKpis,
   getRouting,
   proposeRouteRebalance,

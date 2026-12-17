@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Card, PageHeader } from "@/components/ui";
 import { requireUser, isBoardObserver, isFieldOpsDirector, homePath } from "@/lib/auth";
 import { BRANCHES, branchLabel } from "@/lib/management";
-import { listAudits, openFollowUps } from "@/lib/audit";
+import { listAudits, openFollowUps, normStatus } from "@/lib/audit";
 import { warehouseStatus } from "@/lib/warehouse";
 import MyReviewsCard from "@/components/MyReviewsCard";
 import RhythmRibbon from "@/components/RhythmRibbon";
@@ -33,9 +33,12 @@ export default async function FieldOpsHomePage() {
     listVehicles(undefined, "active"),
   ]);
 
-  // Which branches have submitted this quarter's field audit.
+  // Which branches have done this quarter's field audit. Audits are saved as
+  // pending_manager (submitted, awaiting the manager) or signed; the old "submitted"
+  // status is folded in by normStatus — matching only "submitted" meant no branch ever
+  // showed as audited.
   const auditedThisQuarter = new Set(
-    audits.filter((a) => a.year === year && a.quarter === quarter && a.status === "submitted").map((a) => a.branch),
+    audits.filter((a) => a.year === year && a.quarter === quarter && normStatus(a.status) !== "draft").map((a) => a.branch),
   );
   const auditsMissing = BRANCHES.filter((b) => !auditedThisQuarter.has(b.key));
 

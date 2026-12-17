@@ -54,7 +54,7 @@ export type CopilotInput = {
 // ---- config -----------------------------------------------------------------
 
 const MODEL = aiModel.smart();
-const MAX_TOOL_ITERATIONS = 5; // cap on tool-use round trips
+const MAX_TOOL_ITERATIONS = 8; // cap on tool-use round trips (cross-area insight questions combine tools)
 const RETRIEVE_K = 6;
 
 /** True when an Anthropic key is available (same keys as the rest of the app). */
@@ -209,7 +209,7 @@ export async function runCopilotAgent(inp: CopilotInput): Promise<CopilotResult>
   let finalText = "";
 
   for (let iter = 0; iter < MAX_TOOL_ITERATIONS; iter++) {
-    const resp = await anthropic({ model: MODEL, max_tokens: 1800, system, tools, messages: apiMessages });
+    const resp = await anthropic({ model: MODEL, max_tokens: 2600, system, tools, messages: apiMessages });
     const blocks = Array.isArray(resp.content) ? resp.content : [];
 
     const text = blocks.filter((b): b is TextBlock => b.type === "text").map((b) => b.text).join("").trim();

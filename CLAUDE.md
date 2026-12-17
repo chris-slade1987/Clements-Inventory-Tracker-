@@ -66,6 +66,18 @@ default grants — so the admin screen always mirrors the real portal. This is n
 the Access Rights matrix is only trustworthy if it stays in lockstep with the code. When you
 also add a new access level, add it to `LEVELS` and `DEFAULT_GRANTS` and to `deriveLevelKey()`.
 
+## Copilot tracks the code (Canopy is connected to everything)
+
+Canopy (the in-app AI assistant) must be able to read every screen's data and turn it into
+guidance, insight and patterns (COO 2026-12-17). **Any change that adds, renames, or removes
+a page, route, or data screen — or changes what data a screen shows — MUST, in the SAME
+change, connect Canopy to it:** add or extend a read-only tool in `lib/copilot/tools*.ts`
+(built on `lib/copilot/tool-kit.ts`: `gate()` with the screen's Access Rights item(s),
+`scopeBranch()` for branch-lock, the screen's own lib functions, privacy rules intact,
+insight-ready comparisons) and register it for the item in `lib/copilot/coverage.ts`.
+`lib/copilot/coverage.test.ts` fails when an Access Rights item isn't covered. Use
+`{ none: "<why>" }` only for a screen with nothing to read (a settings form).
+
 ## Expenses rules (Command Center → Expenses, super admins)
 
 - **Fuel always comes from Coast, never QuickBooks.** Any expense view, report or
