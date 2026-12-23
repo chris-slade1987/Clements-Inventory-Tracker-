@@ -144,6 +144,7 @@ const RULES: [RegExp, string][] = [
   [/^\/manage\/inventory(\/|$)/, "stock-import"],
   [/^\/manage\/confirm(\/|$)/, "confirm"],
   [/^\/manage\/scan-intel(\/|$)/, "scan-intel"],
+  [/^\/manage\/data-review(\/|$)/, "inventory-data-review"],
   [/^\/manage\/technicians(\/|$)/, "technicians"],
 ];
 

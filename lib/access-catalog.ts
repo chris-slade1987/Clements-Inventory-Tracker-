@@ -58,6 +58,7 @@ export const MODULES: AccessModule[] = [
     { id: "confirm", name: "Catalog Review", note: "Duplicates + off-catalog + new-product confirm queue — super-admin-only" },
     { id: "product-requests", name: "Product Requests", note: "New-product approval queue — super-admin-only (Chris, Julie, April); self-guarded with isSuperAdmin" },
     { id: "scan-intel", name: "Scan Intelligence", note: "Check-out AI photo-identify accuracy log + 'turn good scans into reference photos' queue — super-admin-only (Chris, Julie, April); self-guarded with isSuperAdmin" },
+    { id: "inventory-data-review", name: "Inventory Data Review", note: "`/manage/data-review` — READ-ONLY production data audit (COO 2026-12-23): negative balances, look-alike products, mixed units, duplicate invoices/receipts/entries, mis-dated rows, balances that may be historically wrong, and pending approvals already holding stock, with a CSV of every record. Changes nothing; Julie approves any clean-up (posted later as reversals/adjustments). Super-admin-only (Chris, Julie, April); self-guarded with isSuperAdmin" },
     { id: "technicians", name: "Technicians" } ] },
   { id: "fleet", name: "Fleet", sub: "Vehicles & fuel", items: [
     { id: "fleet", name: "Fleet Overview" }, { id: "fleet-detail", name: "Vehicle Detail" }, { id: "fleet-inspect", name: "Inspect Vehicle" },
@@ -134,9 +135,9 @@ export const DEFAULT_GRANTS: Record<string, Grants> = {
   // pages self-guard with canManageAccessRights (Chris, Julie, April). Catalog
   // editing (products, stock-import, confirm/Catalog Review, product-requests) is
   // ALSO super-admin-only now — excluded here and self-guarded with isSuperAdmin.
-  admin: allAccess(["access-rights", "connections", "copilot-insights", "product-requests", "products", "stock-import", "confirm", "scan-intel", "expenses", "sl-seller-match", "tech-review-comp", "reviews"]),
+  admin: allAccess(["access-rights", "connections", "copilot-insights", "product-requests", "products", "stock-import", "confirm", "scan-intel", "inventory-data-review", "expenses", "sl-seller-match", "tech-review-comp", "reviews"]),
   // Bulletin posting stays as it was for Field Ops (role-based floor only).
-  field_ops: allAccess(["connections", "copilot-insights", "product-requests", "products", "stock-import", "confirm", "scan-intel", "sl-seller-match", "tech-review-comp", "reviews", "bulletin-post"]),
+  field_ops: allAccess(["connections", "copilot-insights", "product-requests", "products", "stock-import", "confirm", "scan-intel", "inventory-data-review", "sl-seller-match", "tech-review-comp", "reviews", "bulletin-post"]),
   manager: {
     "my-branch": true, team: "edit", inspections: true, warehouse: "edit", qc: "edit", "branch-hub": true,
     scorecard: "edit", "tech-reviews": "edit", "branch-training": true, "branch-pto": true, "branch-command": "edit", "routing-approval": "edit", checklists: "edit", sops: "edit",

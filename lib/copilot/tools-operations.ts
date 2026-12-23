@@ -43,6 +43,7 @@ import { INVENTORY_ALERT_TYPES } from "@/lib/anomaly";
 import { countedProductIdsByWarehouse, isCountReason, BASELINE_REASON_PREFIX } from "@/lib/stock-count";
 import { uomLabel } from "@/lib/uom";
 import { listProductRequests } from "@/lib/product-requests";
+import { loadInventoryDataReview } from "@/lib/inventory-data-review";
 import { getScanIntel } from "@/lib/scan-intel";
 import { catalogReview } from "@/lib/catalog-review";
 import { pendingPhotoCount } from "@/lib/product-photos";
@@ -1033,18 +1034,19 @@ const getCatalogAdmin: CopilotTool = {
   schema: {
     name: "get_catalog_admin",
     description:
-      "Catalog & Inventory Admin queues (SUPER ADMINS ONLY): new-product requests awaiting a decision, products awaiting confirmation (blocked at check-out), likely duplicate products and off-catalog items (Catalog Review), and Scan Intelligence — the check-out AI photo-identify accuracy (top-1 %, 30-day trend vs the 30 before, recent misses) and good scans queued to become reference photos. Use for 'what's in the catalog queue?', 'any product requests to approve?', 'how accurate is photo scanning?', 'do we have duplicate products?'.",
+      "Catalog & Inventory Admin queues (SUPER ADMINS ONLY): new-product requests awaiting a decision, products awaiting confirmation (blocked at check-out), likely duplicate products and off-catalog items (Catalog Review), the read-only Inventory Data Review (negative balances, look-alike products, mixed units, duplicate invoices/receipts, mis-dated rows, voided-but-deducted lines, pending products holding stock), and Scan Intelligence — the check-out AI photo-identify accuracy (top-1 %, 30-day trend vs the 30 before, recent misses) and good scans queued to become reference photos. Use for 'what's in the catalog queue?', 'any product requests to approve?', 'how accurate is photo scanning?', 'do we have duplicate products?'.",
     input_schema: { type: "object", properties: {} },
   },
   handler: async (_input, ctx) => {
-    const denied = gate(ctx, "products", "confirm", "product-requests", "scan-intel", "stock-import", "catalog");
+    const denied = gate(ctx, "products", "confirm", "product-requests", "scan-intel", "stock-import", "catalog", "inventory-data-review");
     if (denied) return denied;
     if (!isSuperAdmin(ctx.user)) return { error: "Catalog administration is super-admin-only." };
-    const [reqs, intel, review, unconfirmed] = await Promise.all([
+    const [reqs, intel, review, unconfirmed, dataReview] = await Promise.all([
       listProductRequests(30),
       getScanIntel(),
       catalogReview(),
       prisma.product.findMany({ where: { active: true, confirmed: false }, orderBy: { name: "asc" }, select: { name: true } }),
+      loadInventoryDataReview(),
     ]);
     const s = intel.stats;
     return {
@@ -1068,7 +1070,13 @@ const getCatalogAdmin: CopilotTool = {
         recentMisses: intel.misses.slice(0, 5).map((m) => ({ aiSuggested: m.suggestedName, managerPicked: m.confirmedName, branch: m.branch, date: etDate(m.at) })),
         referencePhotoQueue: intel.queue.length,
       },
-      notes: ["Stock Import is an upload tool (no standing data). Decide requests in Manage → Product Requests; confirm/merge in Catalog Review; promote reference photos in Scan Intelligence."],
+      // Read-only production data audit (Manage → Data Review): counts per review list
+      // plus the first few records, so Canopy can say where the clean-up work is.
+      inventoryDataReview: {
+        asOf: dataReview.generatedAt,
+        lists: dataReview.sections.flatMap((sec) => sec.lists.map((l) => ({ section: sec.title, list: l.title, records: l.rows.length, sample: l.rows.slice(0, 5) }))),
+      },
+      notes: ["Stock Import is an upload tool (no standing data). Decide requests in Manage → Product Requests; confirm/merge in Catalog Review; promote reference photos in Scan Intelligence. Data Review is read-only: it lists records for Julie to review; nothing is corrected from it."],
     };
   },
 };

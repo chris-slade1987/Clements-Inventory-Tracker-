@@ -10,6 +10,8 @@ const CATALOG_TABS = [
   { href: "/manage/confirm", label: "Catalog Review" },
   { href: "/manage/product-requests", label: "Requests" },
   { href: "/manage/scan-intel", label: "Scan Intelligence" },
+  // Read-only production data audit (COO 2026-12-23) — lists records for Julie to review.
+  { href: "/manage/data-review", label: "Data Review" },
 ];
 // De-emphasized settings links (not catalog tabs). Technicians (the checkout-
 // recipient roster) lives here rather than as a tab — it auto-syncs from HR

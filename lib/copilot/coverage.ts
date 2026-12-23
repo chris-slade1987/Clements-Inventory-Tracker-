@@ -40,6 +40,7 @@ export const COPILOT_COVERAGE: Record<string, Coverage> = {
   "confirm": ["get_catalog_admin"],
   "product-requests": ["get_catalog_admin"],
   "scan-intel": ["get_catalog_admin"],
+  "inventory-data-review": ["get_catalog_admin"],
   "technicians": ["get_inventory"],
   "executive": ["get_executive_financials"],
   "insights": ["get_executive_financials"],
