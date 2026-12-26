@@ -780,7 +780,7 @@ const getSales: CopilotTool = {
     const [{ rows, totals }, agr, sc] = await Promise.all([
       teamFunnel(periodKey, branch),
       agreementsSummary({ periodKey, branch, kinds: showOther ? ["advisor", "other", "unmatched"] : ["advisor"], detailLimit: 0 }),
-      loadSalesScorecard({ periodKey, branch, kinds: showOther ? ["advisor", "other", "unmatched"] : ["advisor"] }),
+      loadSalesScorecard({ periodKey, branch, kinds: showOther ? ["advisor", "other", "unmatched"] : ["advisor"], advisorView }),
     ]);
     const fresh = await smarterLaunchFreshness().catch(() => null);
     const prevTotal = rows.reduce((s, r) => s + r.prevClosed, 0);
@@ -818,7 +818,9 @@ const getSales: CopilotTool = {
         noGoalSet: advisors.filter((a) => a.goal == null).map((a) => a.name),
       },
       advisors,
-      byBranch,
+      // Branch rollups are branch actuals: not for service advisors (COO 2026-12-26) —
+      // they see advisors' goals and actuals person by person, and the team total.
+      byBranch: advisorView ? undefined : byBranch,
       agreements: {
         team: { ...agr.teamTotals, bySeller: agr.team.slice(0, 15).map((r) => ({ name: r.name, branch: bLabel(r.branch), signed: r.signed, firstYear: r.firstYear, annual: r.annual, open: r.open, openValue: r.openValue, oldestOpenDays: r.oldestOpenDays, expiringSoon: r.expiringSoon, salesCenterDeals: r.salesCenter })) },
         other: showOther ? { ...agr.otherTotals, bySeller: agr.other.slice(0, 15).map((r) => ({ name: r.name, kind: r.kind, branch: bLabel(r.branch), signed: r.signed, firstYear: r.firstYear, open: r.open, openValue: r.openValue })) } : undefined,
@@ -828,23 +830,27 @@ const getSales: CopilotTool = {
       unmatchedSmarterLaunchSellers: unmatched.length ? unmatched.slice(0, 10) : undefined,
       // Sales scorecard (Howard 2026-12-26) — the same numbers as the page's scorecard.
       scorecard: {
-        thisYearVsLastYear: {
+        thisYearVsLastYear: advisorView ? undefined : {
           window: sc.isCurrent ? `${sc.month} days 1-${sc.throughDay}` : `${sc.month} full month`, lastYearMonth: sc.lyMonth,
+          monthElapsedPct: Math.round(sc.pace * 100),
+          lastYearAvailable: sc.lyAvailable,
+          lastYearNote: sc.lyAvailable ? "Same people, same days last year, same SmarterLaunch/Sales Center records." : `DATA UNAVAILABLE — Canopy holds sales history from ${sc.lyCoverageFrom}. Say "data unavailable"; never call it $0 or 0%.`,
           byBranch: [...sc.compare, ...(sc.compare.length > 1 ? [sc.compareTotal] : [])].map((c) => ({
-            branch: c.branch === "company" ? "Company" : branchLabel(c.branch), thisYear: Math.round(c.tyMtd), signed: c.tySigned,
-            goal: c.goal || null, pctOfGoal: c.pctOfGoal, lastYear: c.lyMtd == null ? null : Math.round(c.lyMtd),
-            lastYearSource: c.lySource === "leads" ? "SmarterLaunch" : c.lySource === "mbr_prorated" ? "MBR new sales, prorated to the same day" : "none loaded",
-            pctOfLastYear: c.pctOfLy, mbrBudget: c.budget,
+            branch: c.branch === "company" ? "Company" : branchLabel(c.branch),
+            salesTeamSigned: Math.round(c.teamMtd), salesTeamDeals: c.teamSigned, salesTeamGoal: c.goal || null, pctOfGoal: c.pctOfGoal, paceStatus: c.goalStatus,
+            allSalesSigned: Math.round(c.allMtd), allSalesDeals: c.allSigned,
+            lastYear: c.lyMtd == null ? "data unavailable" : Math.round(c.lyMtd), pctOfLastYear: c.lyMtd == null ? "data unavailable" : c.pctOfLy,
+            mbrBudgetReference: c.budget,
           })),
         },
         closingAndAverage: {
-          company: { proposalsSent: sc.company.sent, signedOfSent: sc.company.sentSigned, closingPct: sc.company.closingPct, signed: sc.company.signed, firstYear: Math.round(sc.company.firstYear), avgSale: sc.company.avgSale },
-          byBranch: sc.branches.map((b) => ({ branch: branchLabel(b.key), proposalsSent: b.sent, closingPct: b.closingPct, signed: b.signed, firstYear: Math.round(b.firstYear), avgSale: b.avgSale, bundledPct: b.bundlePct, referralMissing: b.referralMissing })),
+          company: advisorView ? undefined : { proposalsSent: sc.company.sent, signedOfSent: sc.company.sentSigned, closingPct: sc.company.closingPct, signed: sc.company.signed, firstYear: Math.round(sc.company.firstYear), avgSale: sc.company.avgSale },
+          byBranch: advisorView ? undefined : sc.branches.map((b) => ({ branch: branchLabel(b.key), proposalsSent: b.sent, closingPct: b.closingPct, signed: b.signed, firstYear: Math.round(b.firstYear), avgSale: b.avgSale, bundledPct: b.bundlePct, referralMissing: b.referralMissing })),
           bySalesperson: sc.sellers.slice(0, 25).map((r) => ({ name: r.name, kind: r.kind, proposalsSent: r.sent, closingPct: r.closingPct, signed: r.signed, firstYear: Math.round(r.firstYear), avgSale: r.avgSale, bundled: r.bundled, withServices: r.withServices, bundledPct: r.bundlePct, referralMissing: r.referralMissing })),
         },
         servicesSold: { lines: sc.lines, topServices: sc.services.slice(0, 12).map((x) => ({ name: x.name, deals: x.deals })), signedWithServiceDetail: sc.servicesCaptured, signedWithoutServiceDetail: sc.servicesMissing },
         referralSources: { leadsThisMonth: sc.referralLeads, notEntered: sc.referralMissingCount, bySource: sc.referral },
-        definitions: "Closing % = of proposals sent this month, the share signed so far. Average sale = first-year $ ÷ agreements signed. Bundled = signed agreements with 2+ service lines (pest, lawn, termite, mosquito, rodent) of those with service detail. Sales goal = Σ the branch's advisor goal sheets.",
+        definitions: "Closing % = of proposals sent this month, the share signed so far. Average sale = first-year $ ÷ agreements signed. Bundled = signed agreements with 2+ service lines (pest, lawn, termite, mosquito, rodent) of those with service detail. % of goal = service advisors' signed sales ÷ advisors' goal sheets (like with like); paceStatus allows for how far into the month it is. % of last year = all sales vs the same people's sales over the same days a year earlier." + (advisorView ? " This viewer is a service advisor: advisors' own numbers only — no branch or company totals, budgets, or other sellers' sales." : ""),
       },
       note: "Pace: on = at/above the month-elapsed share of goal, watch = within 80%, behind = below. Closed $ is first-year value of signed agreements; Sales Center deals are the November WorkWave history. Proposal close rate = deals ÷ proposals this month, so it can exceed 100% when deals close on earlier months' proposals. " + (showOther ? "Other sales = technicians, branch managers, leadership and unmatched SmarterLaunch sellers." : "Other (non-advisor) sales are not part of your view."),
     };

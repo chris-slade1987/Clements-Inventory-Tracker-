@@ -95,11 +95,19 @@ export type ScRow = {
   referralEntered: number; referralMissing: number;
 };
 export type BranchCompare = {
-  branch: string; tyMtd: number; tySigned: number; lyMtd: number | null; lySource: "leads" | "mbr_prorated" | null;
-  goal: number; budget: number | null; pctOfGoal: number | null; pctOfLy: number | null;
+  branch: string;
+  // Sales team (service advisors) only — compared with the advisors' goals (like with like).
+  teamMtd: number; teamSigned: number; goal: number; pctOfGoal: number | null;
+  goalStatus: "on" | "watch" | "behind" | "nogoal"; // vs goal × share of the month elapsed
+  // Everyone whose sales the viewer may see — compared with the same people's sales
+  // over the same days last year. lyMtd null = data unavailable (never shown as $0).
+  allMtd: number; allSigned: number; lyMtd: number | null; pctOfLy: number | null;
+  budget: number | null; // MBR new-sales budget (reference only; null for service advisors)
 };
 export type ScReport = {
   month: string; throughDay: number; daysInMonth: number; isCurrent: boolean; lyMonth: string;
+  pace: number; // share of the month elapsed (1 for a past month)
+  lyAvailable: boolean; lyCoverageFrom: string; // first day sales history exists in Canopy
   sellers: ScRow[]; branches: ScRow[]; company: ScRow;
   compare: BranchCompare[]; compareTotal: BranchCompare;
   services: { name: string; line: ServiceLine; deals: number; firstYear: number }[];
@@ -115,7 +123,9 @@ export type ScInput = {
   leads: ScLead[];
   goalsByBranch: Record<string, number>; // Σ advisor goal sheets for the month
   budgetByBranch: Record<string, number | null>; // MBR new-sales budget for the month (reference)
-  lyMbrByBranch: Record<string, number | null>; // MBR new-sales actual, same month last year (full month)
+  // First day (YYYY-MM-DD) Canopy has sales history for (SmarterLaunch went live Nov 2026).
+  // A last-year window before it is DATA UNAVAILABLE for every branch — never $0.
+  lyCoverageFrom: string;
   branches: string[]; // branch keys in scope, in display order
   now?: Date;
 };
@@ -151,8 +161,8 @@ export function buildScorecard(input: ScInput): ScReport {
   const missing: ScReport["referralMissing"] = [];
   let servicesCaptured = 0, servicesMissing = 0, referralLeads = 0;
   const tyByBranch = new Map<string, { amt: number; n: number }>();
+  const teamByBranch = new Map<string, { amt: number; n: number }>();
   const lyByBranch = new Map<string, number>();
-  let lyLeadRows = 0;
 
   for (const l of input.leads) {
     const sent = sentAtOf(l);
@@ -184,8 +194,11 @@ export function buildScorecard(input: ScInput): ScReport {
 
     // 3. This year vs last year, month to date, by branch.
     if (won && l.branch) {
-      if (inWindow(won, w.month, w.throughDay)) { const t = tyByBranch.get(l.branch) ?? { amt: 0, n: 0 }; t.amt += l.firstYear; t.n++; tyByBranch.set(l.branch, t); }
-      if (inWindow(won, w.lyMonth, w.throughDay)) { lyByBranch.set(l.branch, (lyByBranch.get(l.branch) ?? 0) + l.firstYear); lyLeadRows++; }
+      if (inWindow(won, w.month, w.throughDay)) {
+        const t = tyByBranch.get(l.branch) ?? { amt: 0, n: 0 }; t.amt += l.firstYear; t.n++; tyByBranch.set(l.branch, t);
+        if (l.sellerKind === "advisor") { const a = teamByBranch.get(l.branch) ?? { amt: 0, n: 0 }; a.amt += l.firstYear; a.n++; teamByBranch.set(l.branch, a); }
+      }
+      if (inWindow(won, w.lyMonth, w.throughDay)) lyByBranch.set(l.branch, (lyByBranch.get(l.branch) ?? 0) + l.firstYear);
     }
 
     // 5. Referral source on SmarterLaunch leads created this month (Sales Center has none).
@@ -201,36 +214,37 @@ export function buildScorecard(input: ScInput): ScReport {
     }
   }
 
-  // Last year comes from SmarterLaunch history when there is any for that window;
-  // otherwise from the MBR's new-sales actual for that month, prorated to the same
-  // day (labelled "prorated" — the MBR has no daily detail).
-  const useLeadsForLy = lyLeadRows > 0;
-  const fraction = w.throughDay / w.daysInMonth;
-  const compare: BranchCompare[] = input.branches.map((b) => {
-    const ty = tyByBranch.get(b) ?? { amt: 0, n: 0 };
-    const goal = input.goalsByBranch[b] ?? 0;
-    const mbr = input.lyMbrByBranch[b];
-    const ly = useLeadsForLy ? lyByBranch.get(b) ?? 0 : mbr != null ? mbr * fraction : null;
-    return {
-      branch: b, tyMtd: r2(ty.amt), tySigned: ty.n, lyMtd: ly == null ? null : r2(ly),
-      lySource: useLeadsForLy ? "leads" : mbr != null ? "mbr_prorated" : null,
-      goal, budget: input.budgetByBranch[b] ?? null,
-      pctOfGoal: pct(ty.amt, goal), pctOfLy: ly != null ? pct(ty.amt, ly) : null, // % of the MONTH's goal reached so far
-    };
+  // Last year = the same people's signed sales over the same days a year earlier, from
+  // the same source (no MBR fallback: a different measure). Only when that window is
+  // inside the history Canopy holds; otherwise data unavailable (null) for every branch,
+  // and the company total is never built from only some branches.
+  const lyAvailable = `${w.lyMonth}-01` >= input.lyCoverageFrom;
+  const pace = w.isCurrent ? w.throughDay / w.daysInMonth : 1;
+  const status = (actual: number, goal: number): BranchCompare["goalStatus"] => {
+    if (goal <= 0) return "nogoal";
+    const expected = goal * pace;
+    return actual >= expected ? "on" : actual >= expected * 0.8 ? "watch" : "behind";
+  };
+  const mk = (b: string, team: { amt: number; n: number }, all: { amt: number; n: number }, goal: number, ly: number | null, budget: number | null): BranchCompare => ({
+    branch: b, teamMtd: r2(team.amt), teamSigned: team.n, goal, pctOfGoal: pct(team.amt, goal), goalStatus: status(team.amt, goal),
+    allMtd: r2(all.amt), allSigned: all.n, lyMtd: ly == null ? null : r2(ly), pctOfLy: ly != null && ly > 0 ? pct(all.amt, ly) : null,
+    budget,
   });
-  const sum = (f: (c: BranchCompare) => number | null) => {
-    const vals = compare.map(f).filter((v): v is number => v != null);
-    return vals.length ? r2(vals.reduce((s, v) => s + v, 0)) : null;
-  };
-  const totTy = sum((c) => c.tyMtd) ?? 0, totLy = sum((c) => c.lyMtd), totGoal = sum((c) => c.goal) ?? 0;
-  const compareTotal: BranchCompare = {
-    branch: "company", tyMtd: totTy, tySigned: compare.reduce((s, c) => s + c.tySigned, 0), lyMtd: totLy,
-    lySource: compare.find((c) => c.lySource)?.lySource ?? null, goal: totGoal, budget: sum((c) => c.budget),
-    pctOfGoal: pct(totTy, totGoal), pctOfLy: totLy != null ? pct(totTy, totLy) : null,
-  };
+  const zero = { amt: 0, n: 0 };
+  const compare: BranchCompare[] = input.branches.map((b) =>
+    mk(b, teamByBranch.get(b) ?? zero, tyByBranch.get(b) ?? zero, input.goalsByBranch[b] ?? 0, lyAvailable ? lyByBranch.get(b) ?? 0 : null, input.budgetByBranch[b] ?? null),
+  );
+  const add = (k: "teamMtd" | "teamSigned" | "allMtd" | "allSigned" | "goal") => compare.reduce((t, c) => t + c[k], 0);
+  const lyAll = compare.every((c) => c.lyMtd != null) ? compare.reduce((t, c) => t + (c.lyMtd ?? 0), 0) : null;
+  const budgets = compare.map((c) => c.budget);
+  const compareTotal = mk(
+    "company", { amt: add("teamMtd"), n: add("teamSigned") }, { amt: add("allMtd"), n: add("allSigned") }, add("goal"), lyAll,
+    budgets.every((v) => v != null) ? budgets.reduce((t, v) => t + (v ?? 0), 0) : null,
+  );
 
   return {
     month: w.month, throughDay: w.throughDay, daysInMonth: w.daysInMonth, isCurrent: w.isCurrent, lyMonth: w.lyMonth,
+    pace, lyAvailable, lyCoverageFrom: input.lyCoverageFrom,
     sellers: [...sellers.values()].map(finish).filter((r) => r.sent || r.signed || r.referralEntered || r.referralMissing)
       .sort((a, b) => b.firstYear - a.firstYear || b.signed - a.signed || a.name.localeCompare(b.name)),
     branches: [...branches.values()].map(finish),

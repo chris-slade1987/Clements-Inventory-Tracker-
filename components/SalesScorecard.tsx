@@ -33,17 +33,26 @@ function PctChip({ v, good = 100 }: { v: number | null; good?: number }) {
   return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${cls}`}>{Math.round(v)}%</span>;
 }
 
+const GOAL_CHIP: Record<BranchCompare["goalStatus"], string> = {
+  on: "bg-emerald-100 text-emerald-800", watch: "bg-amber-50 text-amber-800", behind: "bg-amber-100 text-amber-800", nogoal: "",
+};
+const GOAL_WORD: Record<BranchCompare["goalStatus"], string> = { on: "on pace", watch: "slightly behind", behind: "behind pace", nogoal: "" };
+
 function CompareTable({ rep }: { rep: ScReport }) {
   const lyLabel = monthName(rep.lyMonth);
   const window = rep.isCurrent ? `1–${rep.throughDay}` : "full month";
+  const unavailable = <span className="text-muted">Data unavailable</span>;
   const row = (c: BranchCompare, total = false) => (
     <tr key={c.branch} className={total ? "border-t border-line bg-black/[0.02]" : "border-b border-line last:border-0"}>
       <Td left strong>{total ? "Company" : branchLabel(c.branch)}</Td>
       <Td>{c.goal > 0 ? money(c.goal) : <span className="text-muted">No goals set</span>}</Td>
-      <Td strong>{money(c.tyMtd)}<div className="text-[11px] font-normal text-muted">{c.tySigned} signed</div></Td>
-      <Td><PctChip v={c.pctOfGoal} /></Td>
-      <Td>{c.lyMtd == null ? <span className="text-muted">No data</span> : <>{money(c.lyMtd)}{c.lySource === "mbr_prorated" ? <div className="text-[11px] text-muted">MBR, prorated</div> : null}</>}</Td>
-      <Td><PctChip v={c.pctOfLy} /></Td>
+      <Td strong>{money(c.teamMtd)}<div className="text-[11px] font-normal text-muted">{c.teamSigned} signed</div></Td>
+      <Td>{c.pctOfGoal == null ? <span className="text-muted">—</span> : (
+        <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${GOAL_CHIP[c.goalStatus]}`} title={GOAL_WORD[c.goalStatus]}>{Math.round(c.pctOfGoal)}%<span className="sr-only"> · {GOAL_WORD[c.goalStatus]}</span></span>
+      )}</Td>
+      <Td strong>{money(c.allMtd)}<div className="text-[11px] font-normal text-muted">{c.allSigned} signed</div></Td>
+      <Td>{c.lyMtd == null ? unavailable : money(c.lyMtd)}</Td>
+      <Td>{c.lyMtd == null ? unavailable : <PctChip v={c.pctOfLy} />}</Td>
       <Td muted>{m0(c.budget)}</Td>
     </tr>
   );
@@ -51,16 +60,16 @@ function CompareTable({ rep }: { rep: ScReport }) {
     <Card className="mb-4 overflow-hidden p-0">
       <div className="border-b border-line px-4 py-2.5 text-sm font-medium text-ink">This year vs. last year by branch · {monthName(rep.month)} {window}</div>
       <div className="overflow-x-auto">
-        <table style={{ minWidth: "760px" }} className="w-full text-sm">
+        <table style={{ minWidth: "880px" }} className="w-full text-sm">
           <thead><tr className="border-b border-line text-xs text-muted">
-            <Th left>Branch</Th><Th>Sales goal</Th><Th>This year</Th><Th>% of goal</Th><Th>Last year ({lyLabel})</Th><Th>% of last year</Th><Th>MBR budget</Th>
+            <Th left>Branch</Th><Th>Sales team goal</Th><Th>Sales team signed</Th><Th>% of goal</Th><Th>All sales signed</Th><Th>Last year ({lyLabel})</Th><Th>% of last year</Th><Th>MBR budget</Th>
           </tr></thead>
           <tbody>{rep.compare.map((c) => row(c))}</tbody>
           {rep.compare.length > 1 ? <tfoot>{row(rep.compareTotal, true)}</tfoot> : null}
         </table>
       </div>
       <div className="border-t border-line px-4 py-2 text-[11px] leading-relaxed text-muted">
-        This year = first-year $ of agreements signed {rep.isCurrent ? `from the 1st through day ${rep.throughDay}` : "in the month"} (SmarterLaunch, plus November&rsquo;s WorkWave Sales Center deals). Sales goal = the sum of the branch&rsquo;s service advisors&rsquo; goal sheets for the month; % of goal is how much of the month&rsquo;s goal is signed so far. Last year = the same days a year earlier from SmarterLaunch when it has them; before SmarterLaunch (live November 2026) it is the MBR&rsquo;s new-sales figure for that month, prorated to the same day, and &ldquo;No data&rdquo; when no MBR is loaded for that month. MBR budget is the branch&rsquo;s new-sales budget, shown for reference.
+        Signed = first-year $ of agreements signed {rep.isCurrent ? `from the 1st through day ${rep.throughDay}` : "in the month"}. <strong className="font-medium text-ink">% of goal</strong> compares like with like: the service advisors&rsquo; signed sales against the advisors&rsquo; goal sheets; its color allows for how far into the month it is ({Math.round(rep.pace * 100)}% of the month gone — green at or above that share of the goal, amber below). <strong className="font-medium text-ink">All sales</strong> adds technicians, managers and leadership. <strong className="font-medium text-ink">Last year</strong> is all sales over the same days a year earlier, from the same SmarterLaunch / Sales Center records, so % of last year compares the same measure. Canopy holds sales history from {new Date(`${rep.lyCoverageFrom}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })}; earlier months read <em>Data unavailable</em>, never $0. MBR budget is the branch&rsquo;s new-sales budget, for reference only.
       </div>
     </Card>
   );
@@ -96,7 +105,7 @@ function PerfTable({ title, rows, total, nameFor }: { title: string; rows: ScRow
   );
 }
 
-export default function SalesScorecard({ rep, showCustomers, nameFor }: { rep: ScReport; showCustomers: boolean; nameFor?: (r: ScRow) => ReactNode }) {
+export default function SalesScorecard({ rep, showCustomers, advisorView = false, nameFor }: { rep: ScReport; showCustomers: boolean; advisorView?: boolean; nameFor?: (r: ScRow) => ReactNode }) {
   const name = (r: ScRow) => (nameFor ? nameFor(r) : r.name);
   const bundlers = rep.sellers.filter((s) => s.bundled > 0).sort((a, b) => b.bundled - a.bundled || (b.bundlePct ?? 0) - (a.bundlePct ?? 0)).slice(0, 5);
   const totalLines = rep.lines.reduce((s, l) => s + l.deals, 0);
@@ -104,14 +113,16 @@ export default function SalesScorecard({ rep, showCustomers, nameFor }: { rep: S
     <div className="mb-6" id="sales-scorecard">
       <Label>Sales scorecard · {monthName(rep.month)}{rep.isCurrent ? " · month to date" : " · final"}</Label>
 
-      <CompareTable rep={rep} />
+      {/* Service advisors see advisors' goals and actuals only — no branch or company
+          totals, budgets or other sellers (COO 2026-12-26). */}
+      {advisorView ? null : <CompareTable rep={rep} />}
 
-      <PerfTable
+      {advisorView ? null : <PerfTable
         title="By branch and company"
         rows={rep.branches.filter((b) => b.sent || b.signed || b.referralEntered || b.referralMissing || rep.branches.length === 1)}
         total={rep.branches.length > 1 ? rep.company : undefined}
         nameFor={(r) => (r.key === "company" ? "Company" : branchLabel(r.key))}
-      />
+      />}
       <PerfTable title="By salesperson" rows={rep.sellers} nameFor={name} />
       <p className="-mt-2 mb-4 px-1 text-[11px] leading-relaxed text-muted">
         Closing % = of the proposals sent this month, the share signed so far (it rises as late signatures come in). Average sale = first-year $ ÷ agreements signed this month. Bundled = signed agreements with two or more lines of service (for example pest + lawn) out of those whose services are known. No referral source = this month&rsquo;s SmarterLaunch leads with the referral source left blank.

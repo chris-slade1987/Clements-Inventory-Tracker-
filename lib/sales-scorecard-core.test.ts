@@ -11,7 +11,7 @@ const L = (o: Partial<ScLead>): ScLead => ({
 });
 const input = (leads: ScLead[], extra: Partial<ScInput> = {}): ScInput => ({
   periodKey: "2026-12", leads, goalsByBranch: { vero: 10000, stuart: 5000 }, budgetByBranch: { vero: 20000, stuart: null },
-  lyMbrByBranch: { vero: null, stuart: null }, branches: ["vero", "stuart"], now: NOW, ...extra,
+  lyCoverageFrom: "2026-11-01", branches: ["vero", "stuart"], now: NOW, ...extra,
 });
 
 test("service lines classify SmarterLaunch names and WorkWave codes", () => {
@@ -81,25 +81,55 @@ test("referral source: leads created this month with none entered are listed", (
   assert.ok(r.referralMissing.some((m) => m.customer === "Smith"));
 });
 
-test("this year vs last year, month to date: same day window; % of goal and % of last year", () => {
+test("last year before Canopy's history reads as data unavailable for every branch and the company — never $0", () => {
+  const r = buildScorecard(input([L({ stage: "closed", wonAt: new Date("2026-12-10T15:00:00Z"), firstYear: 4000 })]));
+  assert.equal(r.lyAvailable, false);
+  for (const c of [...r.compare, r.compareTotal]) { assert.equal(c.lyMtd, null); assert.equal(c.pctOfLy, null); }
+});
+
+test("one branch with a last-year sale does not turn the other branches' last year into $0 when history is unavailable", () => {
+  const r = buildScorecard(input([
+    L({ stage: "closed", wonAt: new Date("2026-12-10T15:00:00Z"), firstYear: 4000 }),
+    L({ stage: "closed", wonAt: new Date("2025-12-09T15:00:00Z"), createdAt: new Date("2025-12-01T15:00:00Z"), sentAt: null, firstYear: 2000 }), // stray row before go-live
+  ]));
+  assert.equal(r.compare.find((c) => c.branch === "stuart")!.lyMtd, null);
+  assert.equal(r.compare.find((c) => c.branch === "vero")!.lyMtd, null);
+  assert.equal(r.compareTotal.lyMtd, null);
+});
+
+test("inside the history window: same days last year, same measure; a real zero is $0 and % is not invented", () => {
   const r = buildScorecard(input([
     L({ stage: "closed", wonAt: new Date("2026-12-10T15:00:00Z"), firstYear: 4000 }),
     L({ stage: "closed", wonAt: new Date("2025-12-09T15:00:00Z"), createdAt: new Date("2025-12-01T15:00:00Z"), sentAt: null, firstYear: 2000 }),
     L({ stage: "closed", wonAt: new Date("2025-12-29T15:00:00Z"), createdAt: new Date("2025-12-01T15:00:00Z"), sentAt: null, firstYear: 9999 }), // after the 26th
-  ]));
-  const vero = r.compare.find((c) => c.branch === "vero")!;
+  ], { lyCoverageFrom: "2025-01-01" }));
+  const vero = r.compare.find((c) => c.branch === "vero")!, stuart = r.compare.find((c) => c.branch === "stuart")!;
   assert.equal(r.throughDay, 26);
-  assert.equal(vero.tyMtd, 4000); assert.equal(vero.lyMtd, 2000); assert.equal(vero.lySource, "leads");
-  assert.equal(vero.pctOfGoal, 40); assert.equal(vero.pctOfLy, 200); assert.equal(vero.budget, 20000);
-  assert.equal(r.compareTotal.tyMtd, 4000); assert.equal(r.compareTotal.goal, 15000);
+  assert.equal(vero.allMtd, 4000); assert.equal(vero.lyMtd, 2000); assert.equal(vero.pctOfLy, 200);
+  assert.equal(stuart.lyMtd, 0); assert.equal(stuart.pctOfLy, null);
+  assert.equal(r.compareTotal.lyMtd, 2000); assert.equal(r.compareTotal.pctOfLy, 200);
 });
 
-test("last year falls back to the MBR month, prorated to the same day, and says so", () => {
-  const r = buildScorecard(input([L({ stage: "closed", wonAt: new Date("2026-12-10T15:00:00Z"), firstYear: 3100 })], { lyMbrByBranch: { vero: 6200, stuart: null } }));
+test("% of goal is advisor sales against advisor goals; the color allows for the month elapsed", () => {
+  const r = buildScorecard(input([
+    L({ stage: "closed", wonAt: new Date("2026-12-10T15:00:00Z"), firstYear: 7000 }), // advisor
+    L({ sellerKind: "other", sellerKey: "m1", sellerName: "Manager", stage: "closed", wonAt: new Date("2026-12-11T15:00:00Z"), firstYear: 50000 }),
+  ]));
   const vero = r.compare.find((c) => c.branch === "vero")!;
-  assert.equal(vero.lySource, "mbr_prorated");
-  assert.equal(vero.lyMtd, 5200); // 6200 × 26/31
-  assert.equal(r.compare.find((c) => c.branch === "stuart")!.lyMtd, null);
+  assert.equal(vero.teamMtd, 7000); assert.equal(vero.allMtd, 57000);
+  assert.equal(vero.pctOfGoal, 70); // 7,000 of the 10,000 advisor goal — the manager's sale is not counted
+  assert.ok(Math.abs(r.pace - 26 / 31) < 1e-9);
+  assert.equal(vero.goalStatus, "watch"); // 70% vs 84% of the month gone → within 80% of pace
+  const early = buildScorecard(input([L({ stage: "closed", wonAt: new Date("2026-12-02T15:00:00Z"), firstYear: 3300 })], { now: new Date("2026-12-10T17:00:00Z") }));
+  assert.equal(early.compare.find((c) => c.branch === "vero")!.goalStatus, "on"); // 33% on the 10th is on pace
+  assert.equal(early.compare.find((c) => c.branch === "stuart")!.goalStatus, "behind");
+  assert.equal(r.compareTotal.pctOfGoal, Math.round((7000 / 15000) * 1000) / 10);
+});
+
+test("budgets: the company budget is not built from only some branches", () => {
+  const r = buildScorecard(input([]));
+  assert.equal(r.compare.find((c) => c.branch === "vero")!.budget, 20000);
+  assert.equal(r.compareTotal.budget, null);
 });
 
 test("a past month uses the whole month", () => {

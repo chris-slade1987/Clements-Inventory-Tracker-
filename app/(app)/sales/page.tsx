@@ -127,7 +127,7 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
   const slFresh = slLive ? await smarterLaunchFreshness() : null;
   // Sales scorecard (Howard 2026-12-26): same visibility as Agreements — an advisor's
   // view loads advisor sales only, and never another advisor's customer names.
-  const scorecard = await loadSalesScorecard({ periodKey, branch, kinds: advisorView ? ["advisor"] : ["advisor", "other", "unmatched"] });
+  const scorecard = await loadSalesScorecard({ periodKey, branch, kinds: advisorView ? ["advisor"] : ["advisor", "other", "unmatched"], advisorView });
   const superAdmin = isSuperAdmin(user);
   const toMatch = superAdmin ? await unmatchedSellers() : [];
   const matchEmployees = toMatch.length ? await prisma.employee.findMany({ where: { status: "active" }, select: { id: true, name: true }, orderBy: { name: "asc" } }) : [];
@@ -373,27 +373,30 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
       <SalesScorecard
         rep={scorecard}
         showCustomers={!advisorView}
+        advisorView={advisorView}
         nameFor={(r) => (r.kind === "advisor" && !r.key.startsWith("name:") ? <AdvisorName id={r.key} name={r.name} /> : <>{r.name}{r.kind !== "advisor" ? <span className="ml-1 text-[11px] font-normal text-muted">{r.kind === "unmatched" ? "· not matched" : "· other sales"}</span> : null}</>)}
       />
 
       {/* company summary — windowed & de-duplicated (goals-set lives in Team attainment).
           Closed is shown at TWO windows with explicit labels so the month figure in
           Team attainment / All branch sales can't be confused with the YTD figure. */}
-      <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      {/* Closed · YTD and Open pipeline are company-wide totals (every seller), so a
+          service advisor sees only the advisors' combined target (COO 2026-12-26). */}
+      <div className={`mb-3 grid grid-cols-1 gap-3 ${advisorView ? "" : "sm:grid-cols-3"}`}>
         <Tile label="Combined target · month" value={money(totals.target)} />
-        <Tile label="Closed · YTD" value={m(totals.closed)} />
-        <Tile label="Open pipeline" value={m(totals.pipeline)} />
+        {advisorView ? null : <Tile label="Closed · YTD" value={m(totals.closed)} />}
+        {advisorView ? null : <Tile label="Open pipeline" value={m(totals.pipeline)} />}
       </div>
       {/* Reconciliation legend (B1/C3): the three "sales/closed" numbers across the
           sales screens measure different things — spell out source + window. */}
-      <div className="mb-6 rounded-xl border border-line bg-black/[0.015] px-4 py-3 text-[11px] leading-relaxed text-muted">
+      {advisorView ? <div className="mb-6" /> : <div className="mb-6 rounded-xl border border-line bg-black/[0.015] px-4 py-3 text-[11px] leading-relaxed text-muted">
         <div className="mb-1 font-semibold uppercase tracking-wide text-muted">How the closed numbers line up</div>
         <ul className="space-y-0.5">
           <li><span className="font-medium text-ink">Closed · this month</span> (Team attainment, Agreements, leaderboard) = {slLive ? <>first-year revenue of agreements signed in {pLabel}, from SmarterLaunch</> : <>advisor funnel closes for {pLabel}, from the sales feed / manual funnel entry</>}.</li>
           <li><span className="font-medium text-ink">Closed · YTD</span> (above) = year-to-date won revenue from the sales feed ({actuals.connected ? "live" : "awaiting connection"}).</li>
-          <li><span className="font-medium text-ink">New sales</span> on {advisorView ? "Company sales & cancellations" : <Link href="/management/sales" className="text-brand-700 hover:underline">Company sales &amp; cancellations</Link>} is the MBR-reported figure (month or YTD per that page&rsquo;s toggle) and <span className="font-medium text-ink">Sales Center &ldquo;sold&rdquo;</span> there is WorkWave annualized value — neither equals the advisor closes here.</li>
+          <li><span className="font-medium text-ink">New sales</span> on <Link href="/management/sales" className="text-brand-700 hover:underline">Company sales &amp; cancellations</Link> is the MBR-reported figure (month or YTD per that page&rsquo;s toggle) and <span className="font-medium text-ink">Sales Center &ldquo;sold&rdquo;</span> there is WorkWave annualized value — neither equals the advisor closes here.</li>
         </ul>
-      </div>
+      </div>}
 
       {/* ───────── SmarterLaunch agreements — signed + outstanding ───────── */}
       {slLive ? (
@@ -543,7 +546,7 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
                     <th className="px-4 py-2 font-medium">Branch</th>
                     <th className="px-3 py-2 text-right font-medium">Advisors</th>
                     <th className="px-3 py-2 text-right font-medium">Target (month)</th>
-                    <th className="px-3 py-2 text-right font-medium">Closed (YTD)</th>
+                    {advisorView ? null : <th className="px-3 py-2 text-right font-medium">Closed (YTD)</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -554,7 +557,7 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
                       </td>
                       <td className="px-3 py-2 text-right tabular-nums text-muted">{b.withGoal}/{b.advisors} set</td>
                       <td className="px-3 py-2 text-right font-medium tabular-nums">{money(b.target)}</td>
-                      <td className="px-3 py-2 text-right tabular-nums text-muted">{m(b.closed)}</td>
+                      {advisorView ? null : <td className="px-3 py-2 text-right tabular-nums text-muted">{m(b.closed)}</td>}
                     </tr>
                   ))}
                 </tbody>
@@ -601,7 +604,7 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
 
           <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-muted">
             {!advisorView ? <Link href="/management/sales" className="font-medium text-brand-700 hover:underline">Open Company sales &amp; cancellations →</Link> : null}
-            <span>Closed = year-to-date won revenue from the sales feed. Per-branch and per-advisor pipeline detail arrives with the full sales API.</span>
+            <span>Closed = year-to-date won revenue from the sales feed.{advisorView ? "" : " Per-branch and per-advisor pipeline detail arrives with the full sales API."}</span>
           </div>
         </>
       )}

@@ -10,6 +10,8 @@ export type { ScReport } from "@/lib/sales-scorecard-core";
 export type ScSellerKind = "advisor" | "other" | "unmatched";
 
 const DAY = 864e5;
+/** First day Canopy holds sales history: SmarterLaunch went live (and Sales Center's November load). */
+export const SALES_HISTORY_FROM = (process.env.SMARTERLAUNCH_HISTORY_START || "2026-11-01").slice(0, 10);
 function monthRange(key: string) {
   const [y, m] = key.split("-").map(Number);
   return { gte: new Date(Date.UTC(y, m - 1, 1) - DAY), lt: new Date(Date.UTC(y, m, 1) + 2 * DAY) };
@@ -25,7 +27,7 @@ function parseServices(raw: string | null): string[] | null {
  * technicians', managers' and leadership's sales never reach it (same rule as the
  * Agreements panel). `branch` pins a branch-locked manager to their branch.
  */
-export async function loadSalesScorecard(opts: { periodKey: string; branch?: string | null; kinds: ScSellerKind[]; now?: Date }): Promise<ScReport> {
+export async function loadSalesScorecard(opts: { periodKey: string; branch?: string | null; kinds: ScSellerKind[]; advisorView?: boolean; now?: Date }): Promise<ScReport> {
   await ensureSalesCenterImports();
   const [y, m] = opts.periodKey.split("-").map(Number);
   const lyKey = `${y - 1}-${String(m).padStart(2, "0")}`;
@@ -62,13 +64,14 @@ export async function loadSalesScorecard(opts: { periodKey: string; branch?: str
   const { rows: funnel } = await teamFunnel(opts.periodKey, opts.branch ?? null);
   const goalsByBranch: Record<string, number> = {};
   for (const r of funnel) if (r.advisor.branch && r.goal > 0) goalsByBranch[r.advisor.branch] = (goalsByBranch[r.advisor.branch] ?? 0) + r.goal;
+  // MBR budgets are branch figures: never loaded for a service advisor (COO 2026-12-26).
   const budgetByBranch: Record<string, number | null> = {};
-  const lyMbrByBranch: Record<string, number | null> = {};
-  await Promise.all(branches.map(async (b) => {
-    const [thisYear, lastYear] = await Promise.all([branchKpiMonthly(b, y, "new_sales").catch(() => []), branchKpiMonthly(b, y - 1, "new_sales").catch(() => [])]);
-    budgetByBranch[b] = thisYear[m - 1]?.target ?? null;
-    lyMbrByBranch[b] = lastYear[m - 1]?.actual ?? null;
-  }));
+  if (!opts.advisorView) {
+    await Promise.all(branches.map(async (b) => {
+      const thisYear = await branchKpiMonthly(b, y, "new_sales").catch(() => []);
+      budgetByBranch[b] = thisYear[m - 1]?.target ?? null;
+    }));
+  }
 
-  return buildScorecard({ periodKey: opts.periodKey, leads, goalsByBranch, budgetByBranch, lyMbrByBranch, branches, now: opts.now });
+  return buildScorecard({ periodKey: opts.periodKey, leads, goalsByBranch, budgetByBranch, lyCoverageFrom: SALES_HISTORY_FROM, branches, now: opts.now });
 }

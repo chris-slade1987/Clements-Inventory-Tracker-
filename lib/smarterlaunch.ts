@@ -793,13 +793,14 @@ export async function upsertLead(norm: NormalizedLead, maps: AdvisorMaps): Promi
     lat: norm.lat,
     lng: norm.lng,
     stage: norm.stage,
-    channel: norm.channel,
-    provided: norm.provided,
     value: norm.value,
     customerUuid: norm.customerUuid,
     proposalStatus: norm.proposalStatus,
-    referralSource: norm.referralSource,
     origin: "smarterlaunch",
+    // Referral source (and the channel / provided flag derived from it) is written only
+    // when this payload carries one, so an update without it never wipes a source
+    // already captured (COO 2026-12-26). A new lead without one keeps the defaults.
+    ...(norm.referralSource ? { referralSource: norm.referralSource, channel: norm.channel, provided: norm.provided } : {}),
     // Only write deal fields the payload actually carried, so a partial webhook
     // never blanks a value captured earlier.
     ...(norm.wonAt ? { wonAt: norm.wonAt } : {}),
