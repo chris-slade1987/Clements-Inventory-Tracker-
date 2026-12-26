@@ -727,7 +727,7 @@ const getSales: CopilotTool = {
   schema: {
     name: "get_sales",
     description:
-      "SALES TEAM performance from SmarterLaunch (hourly) + the advisors' monthly goals. view='team' (default) → per service advisor: leads → proposals → deals → closed $ vs their $ goal, pace (on / watch / behind) and projected month-end close, close rates (lead→proposal, proposal→close), the funnel's weak link, change vs last month; totals by branch; signed agreements (count, first-year $, annual recurring $, Sales Center November history) and outstanding proposals (count, value, expiring soon); plus OTHER sales by technicians / managers / leadership where the caller may see them; plus the SALES SCORECARD: this year vs last year month-to-date by branch with % of goal and % of last year, closing % and average sale by salesperson / branch / company, services sold and who is bundling, and referral sources incl. how many leads have none entered. view='me' → a service advisor's own month: goal, closed so far, pace and projection, company/branch rank, own agreements. month='YYYY-MM' looks back at an earlier month. Use for 'how's the sales team doing this month?', 'who's behind pace?', 'compare Maria and Josh', 'what did Stuart close in October vs goal?', 'what's our close rate?', 'am I on track?'. Branch managers are pinned to their branch; service advisors see the advisor team only (never other sales).",
+      "SALES TEAM performance from SmarterLaunch (hourly) + the advisors' monthly goals. view='team' (default) → per service advisor: leads → proposals → deals → closed $ vs their $ goal, pace (on / watch / behind) and projected month-end close, close rates (lead→proposal, proposal→close), the funnel's weak link, change vs last month; totals by branch; signed agreements (count, first-year $, annual recurring $, Sales Center November history) and outstanding proposals (count, value, expiring soon); plus OTHER sales by technicians / managers / leadership where the caller may see them; plus the SALES SCORECARD: this year vs last year month-to-date by branch with % of goal and % of last year, closing % and average sale by salesperson / branch / company, services sold and who is bundling, and referral sources incl. how many leads have none entered. view='me' → a service advisor's own month: goal, closed so far, pace and projection, company/branch rank, own agreements. month='YYYY-MM' looks back at an earlier month. Use for 'how's the sales team doing this month?', 'who's behind pace?', 'compare Maria and Josh', 'what did Stuart close in October vs goal?', 'what's our close rate?', 'am I on track?'. Branch managers see every branch (read-only); service advisors see the advisor team only — advisors' own goals and actuals, never branch/company totals, budgets or other sellers' sales.",
     input_schema: {
       type: "object",
       properties: {
@@ -773,7 +773,7 @@ const getSales: CopilotTool = {
     const denied = gate(ctx, "sales-team", "me-sales");
     if (denied) return denied;
     if (!canViewSales(u)) return { error: "The Sales Team hub is for the Sales Director, admins, branch managers and service advisors." };
-    const locked = branchLocked(u) && !advisorView;
+    const locked = false; // COO 2026-12-26: branch managers see every branch in the sales module
     const branch = locked ? u.branch : validBranch(input.branch);
     // Other (non-advisor) sales: never for service advisors (the page doesn't load those rows).
     const showOther = !advisorView && (ctx.superadmin || hasAccess(ctx.grants, "sales-other"));

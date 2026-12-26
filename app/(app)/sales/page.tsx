@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { PageHeader, Card, EmptyState } from "@/components/ui";
-import { requireUser, canManageSales, canViewSales, branchLocked, isServiceAdvisor, isSuperAdmin } from "@/lib/auth";
+import { requireUser, canManageSales, canViewSales, isServiceAdvisor, isSuperAdmin } from "@/lib/auth";
 import { agreementsSummary, unmatchedSellers, smarterLaunchFreshness } from "@/lib/sales-agreements";
 import SalesAgreementsPanel from "@/components/SalesAgreementsPanel";
 import SellerMatchList from "@/components/SellerMatchList";
@@ -51,7 +51,7 @@ const ICONS = {
 export default async function SalesTeamPage({ searchParams }: { searchParams: Promise<{ branch?: string; range?: string; from?: string; to?: string; month?: string }> }) {
   const user = await requireUser();
   if (!canViewSales(user)) redirect("/me");
-  // Branch managers get a READ-ONLY view scoped to their own branch's advisors;
+  // Branch managers get a READ-ONLY view of every branch (COO 2026-12-26);
   // admins / the Sales Director manage everything cross-branch.
   const canManage = canManageSales(user);
   // Service advisors (COO 2026-11-21): the whole team, every branch, read-only — no
@@ -59,7 +59,9 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
   // goal sheet (it carries their private notes to the director). Their own name
   // links to their own page.
   const advisorView = isServiceAdvisor(user);
-  const locked = branchLocked(user) && !advisorView;
+  // COO 2026-12-26: nobody is pinned to a branch here — branch managers see every branch
+  // (branch filter, default All branches); service advisors see the whole advisor team.
+  const locked = false;
   const sheetHref = (id: string): string | null =>
     advisorView ? (id === user.employeeId ? "/me/sales" : null) : `/sales/${id}`;
   const AdvisorName = ({ id, name }: { id: string; name: string }) => {

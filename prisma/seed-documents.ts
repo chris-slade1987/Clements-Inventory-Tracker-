@@ -45,7 +45,8 @@ const DOCS: DocSeed[] = [
     audience: "manager",
     file: "manager-manual.md",
     summary: "Manager-only operating reference, reconciled against what the Clements Command & Control portal does today.",
-    effective: "Version 98 · Last updated December 26, 2026",
+    effective: "Version 99 · Last updated December 26, 2026",
+    // v99: Branch managers see every branch in the sales module (Sales Team hub, Other sales, advisor pages, Canopy). (Label only.)
     // v98: Sales scorecard — like-for-like % of goal (pace-colored), last year "Data unavailable" before Nov 2026; what service advisors see on the Sales Team hub. (Label only.)
     // v97: Sales Team → Sales scorecard (TY vs LY by branch, closing %, average sale, services, bundling, referral sources). (Label only.)
     // v96: Inventory Administration → Data Review — read-only inventory data audit for super admins. (Label only.)

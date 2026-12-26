@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { PageHeader } from "@/components/ui";
-import { requireUser, canManageSales, canViewSales, branchLocked, isServiceAdvisor } from "@/lib/auth";
+import { requireUser, canManageSales, canViewSales, isServiceAdvisor } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import GoalPlanner from "@/components/GoalPlanner";
 import SalesFunnelCard from "@/components/SalesFunnelCard";
@@ -24,8 +24,8 @@ export default async function AdvisorGoalPage({ params }: { params: Promise<{ id
 
   const emp = await prisma.employee.findUnique({ where: { id }, select: { id: true, name: true, branch: true } });
   if (!emp) notFound();
-  // Branch managers may only open their OWN branch's advisors, read-only.
-  if (branchLocked(user) && emp.branch !== user.branch) redirect("/sales");
+  // Branch managers may open any branch's advisors, read-only (COO 2026-12-26: branch
+  // managers see every branch in the sales module).
   const canManage = canManageSales(user);
 
   const periodKey = currentPeriodKey();
