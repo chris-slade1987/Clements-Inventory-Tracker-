@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { BRANCHES } from "@/lib/management";
 import { LEAD_CHANNELS } from "@/lib/sales-leads";
+import { leadBranch } from "@/lib/sales-branch-fix";
 
 /**
  * SmarterLaunch API connector (v1) — server-side.
@@ -772,7 +773,9 @@ function pickNumOrNull(o: Record<string, unknown>, keys: string[]): number | nul
 export async function upsertLead(norm: NormalizedLead, maps: AdvisorMaps): Promise<string> {
   const seller = matchAdvisor(maps, norm.advisorEmail ?? undefined, norm.sellerName ?? norm.advisorName ?? undefined);
   const sellerKind = seller ? (seller.isAdvisor ? "advisor" : "other") : "unmatched";
-  const branch = mapBranch(norm.locationUuid ?? undefined, norm.locationName ?? undefined) ?? seller?.branch ?? null;
+  // A service advisor's sale counts for the advisor's own branch (where their goal is
+  // counted); others by SmarterLaunch location, else the seller's branch (COO 2026-12-26).
+  const branch = leadBranch(seller ?? null, mapBranch(norm.locationUuid ?? undefined, norm.locationName ?? undefined));
   const neighborhood = norm.city || (norm.zip ? `ZIP ${norm.zip}` : null);
 
   const data = {
