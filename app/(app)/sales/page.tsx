@@ -26,6 +26,8 @@ import { AchievementBar, ProgressRing, rampColor, encouragement, rankMedal } fro
 import { buildSalesAttention, applyDismissals } from "@/lib/needs-attention";
 import { buildSalesRhythm } from "@/lib/rhythm";
 import RhythmRibbon from "@/components/RhythmRibbon";
+import SalesScorecard from "@/components/SalesScorecard";
+import { loadSalesScorecard } from "@/lib/sales-scorecard";
 
 export const dynamic = "force-dynamic";
 
@@ -123,6 +125,9 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
     detailLimit: advisorView ? 0 : 25,
   });
   const slFresh = slLive ? await smarterLaunchFreshness() : null;
+  // Sales scorecard (Howard 2026-12-26): same visibility as Agreements — an advisor's
+  // view loads advisor sales only, and never another advisor's customer names.
+  const scorecard = await loadSalesScorecard({ periodKey, branch, kinds: advisorView ? ["advisor"] : ["advisor", "other", "unmatched"] });
   const superAdmin = isSuperAdmin(user);
   const toMatch = superAdmin ? await unmatchedSellers() : [];
   const matchEmployees = toMatch.length ? await prisma.employee.findMany({ where: { status: "active" }, select: { id: true, name: true }, orderBy: { name: "asc" } }) : [];
@@ -363,6 +368,13 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
           </Card>
         </div>
       ) : null}
+
+      {/* ───────── Sales scorecard — TY vs LY, closing %, average sale, services, referrals ───────── */}
+      <SalesScorecard
+        rep={scorecard}
+        showCustomers={!advisorView}
+        nameFor={(r) => (r.kind === "advisor" && !r.key.startsWith("name:") ? <AdvisorName id={r.key} name={r.name} /> : <>{r.name}{r.kind !== "advisor" ? <span className="ml-1 text-[11px] font-normal text-muted">{r.kind === "unmatched" ? "· not matched" : "· other sales"}</span> : null}</>)}
+      />
 
       {/* company summary — windowed & de-duplicated (goals-set lives in Team attainment).
           Closed is shown at TWO windows with explicit labels so the month figure in

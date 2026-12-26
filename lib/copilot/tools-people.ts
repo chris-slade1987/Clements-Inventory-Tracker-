@@ -1,4 +1,5 @@
 import "server-only";
+import { loadSalesScorecard } from "@/lib/sales-scorecard";
 import { prisma } from "@/lib/prisma";
 import { branchLocked, canManageSales, canViewSales, isServiceAdvisor, isSuperAdmin, scopedBranch } from "@/lib/auth";
 import { hasAccess } from "@/lib/access-catalog";
@@ -726,7 +727,7 @@ const getSales: CopilotTool = {
   schema: {
     name: "get_sales",
     description:
-      "SALES TEAM performance from SmarterLaunch (hourly) + the advisors' monthly goals. view='team' (default) → per service advisor: leads → proposals → deals → closed $ vs their $ goal, pace (on / watch / behind) and projected month-end close, close rates (lead→proposal, proposal→close), the funnel's weak link, change vs last month; totals by branch; signed agreements (count, first-year $, annual recurring $, Sales Center November history) and outstanding proposals (count, value, expiring soon); plus OTHER sales by technicians / managers / leadership where the caller may see them. view='me' → a service advisor's own month: goal, closed so far, pace and projection, company/branch rank, own agreements. month='YYYY-MM' looks back at an earlier month. Use for 'how's the sales team doing this month?', 'who's behind pace?', 'compare Maria and Josh', 'what did Stuart close in October vs goal?', 'what's our close rate?', 'am I on track?'. Branch managers are pinned to their branch; service advisors see the advisor team only (never other sales).",
+      "SALES TEAM performance from SmarterLaunch (hourly) + the advisors' monthly goals. view='team' (default) → per service advisor: leads → proposals → deals → closed $ vs their $ goal, pace (on / watch / behind) and projected month-end close, close rates (lead→proposal, proposal→close), the funnel's weak link, change vs last month; totals by branch; signed agreements (count, first-year $, annual recurring $, Sales Center November history) and outstanding proposals (count, value, expiring soon); plus OTHER sales by technicians / managers / leadership where the caller may see them; plus the SALES SCORECARD: this year vs last year month-to-date by branch with % of goal and % of last year, closing % and average sale by salesperson / branch / company, services sold and who is bundling, and referral sources incl. how many leads have none entered. view='me' → a service advisor's own month: goal, closed so far, pace and projection, company/branch rank, own agreements. month='YYYY-MM' looks back at an earlier month. Use for 'how's the sales team doing this month?', 'who's behind pace?', 'compare Maria and Josh', 'what did Stuart close in October vs goal?', 'what's our close rate?', 'am I on track?'. Branch managers are pinned to their branch; service advisors see the advisor team only (never other sales).",
     input_schema: {
       type: "object",
       properties: {
@@ -776,9 +777,10 @@ const getSales: CopilotTool = {
     const branch = locked ? u.branch : validBranch(input.branch);
     // Other (non-advisor) sales: never for service advisors (the page doesn't load those rows).
     const showOther = !advisorView && (ctx.superadmin || hasAccess(ctx.grants, "sales-other"));
-    const [{ rows, totals }, agr] = await Promise.all([
+    const [{ rows, totals }, agr, sc] = await Promise.all([
       teamFunnel(periodKey, branch),
       agreementsSummary({ periodKey, branch, kinds: showOther ? ["advisor", "other", "unmatched"] : ["advisor"], detailLimit: 0 }),
+      loadSalesScorecard({ periodKey, branch, kinds: showOther ? ["advisor", "other", "unmatched"] : ["advisor"] }),
     ]);
     const fresh = await smarterLaunchFreshness().catch(() => null);
     const prevTotal = rows.reduce((s, r) => s + r.prevClosed, 0);
@@ -824,6 +826,26 @@ const getSales: CopilotTool = {
         grandClosed: showOther ? Math.round(totals.grandClosed) : undefined,
       },
       unmatchedSmarterLaunchSellers: unmatched.length ? unmatched.slice(0, 10) : undefined,
+      // Sales scorecard (Howard 2026-12-26) — the same numbers as the page's scorecard.
+      scorecard: {
+        thisYearVsLastYear: {
+          window: sc.isCurrent ? `${sc.month} days 1-${sc.throughDay}` : `${sc.month} full month`, lastYearMonth: sc.lyMonth,
+          byBranch: [...sc.compare, ...(sc.compare.length > 1 ? [sc.compareTotal] : [])].map((c) => ({
+            branch: c.branch === "company" ? "Company" : branchLabel(c.branch), thisYear: Math.round(c.tyMtd), signed: c.tySigned,
+            goal: c.goal || null, pctOfGoal: c.pctOfGoal, lastYear: c.lyMtd == null ? null : Math.round(c.lyMtd),
+            lastYearSource: c.lySource === "leads" ? "SmarterLaunch" : c.lySource === "mbr_prorated" ? "MBR new sales, prorated to the same day" : "none loaded",
+            pctOfLastYear: c.pctOfLy, mbrBudget: c.budget,
+          })),
+        },
+        closingAndAverage: {
+          company: { proposalsSent: sc.company.sent, signedOfSent: sc.company.sentSigned, closingPct: sc.company.closingPct, signed: sc.company.signed, firstYear: Math.round(sc.company.firstYear), avgSale: sc.company.avgSale },
+          byBranch: sc.branches.map((b) => ({ branch: branchLabel(b.key), proposalsSent: b.sent, closingPct: b.closingPct, signed: b.signed, firstYear: Math.round(b.firstYear), avgSale: b.avgSale, bundledPct: b.bundlePct, referralMissing: b.referralMissing })),
+          bySalesperson: sc.sellers.slice(0, 25).map((r) => ({ name: r.name, kind: r.kind, proposalsSent: r.sent, closingPct: r.closingPct, signed: r.signed, firstYear: Math.round(r.firstYear), avgSale: r.avgSale, bundled: r.bundled, withServices: r.withServices, bundledPct: r.bundlePct, referralMissing: r.referralMissing })),
+        },
+        servicesSold: { lines: sc.lines, topServices: sc.services.slice(0, 12).map((x) => ({ name: x.name, deals: x.deals })), signedWithServiceDetail: sc.servicesCaptured, signedWithoutServiceDetail: sc.servicesMissing },
+        referralSources: { leadsThisMonth: sc.referralLeads, notEntered: sc.referralMissingCount, bySource: sc.referral },
+        definitions: "Closing % = of proposals sent this month, the share signed so far. Average sale = first-year $ ÷ agreements signed. Bundled = signed agreements with 2+ service lines (pest, lawn, termite, mosquito, rodent) of those with service detail. Sales goal = Σ the branch's advisor goal sheets.",
+      },
       note: "Pace: on = at/above the month-elapsed share of goal, watch = within 80%, behind = below. Closed $ is first-year value of signed agreements; Sales Center deals are the November WorkWave history. Proposal close rate = deals ÷ proposals this month, so it can exceed 100% when deals close on earlier months' proposals. " + (showOther ? "Other sales = technicians, branch managers, leadership and unmatched SmarterLaunch sellers." : "Other (non-advisor) sales are not part of your view."),
     };
   },

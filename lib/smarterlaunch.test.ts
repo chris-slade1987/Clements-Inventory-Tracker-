@@ -93,3 +93,23 @@ test("months are Eastern time; a sale counts in the month it was signed", () => 
   assert.equal(sentMonth({ ...base, stage: "lead" }), null);
   assert.equal(firstYear({ firstYearValue: null, value: 500 }), 500);
 });
+
+// Howard 2026-12-26: referral source arriving as a plain string, and services.
+test("a plain-string referral source is kept (it used to fall into Other)", () => {
+  const n = normalizeProposal({ ...SENT, referral_source: "Google Search" })!;
+  assert.equal(n.referralSource, "Google Search");
+  assert.equal(n.channel, "google");
+  const o = normalizeProposal({ ...SENT, referral_source: { name: "Customer Referral" } })!;
+  assert.equal(o.referralSource, "Customer Referral");
+  assert.equal(o.channel, "referral");
+  assert.equal(normalizeProposal({ ...SENT })!.referralSource, null);
+});
+
+test("services come from the service_plan include; unselected plans are skipped; none = null", () => {
+  const n = normalizeProposal({ ...SENT, service_plan: [{ name: "Quarterly Pest Control" }, { service_plan: { name: "Lawn Care Program" } }, { name: "Mosquito", is_selected: false }] })!;
+  assert.deepEqual(n.services, ["Quarterly Pest Control", "Lawn Care Program"]);
+  const one = normalizeProposal({ ...SENT, service_plan: { title: "Termite Bait System" } })!;
+  assert.deepEqual(one.services, ["Termite Bait System"]);
+  assert.deepEqual(normalizeProposal({ ...SENT, tags: ["Pest", "pest", "Lawn"] })!.services, ["Pest", "Lawn"]);
+  assert.equal(normalizeProposal({ ...SENT })!.services, null);
+});

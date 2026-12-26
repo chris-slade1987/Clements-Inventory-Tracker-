@@ -31,7 +31,7 @@ type ImportFile = { period: string; source: string; note: string; closedAt: stri
 
 const FILES: ImportFile[] = [nov2026 as ImportFile];
 const REV_KEY = "salescenter_import_rev";
-const REV = "2026-11:v1";
+const REV = "2026-11:v2"; // v2: services captured on their own field (Howard 2026-12-26)
 
 function matchSeller(maps: AdvisorMaps, f: ImportFile, name: string) {
   for (const n of [name, ...(f.sellerAliases[name] ?? [])]) {
@@ -59,6 +59,7 @@ export async function loadSalesCenterImports(): Promise<{ deals: number; months:
         sellerEmployeeId: seller?.id ?? null,
         sellerName: d.seller,
         customerName: d.services ? `${d.customer} — ${d.services}` : d.customer,
+        services: JSON.stringify(d.services ? d.services.split(",").map((x) => x.trim()).filter(Boolean) : []),
         branch: mapBranch(undefined, d.branchRaw) ?? d.branch,
         stage: "closed",
         channel: "other",

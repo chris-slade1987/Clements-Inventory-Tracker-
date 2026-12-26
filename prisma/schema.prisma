@@ -1852,6 +1852,11 @@ model SalesLead {
   sentAt           DateTime? @map("sent_at") // first_sent_at
   firstYearValue   Float?    @map("first_year_value") // first_year_revenue
   quotedValue      Float?    @map("quoted_value") // open quote: selected + not-yet-selected initial $
+  // Services on the proposal (COO 2026-12-26, Howard: "show tags so we can see what
+  // services are being sold" + "who is bundling services"). JSON array of service /
+  // plan names from SmarterLaunch (service_plan include) or the Sales Center export.
+  // null = not captured yet (shown as "Not captured"), never treated as "no services".
+  services         String?
 
   origin    String   @default("manual") // "manual" | "demo" | "smarterlaunch"
   createdAt DateTime @default(now()) @map("created_at") // when the lead came in (drives date-range filters)

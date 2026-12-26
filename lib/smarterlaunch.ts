@@ -62,7 +62,10 @@ const BASE = (process.env.SMARTERLAUNCH_API_BASE || "https://api.smarterlaunch.c
 // acceptance fields now.
 const INCLUDE_FIELDS =
   process.env.SMARTERLAUNCH_INCLUDE_FIELDS ||
-  "first_year_revenue,annual_revenue,initial_billing_amount,declined_initial_billing_amount,is_accepted_signed,signed_at,expire_at";
+  "first_year_revenue,annual_revenue,initial_billing_amount,declined_initial_billing_amount,is_accepted_signed,signed_at,expire_at,service_plan";
+// service_plan added COO 2026-12-26 (Howard: what services are sold / who bundles).
+// Only the plan itself — not forms, drawings, settings or proposalVersions, which
+// were what made the old superset ~100 KB a proposal.
 // SmarterLaunch validates include_fields as an ARRAY (400 "The include fields must
 // be an array." otherwise), so we send it as repeated include_fields[] params.
 const INCLUDE_FIELDS_ARR = INCLUDE_FIELDS.split(",").map((s) => s.trim()).filter(Boolean);
@@ -274,15 +277,26 @@ export async function fetchProposalsPage(opts: {
   // send one — default to the last DEFAULT_RANGE_DAYS on DEFAULT_RANGE_TYPE.
   const end = opts.dateRangeEnd ?? ymd(new Date());
   const start = opts.dateRangeStart ?? ymd(new Date(Date.now() - DEFAULT_RANGE_DAYS * 864e5));
-  const data = await apiGet<unknown>("/proposals", {
+  const params = {
     page: opts.page ?? 1,
     page_size: opts.pageSize ?? 50,
     date_range_start: start,
     date_range_end: end,
     date_range_type: opts.dateRangeType ?? DEFAULT_RANGE_TYPE,
     sort_by: opts.sortBy ?? "created_at",
-    include_fields: opts.includeFields ?? INCLUDE_FIELDS_ARR,
-  });
+  };
+  const include = opts.includeFields ?? INCLUDE_FIELDS_ARR;
+  let data: unknown;
+  try {
+    data = await apiGet<unknown>("/proposals", { ...params, include_fields: include });
+  } catch (e) {
+    // Service plans make each proposal bigger (added 2026-12-26). If a page with them
+    // fails for any reason other than a rate limit, fetch it once without them, so the
+    // sync never stalls on the extra detail (those proposals just have no services yet).
+    if (e instanceof SmarterLaunchRateLimitError || !include.includes("service_plan")) throw e;
+    console.warn("[smarterlaunch] page with service_plan failed; retrying without it");
+    data = await apiGet<unknown>("/proposals", { ...params, include_fields: include.filter((f) => f !== "service_plan") });
+  }
   return normalizeList(data, opts.page ?? 1, opts.pageSize ?? 50);
 }
 
@@ -555,6 +569,7 @@ export type NormalizedLead = {
   sentAt: Date | null; // first_sent_at
   firstYearValue: number | null; // first_year_revenue
   quotedValue: number | null; // open quote $ (first-year if priced, else initial + not-yet-selected)
+  services: string[] | null; // service / plan names on the proposal (null = payload carried none)
 };
 
 /** A date field, or null when absent/unparseable. */
@@ -609,9 +624,15 @@ export function normalizeProposal(
   const accepted = pickBool(proposal, ["is_accepted_signed"]) ?? pickBool(latest, ["is_accepted_signed"]);
 
   // Referral source -> channel.
-  const refObj = asObj(proposal["referral_source"]) ?? asObj(customer?.["referral_source"] ?? null);
+  // The source can arrive as an object ({name}) or a plain string, on the proposal or
+  // its customer (COO 2026-12-26: a plain-string referral_source was being dropped, so
+  // every lead fell into "Other").
+  const refObj = asObj(proposal["referral_source"]) ?? asObj(customer?.["referral_source"] ?? null) ?? asObj(proposal["lead_source"]);
   const referralSource =
-    pickStr(refObj, ["name", "label", "description"]) ?? pickStr(proposal, ["referral_source_name", "referralSource"]) ?? null;
+    pickStr(refObj, ["name", "label", "description", "display_name", "title"]) ??
+    pickStr(proposal, ["referral_source", "referral_source_name", "referralSource", "lead_source", "lead_source_name", "customer_referral_source", "source_name"]) ??
+    pickStr(customer, ["referral_source", "referral_source_name", "lead_source"]) ??
+    null;
 
   // Assigned user (advisor) -> email/name.
   const user = asObj(proposal["assigned_user"]) ?? asObj(proposal["referral_user"]) ?? asObj(proposal["user"]);
@@ -688,7 +709,47 @@ export function normalizeProposal(
     sentAt: sentAt && !Number.isNaN(sentAt.getTime()) ? sentAt : null,
     firstYearValue,
     quotedValue,
+    services: extractServices(proposal),
   };
+}
+
+const SERVICE_NAME_KEYS = ["name", "title", "service_name", "plan_name", "display_name", "label", "service_plan_name"];
+/**
+ * Service / plan names on a proposal: the `service_plan` include (object or array),
+ * `proposalServicePlans` / `saved_service_plans` if present, and any `tags`. Each item
+ * may be a string, an object with a name, or wrap a nested `service_plan` / `service`.
+ * Returns a de-duplicated list, or null when the payload carried none of these keys.
+ */
+export function extractServices(proposal: Record<string, unknown>): string[] | null {
+  const latest = asObj(proposal["latest_version"]);
+  const sources = ["service_plan", "service_plans", "proposalServicePlans", "proposal_service_plans", "saved_service_plans", "services", "tags"];
+  let sawKey = false;
+  const out: string[] = [];
+  const add = (v: string) => {
+    const t = v.replace(/\s+/g, " ").trim();
+    if (t && t.length <= 120 && !out.some((x) => x.toLowerCase() === t.toLowerCase())) out.push(t);
+  };
+  const walk = (v: unknown, depth: number) => {
+    if (depth > 3 || v == null) return;
+    if (typeof v === "string") { add(v); return; }
+    if (Array.isArray(v)) { for (const x of v) walk(x, depth + 1); return; }
+    const o = asObj(v);
+    if (!o) return;
+    // Skip plans the customer did not select, when the payload says so.
+    if (o["is_selected"] === false || o["selected"] === false) return;
+    const name = pickStr(o, SERVICE_NAME_KEYS);
+    if (name) add(name);
+    else for (const k of ["service_plan", "service", "plan", "items", "service_plans"]) if (k in o) walk(o[k], depth + 1);
+  };
+  for (const src of [proposal, latest]) {
+    if (!src) continue;
+    for (const k of sources) {
+      if (!(k in src)) continue;
+      sawKey = true;
+      walk(src[k], 0);
+    }
+  }
+  return sawKey ? out : null;
 }
 
 function pickNumOrNull(o: Record<string, unknown>, keys: string[]): number | null {
@@ -749,6 +810,7 @@ export async function upsertLead(norm: NormalizedLead, maps: AdvisorMaps): Promi
     ...(norm.recurringAnnualValue != null ? { recurringAnnualValue: norm.recurringAnnualValue } : {}),
     ...(norm.firstYearValue != null ? { firstYearValue: norm.firstYearValue } : {}),
     ...(norm.quotedValue != null ? { quotedValue: norm.quotedValue } : {}),
+    ...(norm.services ? { services: JSON.stringify(norm.services) } : {}),
   };
 
   const row = await prisma.salesLead.upsert({
@@ -795,7 +857,7 @@ export type SmarterLaunchSyncResult = {
 // v2 (COO 2026-11-30, "values look really light"): ranges on UPDATED date, not
 // created — a proposal created in October and signed in November is November
 // business, and a created-date pull never saw it.
-export const SL_HISTORY_KEY = "smarterlaunch:history_pull_v4"; // v4: ignore envelope total, page until empty
+export const SL_HISTORY_KEY = "smarterlaunch:history_pull_v5"; // v5 (2026-12-26): re-pull once to capture services + plain-string referral sources
 /** How far back the one-time history pull reaches (proposal created date). */
 // SmarterLaunch went live in November 2026 (COO 2026-11-30) — nothing earlier to pull.
 const HISTORY_START = process.env.SMARTERLAUNCH_HISTORY_START || "2026-11-01";
