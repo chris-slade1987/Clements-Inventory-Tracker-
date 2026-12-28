@@ -23,6 +23,9 @@ import type { TxnLine, ParsedPnl } from "@/lib/expenses/parse";
 // 2026-12 rev 2 — COO 2026-12-14: December QBO Dec 1–14 (accrual, run 12/14; txns 12/1–12/11),
 //                 reconciled to the Dec 1–14 P&L by Location at every location, + the 12/11
 //                 Paychex payroll ($154,835.36 gross, 48 people) as branch × department totals.
+// 2026-12 rev 3 — COO 2026-12-28: December QBO Dec 1–28 (accrual, run 12/28; txns 12/1–12/25), reconciled
+//                 to the Dec 1–28 P&L by Location at every location, + the 12/11 and 12/24 Paychex
+//                 payrolls (12/24: $140,018.69 gross, 48 people; ties to QBO journal P122426).
 const MONTHS = [
   () => import("@/prisma/data/expenses/2026-11.json"),
   () => import("@/prisma/data/expenses/2026-12.json"),

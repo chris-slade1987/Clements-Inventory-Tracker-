@@ -1,10 +1,21 @@
 {
- "source": "PestPac Service Setup List, Cancel Date 12/01–12/31/2026 (through 12/14), sorted by Branch, Cancel Reason — run 2026-12-14 7:57 AM (COO upload)",
- "fileName": "report_14_2.xls",
+ "source": "PestPac Service Setup List, Cancel Date 12/01–12/31/2026 (through 12/28), sorted by Branch, Cancel Reason — run 2026-12-28 10:29 AM (COO upload)",
+ "fileName": "report_34_1.xls",
  "startDate": "2026-12-01",
- "endDate": "2026-12-14",
+ "endDate": "2026-12-28",
  "periodKey": "2026-12",
  "rows": [
+  {
+   "branch": "naples",
+   "account": "120846",
+   "customer": "Brown, Aimee & Terry",
+   "serviceCode": "PC-EOM",
+   "chargeType": "",
+   "techCode": "403 JASON",
+   "serviceStart": "2023-09-12",
+   "reason": "MOVE-KEPT",
+   "total": 690
+  },
   {
    "branch": "naples",
    "account": "121334",
@@ -26,6 +37,28 @@
    "serviceStart": "2025-01-29",
    "reason": "MOVE-OUT",
    "total": 390
+  },
+  {
+   "branch": "naples",
+   "account": "125751",
+   "customer": "Blue Tango Gardening",
+   "serviceCode": "GR TURF",
+   "chargeType": "",
+   "techCode": "405 TYLER",
+   "serviceStart": "2025-06-01",
+   "reason": "NEW VENDOR",
+   "total": 248
+  },
+  {
+   "branch": "naples",
+   "account": "125751",
+   "customer": "Blue Tango Gardening",
+   "serviceCode": "IPM",
+   "chargeType": "",
+   "techCode": "405 TYLER",
+   "serviceStart": "2025-04-15",
+   "reason": "NEW VENDOR",
+   "total": 1680
   },
   {
    "branch": "naples",
@@ -73,39 +106,6 @@
   },
   {
    "branch": "naples",
-   "account": "123584",
-   "customer": "Jade Palms",
-   "serviceCode": "RODENT RENEWAL",
-   "chargeType": "",
-   "techCode": "36 YEARLY",
-   "serviceStart": "2025-02-06",
-   "reason": "NO REASON",
-   "total": 0
-  },
-  {
-   "branch": "naples",
-   "account": "123584",
-   "customer": "Jade Palms",
-   "serviceCode": "SEN-MONITOR",
-   "chargeType": "",
-   "techCode": "47 SENTR",
-   "serviceStart": "2025-02-14",
-   "reason": "NO REASON",
-   "total": 970
-  },
-  {
-   "branch": "naples",
-   "account": "123584",
-   "customer": "Jade Palms",
-   "serviceCode": "SEN-MONITOR",
-   "chargeType": "",
-   "techCode": "47 SENTR",
-   "serviceStart": "2025-05-14",
-   "reason": "NO REASON",
-   "total": 850
-  },
-  {
-   "branch": "naples",
    "account": "126477",
    "customer": "Forward, Maryann",
    "serviceCode": "PC-EOM",
@@ -114,6 +114,17 @@
    "serviceStart": "2025-08-11",
    "reason": "NO REASON",
    "total": 450
+  },
+  {
+   "branch": "naples",
+   "account": "121268",
+   "customer": "Borelli Construction",
+   "serviceCode": "RODENT RENEWAL",
+   "chargeType": "",
+   "techCode": "36 YEARLY",
+   "serviceStart": "2023-10-23",
+   "reason": "OTHER-CSR",
+   "total": 0
   },
   {
    "branch": "orlando",
@@ -147,6 +158,28 @@
    "serviceStart": "2021-12-21",
    "reason": "FINANCIAL",
    "total": 450
+  },
+  {
+   "branch": "orlando",
+   "account": "119166",
+   "customer": "Edwards, Naomi",
+   "serviceCode": "IPM",
+   "chargeType": "",
+   "techCode": "311 SAM",
+   "serviceStart": "2023-07-11",
+   "reason": "FINANCIAL",
+   "total": 474
+  },
+  {
+   "branch": "orlando",
+   "account": "119166",
+   "customer": "Edwards, Naomi",
+   "serviceCode": "PC-EOM",
+   "chargeType": "",
+   "techCode": "309 LUIS",
+   "serviceStart": "2023-07-11",
+   "reason": "FINANCIAL",
+   "total": 468
   },
   {
    "branch": "orlando",
@@ -205,6 +238,39 @@
   },
   {
    "branch": "orlando",
+   "account": "126993",
+   "customer": "Scarborough, Rich",
+   "serviceCode": "IPM",
+   "chargeType": "",
+   "techCode": "311 SAM",
+   "serviceStart": "2025-10-10",
+   "reason": "NEW VENDOR",
+   "total": 330
+  },
+  {
+   "branch": "orlando",
+   "account": "118120",
+   "customer": "Perez, Julieta",
+   "serviceCode": "I-SEN-ANNUAL",
+   "chargeType": "",
+   "techCode": "33 INVOICE",
+   "serviceStart": "2023-07-21",
+   "reason": "NO REASON",
+   "total": 374
+  },
+  {
+   "branch": "orlando",
+   "account": "118120",
+   "customer": "Perez, Julieta",
+   "serviceCode": "SEN-MONITOR",
+   "chargeType": "",
+   "techCode": "310 SARAH",
+   "serviceStart": "2023-07-21",
+   "reason": "NO REASON",
+   "total": 375
+  },
+  {
+   "branch": "orlando",
    "account": "127045",
    "customer": "Shah, Sohel",
    "serviceCode": "IPM",
@@ -224,6 +290,17 @@
    "serviceStart": "2025-10-16",
    "reason": "NO REASON",
    "total": 420
+  },
+  {
+   "branch": "orlando",
+   "account": "127045",
+   "customer": "Shah, Sohel",
+   "serviceCode": "SEN-MONITOR",
+   "chargeType": "",
+   "techCode": "310 SARAH",
+   "serviceStart": "2025-10-16",
+   "reason": "NO REASON",
+   "total": 315
   },
   {
    "branch": "orlando",
@@ -282,6 +359,17 @@
   },
   {
    "branch": "orlando",
+   "account": "129063",
+   "customer": "Ortiz, Mario",
+   "serviceCode": "PC-EOM",
+   "chargeType": "",
+   "techCode": "315 RENZO",
+   "serviceStart": "2026-09-25",
+   "reason": "OTHER-CSR",
+   "total": 480
+  },
+  {
+   "branch": "orlando",
    "account": "129088",
    "customer": "Powell, Vivian",
    "serviceCode": "PC-QUARTERLY",
@@ -290,6 +378,28 @@
    "serviceStart": "2026-09-25",
    "reason": "OTHER-CSR",
    "total": 240
+  },
+  {
+   "branch": "orlando",
+   "account": "129263",
+   "customer": "Bluemke, Annette",
+   "serviceCode": "PC-LAWN",
+   "chargeType": "",
+   "techCode": "315 RENZO",
+   "serviceStart": "2026-09-25",
+   "reason": "REVISED",
+   "total": 600
+  },
+  {
+   "branch": "orlando",
+   "account": "105736",
+   "customer": "Ricciardi, Suzanne",
+   "serviceCode": "IPM",
+   "chargeType": "",
+   "techCode": "311 SAM",
+   "serviceStart": "2022-01-19",
+   "reason": "UNHAPPY",
+   "total": 1080
   },
   {
    "branch": "orlando",
@@ -348,6 +458,28 @@
   },
   {
    "branch": "stuart",
+   "account": "122984",
+   "customer": "Cincotta, Nick",
+   "serviceCode": "PC-EOM",
+   "chargeType": "",
+   "techCode": "210 JASON",
+   "serviceStart": "2024-06-26",
+   "reason": "FINANCIAL",
+   "total": 480
+  },
+  {
+   "branch": "stuart",
+   "account": "124650",
+   "customer": "Conlin, Daniel j.",
+   "serviceCode": "PC-EOM",
+   "chargeType": "",
+   "techCode": "211 MIKE V",
+   "serviceStart": "2025-01-01",
+   "reason": "FINANCIAL",
+   "total": 354
+  },
+  {
+   "branch": "stuart",
    "account": "127641",
    "customer": "Kasper, Payten",
    "serviceCode": "PC-EOM",
@@ -403,6 +535,17 @@
   },
   {
    "branch": "stuart",
+   "account": "124003",
+   "customer": "Flowers By Susan",
+   "serviceCode": "PC-EOM",
+   "chargeType": "",
+   "techCode": "205 JESSE",
+   "serviceStart": "2025-01-01",
+   "reason": "NEW VENDOR",
+   "total": 450
+  },
+  {
+   "branch": "stuart",
    "account": "108433",
    "customer": "Jupiter Narrows P.O.A.",
    "serviceCode": "GR TURF",
@@ -411,6 +554,28 @@
    "serviceStart": "2020-03-06",
    "reason": "NO REASON",
    "total": 1456
+  },
+  {
+   "branch": "stuart",
+   "account": "112071",
+   "customer": "Hillmoor Professional Plaza",
+   "serviceCode": "RE-FILL BAIT",
+   "chargeType": "",
+   "techCode": "205 JESSE",
+   "serviceStart": "2021-11-02",
+   "reason": "NO REASON",
+   "total": 6420
+  },
+  {
+   "branch": "stuart",
+   "account": "128309",
+   "customer": "Schwalm, Amanda",
+   "serviceCode": "A-FIRE ANT",
+   "chargeType": "",
+   "techCode": "208MAURICE",
+   "serviceStart": "2026-06-02",
+   "reason": "NO REASON",
+   "total": 300
   },
   {
    "branch": "stuart",
@@ -502,6 +667,28 @@
   },
   {
    "branch": "stuart",
+   "account": "129451",
+   "customer": "Bracken, John",
+   "serviceCode": "RE-FILL BAIT",
+   "chargeType": "",
+   "techCode": "211 MIKE V",
+   "serviceStart": "2026-11-06",
+   "reason": "OTHER-CSR",
+   "total": 144
+  },
+  {
+   "branch": "stuart",
+   "account": "129451",
+   "customer": "Bracken, John",
+   "serviceCode": "RODENT1",
+   "chargeType": "",
+   "techCode": "36 YEARLY",
+   "serviceStart": "2026-09-01",
+   "reason": "OTHER-CSR",
+   "total": 0
+  },
+  {
+   "branch": "stuart",
    "account": "124079",
    "customer": "Bauer, Billy",
    "serviceCode": "PC-EOM",
@@ -546,6 +733,17 @@
   },
   {
    "branch": "vero",
+   "account": "112631",
+   "customer": "Potter, Richard",
+   "serviceCode": "PC-OUTSIDE",
+   "chargeType": "",
+   "techCode": "10 COTE",
+   "serviceStart": "2021-11-23",
+   "reason": "DIY",
+   "total": 252
+  },
+  {
+   "branch": "vero",
    "account": "123877",
    "customer": "Howard, Michael",
    "serviceCode": "GR TURF",
@@ -587,6 +785,39 @@
    "serviceStart": "2007-06-15",
    "reason": "FINANCIAL",
    "total": 451.98
+  },
+  {
+   "branch": "vero",
+   "account": "123642",
+   "customer": "Grantham, Janis",
+   "serviceCode": "GR SHRUB",
+   "chargeType": "",
+   "techCode": "26 ROB",
+   "serviceStart": "2024-11-12",
+   "reason": "HOA",
+   "total": 560
+  },
+  {
+   "branch": "vero",
+   "account": "123642",
+   "customer": "Grantham, Janis",
+   "serviceCode": "GR TURF",
+   "chargeType": "",
+   "techCode": "26 ROB",
+   "serviceStart": "2024-11-12",
+   "reason": "HOA",
+   "total": 303
+  },
+  {
+   "branch": "vero",
+   "account": "123642",
+   "customer": "Grantham, Janis",
+   "serviceCode": "L-WEED",
+   "chargeType": "",
+   "techCode": "26 ROB",
+   "serviceStart": "2024-11-12",
+   "reason": "HOA",
+   "total": 297
   },
   {
    "branch": "vero",
@@ -755,6 +986,61 @@
   },
   {
    "branch": "vero",
+   "account": "102395",
+   "customer": "KING, JAMES",
+   "serviceCode": "GR SHRUB",
+   "chargeType": "",
+   "techCode": "26 ROB",
+   "serviceStart": "2021-04-19",
+   "reason": "NEW VENDOR",
+   "total": 448
+  },
+  {
+   "branch": "vero",
+   "account": "102395",
+   "customer": "KING, JAMES",
+   "serviceCode": "GR TURF",
+   "chargeType": "",
+   "techCode": "26 ROB",
+   "serviceStart": "2021-04-19",
+   "reason": "NEW VENDOR",
+   "total": 372
+  },
+  {
+   "branch": "vero",
+   "account": "102395",
+   "customer": "KING, JAMES",
+   "serviceCode": "I-INVOICE",
+   "chargeType": "",
+   "techCode": "33 INVOICE",
+   "serviceStart": "2021-04-19",
+   "reason": "NEW VENDOR",
+   "total": 1952.04
+  },
+  {
+   "branch": "vero",
+   "account": "102395",
+   "customer": "KING, JAMES",
+   "serviceCode": "L LAWN-SHRUB",
+   "chargeType": "",
+   "techCode": "05 MIKE",
+   "serviceStart": "2021-04-19",
+   "reason": "NEW VENDOR",
+   "total": 864
+  },
+  {
+   "branch": "vero",
+   "account": "102395",
+   "customer": "KING, JAMES",
+   "serviceCode": "L-WEED",
+   "chargeType": "",
+   "techCode": "05 MIKE",
+   "serviceStart": "2021-04-19",
+   "reason": "NEW VENDOR",
+   "total": 268
+  },
+  {
+   "branch": "vero",
    "account": "103171",
    "customer": "Parker, Julie",
    "serviceCode": "GR SHRUB",
@@ -865,6 +1151,28 @@
   },
   {
    "branch": "vero",
+   "account": "128403",
+   "customer": "Stow, Jennifer",
+   "serviceCode": "MM-MIST PROGRAM",
+   "chargeType": "",
+   "techCode": "12 MATT",
+   "serviceStart": "2026-06-08",
+   "reason": "NO REASON",
+   "total": 350
+  },
+  {
+   "branch": "vero",
+   "account": "1000369",
+   "customer": "Vista Harbor       *1",
+   "serviceCode": "PC-MONTHLY",
+   "chargeType": "",
+   "techCode": "01 JOSH",
+   "serviceStart": "1989-08-22",
+   "reason": "NO REASON",
+   "total": 2760
+  },
+  {
+   "branch": "vero",
    "account": "1000736",
    "customer": "Malits, Edmund",
    "serviceCode": "GR TURF",
@@ -895,6 +1203,17 @@
    "serviceStart": "2009-12-16",
    "reason": "NO REASON",
    "total": 78
+  },
+  {
+   "branch": "vero",
+   "account": "107365",
+   "customer": "Ewbank, James",
+   "serviceCode": "RE-FILL BAIT",
+   "chargeType": "",
+   "techCode": "15 CHRIS T",
+   "serviceStart": "2020-02-04",
+   "reason": "OTHER-CSR",
+   "total": 210
   },
   {
    "branch": "vero",
@@ -1027,6 +1346,72 @@
    "serviceStart": "2020-06-24",
    "reason": "UNHAPPY",
    "total": 480
+  },
+  {
+   "branch": "vero",
+   "account": "112690",
+   "customer": "Fink, Gary",
+   "serviceCode": "GR TURF",
+   "chargeType": "",
+   "techCode": "26 ROB",
+   "serviceStart": "2021-12-07",
+   "reason": "UNHAPPY",
+   "total": 258
+  },
+  {
+   "branch": "vero",
+   "account": "112690",
+   "customer": "Fink, Gary",
+   "serviceCode": "L LAWN-SHRUB",
+   "chargeType": "",
+   "techCode": "05 MIKE",
+   "serviceStart": "2021-12-07",
+   "reason": "UNHAPPY",
+   "total": 552
+  },
+  {
+   "branch": "vero",
+   "account": "112690",
+   "customer": "Fink, Gary",
+   "serviceCode": "L-WEED",
+   "chargeType": "",
+   "techCode": "26 ROB",
+   "serviceStart": "2021-12-07",
+   "reason": "UNHAPPY",
+   "total": 252
+  },
+  {
+   "branch": "vero",
+   "account": "126385",
+   "customer": "Venturi, Elieen",
+   "serviceCode": "GR TURF",
+   "chargeType": "",
+   "techCode": "17 BRIAN",
+   "serviceStart": "2025-09-04",
+   "reason": "UNHAPPY",
+   "total": 300
+  },
+  {
+   "branch": "vero",
+   "account": "126385",
+   "customer": "Venturi, Elieen",
+   "serviceCode": "L LAWN",
+   "chargeType": "",
+   "techCode": "25 LOGAN",
+   "serviceStart": "2025-09-04",
+   "reason": "UNHAPPY",
+   "total": 600
+  },
+  {
+   "branch": "vero",
+   "account": "126385",
+   "customer": "Venturi, Elieen",
+   "serviceCode": "L-WEED",
+   "chargeType": "",
+   "techCode": "25 LOGAN",
+   "serviceStart": "2025-09-04",
+   "reason": "UNHAPPY",
+   "total": 300
   }
  ]
 }
