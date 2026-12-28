@@ -108,3 +108,12 @@ test("parseGainLossReport: Tech-1-sorted export (no Route headings) uses the tec
   const rows = parseGainLossReport(text);
   assert.deepEqual(rows.map((r) => [r.account, r.route, r.lossCount]), [["1002359", "01", 1], ["128001", "203", 1]]);
 });
+
+test("a Service Order List run by work date stands in for the Appointment List; an order-date run does not", () => {
+  const head = (start: string, work: string) => `Date: \t2026/12/28 10:58 AM\t\tUser:CHRIS\nSystem Date:\t2026/12/28\t\t\tClements Pest Control\nService Order List\n\nLocation:\t[All]\tStart Order Date:\t${start}\tStart Work Date:\t${work}\tSource:\t[All]\t\n`;
+  const body = "Location\tCompany\tName\tCompany/Name\tOrder\tService\tTech 1\tOrder Date\tWork Date\tTotal\t\n100023\t\tDEAN, JESSIE\tDEAN, JESSIE\t637683\tPC-MONTHLY\t07 STEVE\t2026/11/20\t2026/12/23\t42.00\t\n102990\t\tOdom, Jim\tOdom, Jim\t641106\t\t\t2026/12/16\t\t0.00\t\nReport Totals  Orders: 2\n";
+  const byWork = head("[All]", "2026/12/01") + body;
+  assert.equal(detectReportType(byWork), "appointments");
+  assert.deepEqual(parseAppointmentList(byWork), [{ account: "100023", date: "2026-12-23", service: "PC-MONTHLY", route: "07", techName: "07 STEVE", dollars: 42 }]);
+  assert.equal(detectReportType(head("2026/12/01", "[All]") + body), "unknown");
+});

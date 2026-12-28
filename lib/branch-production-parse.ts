@@ -11,6 +11,10 @@ export function detectReportType(text: string): ReportType {
   if (head.includes("technician schedule report")) return "schedule";
   if (head.includes("technician production report")) return "production";
   if (head.includes("appointment list")) return "appointments";
+  // A Service Order List run by WORK date (12/01–12/31) is the same set of open service
+  // orders as the Appointment List — accepted in its place (COO 2026-12-28). One run by
+  // ORDER date lists orders created in the month instead, so it is not accepted.
+  if (head.includes("service order list") && isWorkDateRun(text)) return "appointments";
   if (head.includes("uncommitted orders report")) return "unserviced";
   if (head.includes("gain & loss report") || head.includes("gain and loss report")) return "gainloss";
   if (head.includes("call back report") || head.includes("callback report")) return "callback";
@@ -53,6 +57,7 @@ export function parseProductionReport(text: string): CompletedService[] {
  * price are the line ABOVE (col0 tech, col1 price); the route is the line BELOW (col5).
  */
 export function parseAppointmentList(text: string): OpenAppt[] {
+  if (/service order list/i.test(text.slice(0, 600))) return parseServiceOrderList(text);
   const lines = text.split(/\r?\n/);
   const out: OpenAppt[] = [];
   for (let i = 0; i < lines.length; i++) {
@@ -66,6 +71,29 @@ export function parseAppointmentList(text: string): OpenAppt[] {
       account, date: isoDate(c[0]), service: (c[6] || "").trim().toUpperCase(),
       route: (next[5] || "").trim(), techName: (prev[0] || "").trim(), dollars: money(prev[1]),
     });
+  }
+  return out;
+}
+
+/** True when a Service Order List was run with a Start Work Date (not "[All]"). */
+function isWorkDateRun(text: string): boolean {
+  const m = text.slice(0, 1500).match(/Start Work Date:\s*\t?\s*([^\t\r\n]*)/i);
+  return !!m && /\d{4}\/\d{2}\/\d{2}/.test(m[1]);
+}
+
+/**
+ * Service Order List (by work date) → open service orders. Data rows start with the
+ * Location (account): 0 Location · 2 Name · 4 Order · 5 Service · 6 Tech 1 ("07 STEVE")
+ * · 7 Order Date · 8 Work Date · 9 Total. Rows without a work date are skipped.
+ */
+export function parseServiceOrderList(text: string): OpenAppt[] {
+  const out: OpenAppt[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const c = line.split("\t");
+    const account = (c[0] || "").trim();
+    if (!/^\d+$/.test(account) || !/^\d{4}\/\d{2}\/\d{2}/.test((c[8] || "").trim())) continue;
+    const tech = (c[6] || "").trim();
+    out.push({ account, date: isoDate(c[8]), service: (c[5] || "").trim().toUpperCase(), route: tech ? routeOf(tech) : "", techName: tech, dollars: money(c[9]) });
   }
   return out;
 }
