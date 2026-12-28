@@ -439,7 +439,7 @@ const getRouteCompletion: CopilotTool = {
         worstRoutesByPace: worst.sort((a, b) => (a.paceDeltaPts ?? 0) - (b.paceDeltaPts ?? 0)).slice(0, 8),
         mostLeftBehindDollars: [...worst].sort((a, b) => (b.leftBehindDollars ?? 0) - (a.leftBehindDollars ?? 0)).slice(0, 5).map((r) => ({ branch: r.branch, route: r.route, tech: r.tech, leftBehind: r.leftBehind, leftBehindDollars: r.leftBehindDollars })),
         notes: [
-          "Completion = completed ÷ scheduled stops; expected % = the share of the month's schedule dated on/before the report date; pace = completion − expected (status: ahead ≥ +3, on pace ≥ −5, behind ≥ −12, else critical).",
+          "Stops = the month's service-order lines for the route, the way PestPac's dashboard counts them (completed lines from Technician Production + still-open orders from Uncommitted Orders run with Include Unposted; recurring, one-time and estimates alike; callbacks are counted separately and never against the tech). Completion = completed ÷ stops; left behind = open orders dated before the report date (with their $); remaining = open orders dated today or later. Expected % = the share of stops dated on/before the report date; pace = completion − expected (status: ahead ≥ +3, on pace ≥ −5, behind ≥ −12, else critical). Months loaded before 12/28/2026 used the Technician Schedule as the stop list.",
           "Figures are as fresh as the latest Technician Production report; a later callback/schedule report doesn't move completion forward.",
         ],
       };
@@ -490,7 +490,7 @@ const getRouteCompletion: CopilotTool = {
       peerBranches: peers,
       availablePeriods: periods.slice(0, 4),
       notes: [
-        "Completion = completed ÷ scheduled stops; expected % = the share of the month's schedule dated on/before the report date; paceDeltaPts = completion − expected (status: ahead ≥ +3, on pace ≥ −5, behind ≥ −12, else critical). Projected % extends current throughput to month end.",
+        "Stops = service-order lines (completed + still open, as PestPac counts them; callbacks separate); completion = completed ÷ stops; expected % = the share of stops dated on/before the report date; paceDeltaPts = completion − expected (status: ahead ≥ +3, on pace ≥ −5, behind ≥ −12, else critical). Projected % extends current throughput to month end.",
         "Left behind = scheduled before the report date, not completed and not rescheduled; each one must be addressed (rescheduled or a plan noted) before the weekly Branch Command sign-off.",
         "Figures are as fresh as the Technician Production report date above; routes flagged coverageOnly are run by another tech's number.",
       ],

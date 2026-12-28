@@ -26,9 +26,10 @@ const money = (v: string): number => Number(String(v ?? "").replace(/[^0-9.\-]/g
 const int = (v: string): number => { const n = parseInt(String(v ?? "").replace(/[^0-9\-]/g, ""), 10); return Number.isFinite(n) ? n : 0; };
 const routeOf = (tech: string): string => tech.match(/^(\d+)/)?.[1] ?? tech.trim();
 
-export type CompletedService = { account: string; date: string; service: string; dollars: number; techName: string };
+export type CompletedService = { account: string; date: string; service: string; dollars: number; techName: string; order?: string; invType?: string };
 export type OpenAppt = { account: string; date: string; service: string; route: string; techName: string; dollars: number };
-export type UnservicedOrder = { account: string; date: string; service: string; route: string; techName: string; dollars: number; name: string };
+// posted = serviced in the field (has an invoice date) but not yet committed; otherwise still open.
+export type UnservicedOrder = { account: string; date: string; service: string; route: string; techName: string; dollars: number; name: string; order?: string; orderType?: string; posted?: boolean };
 export type RouteGainLoss = { account: string; service: string; route: string; techName: string; gainsCount: number; gainsValue: number; lossCount: number; lossValue: number; net: number };
 export type CallbackRow = { account: string; name: string; city: string; route: string; date: string; serviceCode: string; description: string };
 
@@ -46,7 +47,7 @@ export function parseProductionReport(text: string): CompletedService[] {
     if (c.length < 12) continue;
     const account = (c[6] || "").trim();
     if (!/^\d/.test(account)) continue;
-    out.push({ account, date: isoDate(c[5]), service: (c[8] || "").trim().toUpperCase(), dollars: money(c[11]), techName: (c[2] || "").trim() });
+    out.push({ account, date: isoDate(c[5]), service: (c[8] || "").trim().toUpperCase(), dollars: money(c[11]), techName: (c[2] || "").trim(), order: (c[4] || "").trim(), invType: (c[3] || "").trim().toUpperCase() });
   }
   return out;
 }
@@ -103,6 +104,15 @@ export function parseServiceOrderList(text: string): OpenAppt[] {
  * numeric Order #: 0 Order · 1 Location(account) · 2 Name · 3 Work Date · 7 Technician ·
  * 9 Service Total · 10 Service. "Totals ..." lines are skipped (non-numeric col0).
  */
+/**
+ * True when the Uncommitted Orders Report was run with "Include Unposted" — every December
+ * order still open, not only the serviced-but-uncommitted ones (COO 2026-12-28: a run
+ * without it listed 59 orders against PestPac's 280 unserviced).
+ */
+export function uncommittedIncludesUnposted(text: string): boolean {
+  return /include unposted/i.test(text.slice(0, 2500));
+}
+
 export function parseUnservicedReport(text: string): UnservicedOrder[] {
   const lines = text.split(/\r?\n/);
   const out: UnservicedOrder[] = [];
@@ -114,7 +124,10 @@ export function parseUnservicedReport(text: string): UnservicedOrder[] {
     const date = isoDate(c[3] || "");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
     const tech = (c[7] || "").trim();
-    out.push({ account, date, service: (c[10] || "").trim().toUpperCase(), route: routeOf(tech), techName: tech, dollars: money(c[9]), name: (c[2] || "").trim() });
+    out.push({
+      account, date, service: (c[10] || "").trim().toUpperCase(), route: routeOf(tech), techName: tech, dollars: money(c[9]), name: (c[2] || "").trim(),
+      order: (c[0] || "").trim(), orderType: (c[8] || "").trim(), posted: /\d{4}\/\d{2}\/\d{2}/.test(c[6] || ""),
+    });
   }
   return out;
 }

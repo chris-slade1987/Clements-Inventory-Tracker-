@@ -95,6 +95,14 @@ its normalized input shape; the engine never touches Prisma or a file format.
 - **Technician Production Report** → `parseProductionReport` (Location=account · Work Date · Service · Amount). Completion + per-tech.
 - **Appointment List** (open appts ahead) → `parseAppointmentList` (4-line records). Remaining workload + reschedules — a past-due job on the board ahead is NOT left behind.
 - **Unserviced / Uncommitted Orders** → `parseUnservicedReport` (authoritative outstanding; past-due = left behind).
+  Run it with **Include Unposted** (Start/End Work Date = the month). With that and the Production report,
+  completion uses the **service-order method** (`lib/branch-production-orders.ts`, COO 2026-12-28): stops =
+  production lines (callbacks excluded) + uncommitted lines; done = production + posted-not-committed; left
+  behind = open orders before today (with $); remaining = open orders today or later. This matches PestPac's
+  dashboard. Without Include Unposted the importer warns and falls back to the schedule method.
+- **Gain & Loss** — sort by **Branch, Tech 1** and include gains and losses. PestPac drops the headings when
+  Service is the second sort; such a run is routed only from facts (a headed run in the same upload, then the
+  schedule's account + service / account route) and unplaceable lines are reported.
 - **Gain & Loss Report** → `parseGainLossReport` (gains = new starts, losses = cancellations, net $). One file = route growth/decline; replaces separate cancellation + new-start reports. **Not "sales."**
 - The **monthly Technician Schedule Report** is the baseline (reuses the routing parser).
 

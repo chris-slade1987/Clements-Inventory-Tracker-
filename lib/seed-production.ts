@@ -30,7 +30,12 @@ import decSeed from "@/prisma/data/seed-production-2026-12.json";
 //             dated 12/15 (in the field today). The 12/15 Gain & Loss was sorted by Branch,
 //             Service with no route/tech headings, so it couldn't be tied to routes — route
 //             net change stays 0 until a Tech-1-sorted G&L is run.
-//   2026-12 — revision 5 (COO 12/28): month-to-date as of Mon 12/28 through the live ingest (asOf
+//   2026-12 — revision 6 (COO 12/28, reconciled to the PestPac dashboard): service-order method
+//             (lib/branch-production-orders.ts) from Technician Production + Uncommitted Orders run with
+//             Include Unposted (882 orders, 12:36 PM) + Call Back Report; Gain & Loss 12/01–12/31 (Action
+//             Date, 12:35 PM) routed via the 11:37 AM Branch, Tech 1 run and the schedule. 6,096 stops,
+//             5,363 done (88.0%), 278 left behind ($52,491), 455 remaining.
+//   (prior) revision 5 (COO 12/28): month-to-date as of Mon 12/28 through the live ingest (asOf
 //             12/28) — Technician Schedule 12/01–12/31/2026 (re-run 12/28 11:03 AM), Technician
 //             Production detail, Uncommitted Orders, Call Back Report, and a Service Order List run
 //             by WORK date (12/01–12/31, 878 open orders) in place of the Appointment List. 4,669 of

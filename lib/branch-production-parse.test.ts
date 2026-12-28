@@ -25,7 +25,7 @@ test("parseProductionReport pulls account/date/service/$", () => {
   ]);
   const rows = parseProductionReport(text);
   assert.equal(rows.length, 2);
-  assert.deepEqual(rows[0], { account: "108137", date: "2026-10-02", service: "RE-FILL BAIT", dollars: 44, techName: "Main, Josh" });
+  assert.deepEqual(rows[0], { account: "108137", date: "2026-10-02", service: "RE-FILL BAIT", dollars: 44, techName: "Main, Josh", order: "622606", invType: "PR" });
   assert.equal(rows[1].dollars, 1350); // comma stripped
 });
 
@@ -51,7 +51,7 @@ test("parseUnservicedReport skips group/totals lines, keeps order rows", () => {
   ]);
   const rows = parseUnservicedReport(text);
   assert.equal(rows.length, 1);
-  assert.deepEqual(rows[0], { account: "121146", date: "2026-10-02", service: "SEN-MONITOR", route: "02", techName: "02 RUSTY", dollars: 439, name: "Debbie Cianchetti" });
+  assert.deepEqual(rows[0], { account: "121146", date: "2026-10-02", service: "SEN-MONITOR", route: "02", techName: "02 RUSTY", dollars: 439, name: "Debbie Cianchetti", order: "623603", orderType: "Order", posted: false });
 });
 
 test("parseUnservicedReport derives route from a no-space tech code", () => {

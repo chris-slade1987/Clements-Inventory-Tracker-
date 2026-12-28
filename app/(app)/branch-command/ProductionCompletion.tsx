@@ -200,7 +200,7 @@ function UploadButton() {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [preview, setPreview] = useState<{ ok?: boolean; periodKey?: string; detected?: { fileName: string; type: string; rows: number }[]; missing?: string[]; error?: string } | null>(null);
+  const [preview, setPreview] = useState<{ ok?: boolean; periodKey?: string; detected?: { fileName: string; type: string; rows: number }[]; missing?: string[]; warnings?: string[]; error?: string } | null>(null);
   const [files, setFiles] = useState<{ fileName: string; text: string }[]>([]);
 
   async function onPick(list: FileList | null) {
@@ -232,7 +232,7 @@ function UploadButton() {
         <div className="text-sm font-medium text-ink">Upload this month&apos;s PestPac reports</div>
         <button onClick={() => { setOpen(false); setPreview(null); setErr(null); }} className="text-xs text-muted hover:underline">Cancel</button>
       </div>
-      <p className="mt-0.5 text-[11px] text-muted">Drop all six at once — Schedule (required), Production, Appointment List (or a Service Order List run by work date), Unserviced, Gain &amp; Loss (sorted by Tech 1), Call Back. Canopy detects each automatically.</p>
+      <p className="mt-0.5 text-[11px] text-muted">Drop all six at once — Schedule (required), Production, Appointment List (or a Service Order List run by work date), Uncommitted Orders (tick Include Unposted), Gain &amp; Loss (sorted by Branch, Tech 1, gains and losses), Call Back. Canopy detects each automatically.</p>
       <input type="file" multiple accept=".xls,.xlsx,.csv,.tsv,.txt" onChange={(e) => onPick(e.target.files)} className="mt-2 block w-full text-sm" />
       {err && <div className="mt-2 rounded-lg border border-red-200 bg-red-50 px-2 py-1.5 text-xs text-red-700">{err}</div>}
       {preview?.detected && (
@@ -244,6 +244,7 @@ function UploadButton() {
             ))}
           </ul>
           {preview.missing && preview.missing.length > 0 && <div className="mt-1 text-amber-700">Missing (optional): {preview.missing.join(", ")}</div>}
+          {preview.warnings?.map((w, i) => <div key={i} className="mt-1 text-amber-700">{w}</div>)}
           {preview.ok !== false && (
             <button disabled={busy} onClick={apply} className={`${btn.primary} mt-2`}>{busy ? "Applying…" : "Apply & compute"}</button>
           )}

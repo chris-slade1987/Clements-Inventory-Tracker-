@@ -4,9 +4,13 @@ import { prisma } from "@/lib/prisma";
 import { parseRoutingReport, branchFromTechNumber } from "@/lib/routing-parse";
 import {
   detectReportType, parseProductionReport, parseAppointmentList, parseUnservicedReport,
-  parseGainLossReport, parseCallbackReport, type ReportType,
+  parseGainLossReport, parseCallbackReport, uncommittedIncludesUnposted, type ReportType,
 } from "@/lib/branch-production-parse";
 import { computeRouteProduction, type SchedStop, type ProductionInput } from "@/lib/branch-production";
+import { computeRouteProductionFromOrders, techRouteResolver, fillGainLossRoutes, type OrderStop, type OpenJob } from "@/lib/branch-production-orders";
+
+const openOf = (r: object): OpenJob[] | null => ("openPastDue" in r ? (r as { openPastDue: OpenJob[] }).openPastDue : null);
+import techData from "@/prisma/data/tech-numbers.json";
 
 // Branch Command — monthly production ingest. Takes the multi-file drop (6 PestPac
 // reports), auto-detects + parses each, runs the pacing/completion engine against the
@@ -22,7 +26,7 @@ function etToday(): string {
 
 /** Parse-only preview: what each file is, the period, and the counts — for confirm-before-apply. */
 export function previewProductionReports(files: UploadFile[]): {
-  ok: boolean; error?: string; periodKey?: string; detected?: { fileName: string; type: ReportType; rows: number }[]; missing?: ReportType[];
+  ok: boolean; error?: string; periodKey?: string; detected?: { fileName: string; type: ReportType; rows: number }[]; missing?: ReportType[]; warnings?: string[];
 } {
   const detected: { fileName: string; type: ReportType; rows: number }[] = [];
   let periodKey: string | undefined;
@@ -40,12 +44,18 @@ export function previewProductionReports(files: UploadFile[]): {
   if (!detected.some((d) => d.type === "schedule")) return { ok: false, error: "The monthly Technician Schedule Report is required — it's the baseline plan.", detected };
   const have = new Set(detected.map((d) => d.type));
   const missing = (["production", "appointments", "unserviced", "gainloss", "callback"] as ReportType[]).filter((t) => !have.has(t));
-  return { ok: true, periodKey, detected, missing };
+  const warnings: string[] = [];
+  const uns = files.find((f) => detectReportType(f.text) === "unserviced");
+  if (uns && !uncommittedIncludesUnposted(uns.text)) warnings.push("The Uncommitted Orders report was run without “Include Unposted”, so it lists only serviced-but-uncommitted orders. Re-run it with Include Unposted to count open orders.");
+  const gl = files.find((f) => detectReportType(f.text) === "gainloss");
+  if (gl && parseGainLossReport(gl.text).every((g) => !g.route)) warnings.push("This Gain & Loss has no Tech 1 headings; routes will come from the schedule (and any Gain & Loss run sorted by Branch, Tech 1 in the same upload). Lines that can't be placed are left out of route net.");
+  return { ok: true, periodKey, detected, missing, warnings };
 }
 
-export async function ingestProductionReports(opts: { files: UploadFile[]; uploadedById?: string | null; uploadedByName?: string | null; asOfDate?: string }): Promise<{ ok: boolean; error?: string; periodKey?: string; routes?: number; leftBehind?: number }> {
+export async function ingestProductionReports(opts: { files: UploadFile[]; uploadedById?: string | null; uploadedByName?: string | null; asOfDate?: string }): Promise<{ ok: boolean; error?: string; periodKey?: string; routes?: number; leftBehind?: number; method?: "orders" | "schedule"; warnings?: string[] }> {
   const byType = new Map<ReportType, UploadFile>();
-  for (const f of opts.files) { const t = detectReportType(f.text); if (t !== "unknown") byType.set(t, f); }
+  const glFiles: UploadFile[] = [];
+  for (const f of opts.files) { const t = detectReportType(f.text); if (t !== "unknown") byType.set(t, f); if (t === "gainloss") glFiles.push(f); }
 
   const schedFile = byType.get("schedule");
   if (!schedFile) return { ok: false, error: "The monthly Technician Schedule Report is required (the baseline)." };
@@ -76,7 +86,16 @@ export async function ingestProductionReports(opts: { files: UploadFile[]; uploa
   for (const u of unsRows) { unsByAccount.set(u.account, { service: u.service, dollars: u.dollars, name: u.name }); if (u.name && !customerByAccount.has(u.account)) customerByAccount.set(u.account, u.name); }
   const underservicedPastDue = unsRows.filter((u) => u.date < asOf).map((u) => ({ account: u.account, route: u.route, date: u.date, dollars: u.dollars }));
 
-  const gl = byType.has("gainloss") ? parseGainLossReport(byType.get("gainloss")!.text) : [];
+  // Gain & Loss: the run with gains is the source (an extra run with Tech 1 headings only
+  // lends its routes); rows without a route are filled from facts or left out and reported.
+  const glParsed = glFiles.map((f) => parseGainLossReport(f.text));
+  const glMain = glParsed.reduce<typeof glParsed[number] | null>((best, rows) => {
+    const g = rows.filter((r) => r.gainsCount > 0).length;
+    return !best || g > best.filter((r) => r.gainsCount > 0).length ? rows : best;
+  }, null) ?? [];
+  const schedSvc = sched.techs.flatMap((t) => t.stops.filter((s) => s.account).map((s) => ({ account: s.account, service: (s.service || "").toUpperCase(), route: t.techNumber })));
+  const glFill = fillGainLossRoutes(glMain.filter((g) => g.gainsCount > 0 || g.lossCount > 0), glParsed.flat().filter((g) => g.route), schedSvc);
+  const gl = glFill.rows;
   const newStarts = gl.filter((g) => g.gainsCount > 0).map((g) => ({ account: g.account, route: g.route, dollars: g.gainsValue }));
   const cancellations = gl.filter((g) => g.lossCount > 0).map((g) => ({ account: g.account, route: g.route, dollars: g.lossValue }));
 
@@ -84,8 +103,43 @@ export async function ingestProductionReports(opts: { files: UploadFile[]; uploa
   const callbacksByRoute = new Map<string, number>();
   for (const c of cb) callbacksByRoute.set(c.route, (callbacksByRoute.get(c.route) || 0) + 1);
 
+  // Service-order method (COO 2026-12-28) — what PestPac's dashboard counts — whenever the
+  // Production report and a full Uncommitted Orders run (Include Unposted) are both here.
+  // Otherwise the older schedule-based method (scheduled stops matched by account).
+  const warnings: string[] = [];
+  if (glFill.unrouted.length) {
+    const gU = glFill.unrouted.filter((g) => g.gainsCount > 0), lU = glFill.unrouted.filter((g) => g.lossCount > 0);
+    warnings.push(`Gain & Loss lines with no route (left out of route net): ${gU.length} gains ($${gU.reduce((a, g) => a + g.gainsValue, 0).toFixed(2)}), ${lU.length} losses ($${lU.reduce((a, g) => a + g.lossValue, 0).toFixed(2)}).`);
+  }
+  const prodFile = byType.get("production"), unsFile = byType.get("unserviced");
+  const orderMode = !!prodFile && !!unsFile && uncommittedIncludesUnposted(unsFile.text);
+  if (unsFile && !uncommittedIncludesUnposted(unsFile.text)) warnings.push("Uncommitted Orders was run without Include Unposted — open orders aren't counted; completion uses the schedule.");
+  let orderRoutes: ReturnType<typeof computeRouteProductionFromOrders> | null = null;
+  if (orderMode) {
+    const codes = [...unsRows.map((u) => u.techName), ...sched.techs.map((t) => `${t.techNumber} ${t.techName}`), ...cb.map((c) => c.route)];
+    const resolve = techRouteResolver(codes, (techData as { people: { name: string; techNumber: string | null }[] }).people);
+    const techNameByRoute = new Map<string, string>();
+    for (const t of sched.techs) techNameByRoute.set(t.techNumber, t.techName);
+    for (const u of unsRows) { const m = u.techName.match(/^(\d+)\s*(.*)$/); if (m && m[2] && !techNameByRoute.has(m[1])) techNameByRoute.set(m[1], m[2].trim()); }
+    const stops: OrderStop[] = [];
+    const unmatched = new Map<string, number>();
+    for (const p of parseProductionReport(prodFile!.text)) {
+      if (p.invType === "CB") continue; // callbacks are counted from the Call Back Report
+      const route = resolve(p.techName);
+      if (!route) { unmatched.set(p.techName, (unmatched.get(p.techName) ?? 0) + 1); continue; }
+      stops.push({ order: p.order ?? "", account: p.account, route, techName: techNameByRoute.get(route) ?? p.techName, date: p.date, dollars: p.dollars, done: true, service: p.service });
+    }
+    for (const u of unsRows) {
+      if (/call-?\s*back/i.test(u.orderType ?? "")) continue;
+      stops.push({ order: u.order ?? "", account: u.account, route: u.route, techName: techNameByRoute.get(u.route) ?? u.techName, date: u.date, dollars: u.dollars, done: !!u.posted, customer: u.name || null, service: u.service || null });
+    }
+    if (unmatched.size) warnings.push(`Production lines with no route for the technician name (not counted): ${[...unmatched].map(([n, c]) => `${n} (${c})`).join(", ")}.`);
+    orderRoutes = computeRouteProductionFromOrders({ today: asOf, stops, techNameByRoute, cancellations, newStarts });
+  }
   const input: ProductionInput = { today: asOf, scheduled, completed, cancellations, newStarts, underservicedPastDue, rescheduledAccounts };
-  const routes = computeRouteProduction(input);
+  const routes = orderRoutes ?? computeRouteProduction(input);
+  const schedDollarsByAccount = new Map<string, number>();
+  for (const s of scheduled) schedDollarsByAccount.set(`${s.route}|${s.account}|${s.date}`, s.dollars);
 
   // Persist — replace the whole period (re-upload replaces), keeping any job a
   // manager already marked addressed (status + plan note) — lib/left-behind-carry.ts.
@@ -105,14 +159,26 @@ export async function ingestProductionReports(opts: { files: UploadFile[]; uploa
       scheduledCount: r.scheduledCount, scheduledDollars: r.scheduledDollars,
       completedCount: r.completedCount, completedDollars: r.completedDollars,
       completionPct: r.completionPct, expectedPct: r.expectedPct, paceDeltaPct: r.paceDeltaPct, status: r.status,
-      remainingCount: r.remainingCount, leftBehindCount: r.leftBehindCount, leftBehindDollars: Math.round(r.leftBehind.reduce((a, x) => a + (unsByAccount.get(x.account)?.dollars ?? 0), 0) * 100) / 100,
-      rescheduledCount: scheduled.filter((s) => s.route === r.route && s.date < asOf && rescheduledAccounts.includes(s.account)).length,
+      remainingCount: r.remainingCount, leftBehindCount: r.leftBehindCount,
+      leftBehindDollars: openOf(r)
+        ? Math.round(openOf(r)!.reduce((a, x) => a + (x.dollars || 0), 0) * 100) / 100
+        : Math.round(r.leftBehind.reduce((a, x) => a + (unsByAccount.get(x.account)?.dollars ?? schedDollarsByAccount.get(`${r.route}|${x.account}|${x.date}`) ?? 0), 0) * 100) / 100,
+      rescheduledCount: orderMode ? 0 : scheduled.filter((s) => s.route === r.route && s.date < asOf && rescheduledAccounts.includes(s.account)).length,
       projectedPct: r.projectedCompletionPct,
       callbacks: callbacksByRoute.get(r.route) || 0,
       cancellations: r.cancellations, cancellationDollars: r.cancellationDollars,
       newStarts: r.newStarts, newStartDollars: r.newStartDollars,
       netRouteChange: r.netRouteChange, netRouteChangeDollars: r.netRouteChangeDollars,
     });
+    const openJobs = openOf(r);
+    if (openJobs) {
+      for (const j of openJobs) lbRows.push({
+        branch, periodKey, route: r.route, account: j.account, customer: j.customer ?? customerByAccount.get(j.account) ?? null,
+        service: j.service ?? serviceByAccount.get(j.account) ?? null, scheduledDate: j.date ? new Date(j.date + "T00:00:00Z") : null,
+        dollars: j.dollars || 0, source: "unserviced",
+      });
+      continue;
+    }
     for (const lb of r.leftBehind) {
       const info = unsByAccount.get(lb.account);
       lbRows.push({
@@ -120,7 +186,7 @@ export async function ingestProductionReports(opts: { files: UploadFile[]; uploa
         customer: customerByAccount.get(lb.account) ?? null,
         service: info?.service ?? serviceByAccount.get(lb.account) ?? null,
         scheduledDate: lb.date ? new Date(lb.date + "T00:00:00Z") : null,
-        dollars: info?.dollars ?? 0,
+        dollars: info?.dollars ?? schedDollarsByAccount.get(`${r.route}|${lb.account}|${lb.date}`) ?? 0,
         source: info ? "unserviced" : "schedule_diff",
       });
     }
@@ -135,7 +201,7 @@ export async function ingestProductionReports(opts: { files: UploadFile[]; uploa
     }).catch(() => {});
   }
 
-  return { ok: true, periodKey, routes: routeRows.length, leftBehind: lbRows.length };
+  return { ok: true, periodKey, routes: routeRows.length, leftBehind: lbRows.length, method: orderMode ? "orders" : "schedule", warnings };
 }
 
 function byTypeRowCount(type: ReportType, f: UploadFile): number {
