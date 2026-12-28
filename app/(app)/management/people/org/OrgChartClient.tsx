@@ -93,7 +93,7 @@ export default function OrgChartClient({ employees, canEditLevels = false }: { e
     router.refresh();
   }
   // Create a sign-in account for an employee who has none, at the chosen level.
-  // The login is their profile email + the shared default password clements123.
+  // The login is their profile email; they are emailed a one-time link to set their password.
   async function grantLogin(employeeId: string, accessLevel: string) {
     setBusy(employeeId); setError(null);
     const res = await fetch("/api/management/grant-access", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ employeeId, accessLevel }) });

@@ -1,8 +1,8 @@
 import type { PrismaClient } from "@prisma/client";
 import { hashPassword } from "@/lib/auth";
+import { randomBytes } from "node:crypto";
 import { LEVEL_ROLE, type AccessLevelKey } from "@/lib/access-levels";
 
-const DEFAULT_PW = "clements123";
 
 /** Generate the standard work email from a name (first.last@…) as a fallback when
  *  the employee profile has none. Mirrors the roster seed's helper. */
@@ -24,7 +24,7 @@ export type GrantLoginResult = { email: string; created: boolean; userId: string
  *    untouched) and only its access level + role are (re)set.
  *  - Otherwise a login is created (or an existing unlinked account at the same
  *    email is claimed) at the employee's profile email, activated, linked to the
- *    profile, and given the shared default password `clements123` to reset.
+ *    profile, with NO usable password — the caller sends a one-time setup link.
  *
  * The access level drives the matching `role` (see LEVEL_ROLE). Throws on a bad
  * level, a missing employee, or an email already owned by a DIFFERENT person.
@@ -70,7 +70,8 @@ export async function grantLogin(
     data: {
       name: emp.name,
       email,
-      passwordHash: hashPassword(DEFAULT_PW),
+      // No usable password: the person sets their own via a setup link (COO 2026-12-28).
+      passwordHash: hashPassword(randomBytes(32).toString("hex")),
       role,
       accessLevel,
       branch: emp.branch,

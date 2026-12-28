@@ -75,17 +75,62 @@ model User {
   // elapsed since that first login. Cleared when they set their own password.
   mustChangePassword Boolean   @default(false) @map("must_change_password")
   firstLoginAt       DateTime? @map("first_login_at")
+  // Sign-in hardening (COO 2026-12-28): wrong-password lockout, last sign-in, when the
+  // person last chose their own password, and whether they are still on the shared
+  // starter password (forced to set their own before anything else).
+  failedLogins       Int       @default(0) @map("failed_logins")
+  lockedUntil        DateTime? @map("locked_until")
+  lastLoginAt        DateTime? @map("last_login_at")
+  passwordSetAt      DateTime? @map("password_set_at")
+  sharedPassword     Boolean   @default(false) @map("shared_password")
   createdAt          DateTime  @default(now()) @map("created_at")
 
   warehouse       Warehouse?      @relation(fields: [warehouseId], references: [id])
   employee        Employee?       @relation(fields: [employeeId], references: [id])
   sessions        Session[]
+  passwordTokens  PasswordToken[]
   invoices        Invoice[]
   movements       StockMovement[]
   checkoutsIssued Checkout[]      @relation("CheckoutIssuedBy")
   checkoutsVoided Checkout[]      @relation("CheckoutVoidedBy")
 
   @@map("users")
+}
+
+// One-time link to set (new login) or reset a password. Only the SHA-256 of the
+// token is stored; the raw token lives only in the emailed/copied link. 72h, single use.
+model PasswordToken {
+  id            String    @id @default(cuid())
+  userId        String    @map("user_id")
+  tokenHash     String    @unique @map("token_hash")
+  purpose       String // "setup" | "reset"
+  expiresAt     DateTime  @map("expires_at")
+  usedAt        DateTime? @map("used_at")
+  createdById   String?   @map("created_by_id")
+  createdByName String?   @map("created_by_name")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_tokens")
+}
+
+// Audit trail for sign-in administration: who sent a link, set a temporary password,
+// unlocked, deactivated, changed an email, and when a person set their own password.
+model LoginEvent {
+  id        String   @id @default(cuid())
+  userId    String?  @map("user_id")
+  userName  String?  @map("user_name")
+  actorId   String?  @map("actor_id")
+  actorName String?  @map("actor_name")
+  action    String
+  detail    String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("login_events")
 }
 
 model Session {

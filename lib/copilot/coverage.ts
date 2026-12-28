@@ -48,7 +48,6 @@ export const COPILOT_COVERAGE: Record<string, Coverage> = {
   "management": ["get_branch_kpis", "get_executive_financials"],
   "board": ["get_executive_financials", "get_branch_kpis"],
   // ---- Settings & Admin (lib/copilot/tools-admin.ts) -------------------------
-  "login-audit": ["get_portal_admin"],
   "access-rights": ["get_portal_admin"],
   "connections": ["get_portal_admin"],
   "copilot-insights": ["get_portal_admin"],

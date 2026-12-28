@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Card, btn } from "@/components/ui";
 
-export default function ChangePasswordForm() {
+export default function ChangePasswordForm({ required = false }: { required?: boolean }) {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -13,7 +13,7 @@ export default function ChangePasswordForm() {
 
   async function submit() {
     setError(null);
-    if (next.length < 8) return setError("New password must be at least 8 characters.");
+    if (next.length < 10) return setError("New password must be at least 10 characters.");
     if (next !== confirm) return setError("The new passwords don't match.");
     setBusy(true);
     const res = await fetch("/api/auth/change-password", {
@@ -25,6 +25,8 @@ export default function ChangePasswordForm() {
     setBusy(false);
     if (!res.ok) return setError(data.error ?? "Could not change your password.");
     setCurrent(""); setNext(""); setConfirm(""); setDone(true);
+    // A required change: continue into the portal once the new password is saved.
+    if (required) setTimeout(() => window.location.assign("/"), 1200);
   }
 
   return (
@@ -36,7 +38,7 @@ export default function ChangePasswordForm() {
       ) : null}
       <div className="space-y-3">
         <Field label="Current password" value={current} onChange={setCurrent} autoComplete="current-password" />
-        <Field label="New password (min 8 characters)" value={next} onChange={setNext} autoComplete="new-password" />
+        <Field label="New password (at least 10 characters)" value={next} onChange={setNext} autoComplete="new-password" />
         <Field label="Confirm new password" value={confirm} onChange={setConfirm} autoComplete="new-password" />
         {error ? <p className="text-sm text-red-600">{error}</p> : null}
         <button onClick={submit} disabled={busy} className={btn.primary}>

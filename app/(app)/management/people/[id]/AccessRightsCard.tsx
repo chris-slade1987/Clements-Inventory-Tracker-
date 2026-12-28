@@ -8,7 +8,7 @@ import { ACCESS_LEVELS, accessLevelLabel } from "@/lib/access-levels";
 // Super-admin access editor on the employee profile — the same actions the org
 // chart offers, surfaced here so access rights can be managed where you're looking
 // at the person. If the employee has a login, pick their access level; if not,
-// "Grant login" creates a sign-in at their work email (shared default password)
+// "Grant login" creates a sign-in at their work email (they get an emailed setup link)
 // and sets the level in one step.
 export default function AccessRightsCard({
   employeeId,
@@ -51,7 +51,7 @@ export default function AccessRightsCard({
     const d = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return setErr(d.error ?? "Could not create the login.");
-    setMsg(`Login created (${d.email}) with password clements123 — ${accessLevelLabel(level)} access.`);
+    setMsg(`Login created (${d.email}) — ${accessLevelLabel(level)} access. ${d.setupEmail === "sent" ? "A one-time setup link was emailed to them." : "Send their setup link from Settings & Admin → Users & Access (email isn't confirmed sent)."}`);
     router.refresh();
   }
 
@@ -76,7 +76,7 @@ export default function AccessRightsCard({
         </>
       ) : (
         <>
-          <p className="mb-2 text-xs text-muted">{employeeName.split(" ")[0]} has <span className="font-medium text-ink">no sign-in account</span>. Grant one at their work email (shared default password <span className="font-mono">clements123</span> to reset) and set the access level.</p>
+          <p className="mb-2 text-xs text-muted">{employeeName.split(" ")[0]} has <span className="font-medium text-ink">no sign-in account</span>. Grant one at their work email and set the access level — they&apos;ll be emailed a one-time link to choose their own password.</p>
           <label className="flex items-center gap-2 text-sm">
             <span className="text-muted">Grant login</span>
             <select

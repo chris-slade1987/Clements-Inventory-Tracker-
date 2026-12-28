@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { PrismaClient } from "@prisma/client";
-import { hashPassword, MANAGER_PASSWORD } from "./seed-core";
+import { newLoginHash } from "./seed-core";
 import { LEVEL_ROLE, type AccessLevelKey } from "../lib/access-levels";
 
 // Seed the org roster from the CEO's Org Chart spreadsheet (prisma/data/org-roster.json):
 //  1. create any missing Employee profiles (esp. corporate/admin personnel),
 //  2. ensure each has a login (existing one reused/linked; new ones created with
-//     a generated work email + the shared default password to reset),
+//     a generated work email; no usable password — they set it from a link),
 //  3. set the reporting lines (org chart) and access levels.
 // NON-DESTRUCTIVE: matches existing people by name, never duplicates, and only
 // FILLS BLANK reportsToId / accessLevel — so later org-chart edits in the UI are
@@ -57,7 +57,7 @@ export async function seedOrgRoster(prisma: PrismaClient) {
     } else {
       const email = emailFor(p.name);
       await prisma.user.create({
-        data: { name: p.name, email, passwordHash: hashPassword(MANAGER_PASSWORD), role, accessLevel: p.level, branch: p.branch, employeeId: empId },
+        data: { name: p.name, email, passwordHash: newLoginHash(), role, accessLevel: p.level, branch: p.branch, employeeId: empId },
       });
       loginsCreated++;
       allUsers.push({ id: "new", name: p.name, email, employeeId: empId });

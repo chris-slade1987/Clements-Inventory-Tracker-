@@ -6,6 +6,7 @@ import { getSessionUser } from "@/lib/auth";
 import { sendEmail } from "@/lib/email";
 import { createPreHire, approveAndConvert, rejectPreHire, canManagePreHire, assignOnboardingCourses } from "@/lib/prehire";
 import { grantLogin } from "@/lib/provision";
+import { issuePasswordLink } from "@/lib/passwords";
 import { postSystemThread, employeeRecipient } from "@/lib/threads";
 
 export const runtime = "nodejs";
@@ -89,15 +90,24 @@ export async function POST(req: Request) {
       const recip = await employeeRecipient(employeeId);
       const first = (recip?.name ?? "there").split(/\s+/)[0];
       const loginUrl = `${base()}/login`;
-      // Welcome email to their login address (shared default password to reset).
+      // Welcome email to their login address with a one-time link to set their own
+      // password (the shared starter password is retired — COO 2026-12-28). An existing
+      // login that already has its own password just gets the sign-in link.
+      const loginRow = await prisma.user.findUnique({ where: { id: result.userId }, select: { passwordSetAt: true, sharedPassword: true, mustChangePassword: true } });
+      const needsSetup = result.created || !loginRow?.passwordSetAt;
+      const origin = base() || new URL(req.url).origin;
+      const setup = needsSetup ? await issuePasswordLink(result.userId, "setup", { id: user.id, name: user.name }, origin) : null;
+      const step = setup
+        ? { text: `Set your password (link works once, for 72 hours): ${setup.url}\nThen sign in at ${loginUrl} with ${result.email}.`, html: `<a href="${setup.url}">Set your password →</a> (works once, for 72 hours)<br/>Then sign in at <a href="${loginUrl}">${loginUrl}</a> with <strong>${result.email}</strong>.` }
+        : { text: `Sign in at ${loginUrl}\nEmail: ${result.email}`, html: `<a href="${loginUrl}">Sign in →</a><br/>Email: <strong>${result.email}</strong>` };
       await sendEmail({
         to: result.email,
         subject: "Welcome to Clements — your portal login is ready",
         kind: "welcome_login",
         relatedType: "employee",
         relatedId: employeeId,
-        text: `Hi ${first},\n\nWelcome aboard! Your Clements portal login is ready.\n\nSign in at ${loginUrl}\nEmail: ${result.email}\nTemporary password: clements123 (you'll be asked to set your own)\n\nOnce you're in, check "My Training" for your onboarding courses.\n\n— Clements Pest Control`,
-        html: `<p>Hi ${first},</p><p>Welcome aboard! Your Clements portal login is ready.</p><p><a href="${loginUrl}">Sign in →</a><br/>Email: <strong>${result.email}</strong><br/>Temporary password: <strong>clements123</strong> (you'll be asked to set your own)</p><p>Once you're in, check <strong>My Training</strong> for your onboarding courses.</p><p>— Clements Pest Control</p>`,
+        text: `Hi ${first},\n\nWelcome aboard! Your Clements portal login is ready.\n\n${step.text}\n\nOnce you're in, check "My Training" for your onboarding courses.\n\n— Clements Pest Control`,
+        html: `<p>Hi ${first},</p><p>Welcome aboard! Your Clements portal login is ready.</p><p>${step.html}</p><p>Once you're in, check <strong>My Training</strong> for your onboarding courses.</p><p>— Clements Pest Control</p>`,
       });
       // Reliable in-app welcome (lands in their Inbox the first time they sign in).
       if (recip) {

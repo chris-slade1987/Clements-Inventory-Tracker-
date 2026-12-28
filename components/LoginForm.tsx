@@ -72,6 +72,7 @@ export default function LoginForm() {
           {busy ? "Signing in…" : "Sign in"}
         </button>
       </form>
+      <a href="/forgot-password" className="mt-4 inline-block text-xs text-mint/80 underline underline-offset-2">Forgot password?</a>
     </div>
   );
 }

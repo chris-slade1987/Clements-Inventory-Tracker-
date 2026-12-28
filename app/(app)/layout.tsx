@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import AppShell from "@/components/AppShell";
-import { requireUser, isBoardObserver, isServiceAdvisor, isFieldOpsDirector, homePath, passwordChangeOverdue, PASSWORD_GRACE_MS, PASSWORD_POLICY_ENFORCED } from "@/lib/auth";
+import { requireUser, isBoardObserver, isServiceAdvisor, isFieldOpsDirector, homePath } from "@/lib/auth";
 import { unreadCount } from "@/lib/threads";
 import { isActiveInterviewer } from "@/lib/ats";
 import { canManageAccessRights, effectiveGrantsForUser } from "@/lib/access";
@@ -144,27 +144,16 @@ export default async function AppGroupLayout({
   // upload; non-fatal. See lib/expenses-seed-ensure.ts.
   await ensureExpensesSeed();
 
-  // Forced default-password change. The pathname arrives as a request header set
-  // by proxy.ts (the layout can't otherwise see the URL). Once a user who is still
-  // on the shared default password is past their 72h grace window, every app page
-  // is redirected to /account until they set their own password — EXCEPT /account
-  // itself, so there is never a redirect loop and they can always reach the form.
-  // The whole forced-change policy is gated OFF until PASSWORD_POLICY_ENFORCED=1
-  // (no email provider yet). While off, everyone just uses the shared default and
-  // is never redirected or nagged.
+  // Forced password change. The pathname arrives as a request header set by proxy.ts
+  // (the layout can't otherwise see the URL); /account itself is exempt so there is
+  // never a redirect loop.
   const path = (await headers()).get("x-pathname") ?? "";
   const onAccount = path === "/account" || path.startsWith("/account/");
-  if (PASSWORD_POLICY_ENFORCED && passwordChangeOverdue(user) && !onAccount) {
-    redirect("/account");
+  // Anyone on a temporary or the old shared password chooses their own before using
+  // the portal (COO 2026-12-28: no grace window now that set/reset links exist).
+  if (user.mustChangePassword && !onAccount) {
+    redirect("/account?required=1");
   }
-  // Before the deadline: a gentle reminder banner (never blocks).
-  const passwordDueInMs =
-    PASSWORD_POLICY_ENFORCED && user.mustChangePassword && user.firstLoginAt
-      ? user.firstLoginAt.getTime() + PASSWORD_GRACE_MS - Date.now()
-      : null;
-  const passwordReminderHours =
-    passwordDueInMs !== null && passwordDueInMs > 0 ? Math.ceil(passwordDueInMs / 3_600_000) : null;
-
   // Board observers never see Fleet, so skip the (branch-scoped) GPS badge for them.
   const [unread, isInterviewer, demoMode, grants] = await Promise.all([
     unreadCount(user.id).catch(() => 0),
@@ -210,17 +199,6 @@ export default async function AppGroupLayout({
       branch={user.branch}
     >
       {demoMode ? <DemoModeBanner isAdmin={user.role === "admin"} /> : null}
-      {passwordReminderHours !== null && !onAccount ? (
-        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <span className="font-medium">
-            You&apos;re using the default password. Please set your own
-            {passwordReminderHours <= 72 ? ` — due in ${passwordReminderHours}h` : ""}.
-          </span>
-          <a href="/account" className="font-semibold underline underline-offset-2">
-            Set password
-          </a>
-        </div>
-      ) : null}
       {children}
     </AppShell>
   );

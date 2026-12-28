@@ -433,6 +433,17 @@ async function main() {
       console.error("deploy-db: sales branch fix FAILED (non-fatal):", e);
     }
 
+    // Service-advisor Canopy logins (COO 2026-12-28): Michael Hanna + Josh Flagg at the
+    // Service Advisor level, at their profile email, with NO usable password (a super
+    // admin sends the setup link). Idempotent; never downgrades; NON-FATAL.
+    try {
+      const { ensureServiceAdvisorLogins } = await import("../lib/service-advisor-logins");
+      const r = await ensureServiceAdvisorLogins(prisma);
+      console.log("deploy-db: service advisor logins —", JSON.stringify(r));
+    } catch (e) {
+      console.error("deploy-db: service advisor logins FAILED (non-fatal):", e);
+    }
+
     // Load technician/field route numbers onto Employee records from the COO's
     // phone-list (prisma/data/tech-numbers.json). MUST run AFTER the people seeds
     // (seedEmployees + seedOrgRoster) so every employee already exists to match —
@@ -775,11 +786,10 @@ async function main() {
       console.log("deploy-db: fresh-start 2026-10 —", JSON.stringify(fresh));
     });
 
-    // Default-password policy rollout. Ensures every active employee with an email
-    // has a login, repairs empty/placeholder passwords (e.g. April), guarantees the
-    // four leadership logins (April/Julie/Howard/Graham) can sign in with the
-    // default password, and ONE TIME flags all active logins except the owner as
-    // mustChangePassword. Idempotent + non-fatal. Runs LAST so it covers logins
+    // Login upkeep (prisma/seed-pw-policy.ts). Ensures every active employee with an
+    // email has a login (no usable password — they set it from a link), keeps the four
+    // leadership logins on their real email, and flags anyone still on the old shared
+    // password. Never writes a password (COO 2026-12-28). Idempotent + non-fatal. Runs LAST so it covers logins
     // created/provisioned by every seed above (incl. the gated fresh-start).
     // Clear onboarding reviews for anyone hired before the new-hire review program
     // started (REVIEW_PROGRAM_START) — existing staff shouldn't carry a 30/60-day

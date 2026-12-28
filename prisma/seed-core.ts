@@ -29,6 +29,12 @@ export function hashPassword(password: string): string {
 
 export const MANAGER_EMAIL = "manager@clementspest.com";
 export const MANAGER_PASSWORD = "clements123";
+/** Password hash for a login created by a deploy seed: unusable, so nobody can claim the
+ *  account with a shared password — the person sets their own through a one-time link
+ *  (Users & Access → Send setup link, or "Forgot password?"). COO 2026-12-28. */
+export function newLoginHash(): string {
+  return hashPassword(randomBytes(32).toString("hex"));
+}
 
 /**
  * Seed the database with sample data. When reset is true, existing rows are

@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSessionUser, hashPassword } from "@/lib/auth";
+import { getSessionUser, canResetPasswords } from "@/lib/auth";
+import { passwordProblem } from "@/lib/password-rules";
+import { setTemporaryPassword, sendPasswordLink, unusablePasswordHash, logLoginEvent } from "@/lib/passwords";
+import { appUrl } from "@/lib/app-url";
 
 export const maxDuration = 20;
 
@@ -30,15 +33,23 @@ export async function POST(req: Request) {
       const warehouseId = asObserver ? null : body?.warehouseId ? String(body.warehouseId) : null;
 
       if (!name || !email) return NextResponse.json({ error: "Name and email are required." }, { status: 400 });
-      if (password.length < 8)
-        return NextResponse.json({ error: "Password must be at least 8 characters." }, { status: 400 });
+      // No password is chosen for them: the new login gets a one-time setup link by
+      // email (COO 2026-12-28). A super admin may still hand out a temporary password.
+      if (password && !canResetPasswords(user))
+        return NextResponse.json({ error: "Only a super admin can set a password for someone." }, { status: 403 });
+      const problem = password ? passwordProblem(password, email) : null;
+      if (problem) return NextResponse.json({ error: problem }, { status: 400 });
 
       const m = await prisma.user.create({
-        // New logins get the admin-set password as a temporary one: the user must
-        // set their own after first login (72h grace, stamped at that login).
-        data: { name, email, passwordHash: hashPassword(password), role, warehouseId, boardObserver: asObserver, mustChangePassword: true },
+        data: { name, email, passwordHash: unusablePasswordHash(), role, warehouseId, boardObserver: asObserver, mustChangePassword: true },
       });
-      return NextResponse.json({ ok: true, id: m.id });
+      await logLoginEvent({ userId: m.id, userName: name, actor: { id: user.id, name: user.name }, action: "login_created" });
+      if (password) {
+        await setTemporaryPassword(m.id, password, { id: user.id, name: user.name });
+        return NextResponse.json({ ok: true, id: m.id });
+      }
+      const sent = await sendPasswordLink(m.id, "setup", { id: user.id, name: user.name }, appUrl() || new URL(req.url).origin).catch(() => null);
+      return NextResponse.json({ ok: true, id: m.id, setupEmail: sent?.status ?? "error" });
     }
 
     if (action === "setBoardObserver") {
@@ -59,24 +70,22 @@ export async function POST(req: Request) {
           { status: 400 }
         );
       }
-      await prisma.user.update({ where: { id }, data: { active } });
+      const u = await prisma.user.update({ where: { id }, data: { active } });
+      if (!active) await prisma.session.deleteMany({ where: { userId: id } });
+      await logLoginEvent({ userId: id, userName: u.name, actor: { id: user.id, name: user.name }, action: active ? "reactivated" : "deactivated" });
       return NextResponse.json({ ok: true });
     }
 
     if (action === "resetPassword") {
+      if (!canResetPasswords(user)) return NextResponse.json({ error: "Only a super admin can reset a password." }, { status: 403 });
       const id = String(body?.id ?? "");
       const password = String(body?.password ?? "");
       if (!id) return NextResponse.json({ error: "Missing id." }, { status: 400 });
-      if (password.length < 8)
-        return NextResponse.json({ error: "Password must be at least 8 characters." }, { status: 400 });
-      // A reset hands out a temporary password: force the user to set their own on
-      // next login, and restart the 72h clock from that next login.
-      await prisma.user.update({
-        where: { id },
-        data: { passwordHash: hashPassword(password), mustChangePassword: true, firstLoginAt: null },
-      });
-      // Invalidate existing sessions for that user so the old password stops working.
-      await prisma.session.deleteMany({ where: { userId: id } });
+      const target = await prisma.user.findUnique({ where: { id }, select: { email: true } });
+      const problem = passwordProblem(password, target?.email);
+      if (problem) return NextResponse.json({ error: problem }, { status: 400 });
+      // A temporary password: they choose their own at next sign-in; signed out everywhere.
+      await setTemporaryPassword(id, password, { id: user.id, name: user.name });
       return NextResponse.json({ ok: true });
     }
 

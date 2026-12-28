@@ -1,6 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { EMPLOYEES } from "./employee-data";
-import { hashPassword, MANAGER_PASSWORD } from "./seed-core";
+import { newLoginHash } from "./seed-core";
 
 // Parse an ISO "YYYY-MM-DD" hire date as UTC midnight so the stored date is
 // timezone-stable (no off-by-one when formatted). Undefined seed value -> null.
@@ -78,7 +78,7 @@ export async function seedEmployees(prisma: PrismaClient) {
       if (!existing.employeeId) await prisma.user.update({ where: { id: existing.id }, data: { employeeId: e.id } });
     } else {
       await prisma.user.create({
-        data: { name: e.name, email, passwordHash: hashPassword(MANAGER_PASSWORD), role: "employee", branch: e.branch, employeeId: e.id },
+        data: { name: e.name, email, passwordHash: newLoginHash(), role: "employee", branch: e.branch, employeeId: e.id },
       });
       logins++;
     }
@@ -131,7 +131,7 @@ export async function syncEmployeeContacts(prisma: PrismaClient) {
       if (!user.employeeId) await prisma.user.update({ where: { id: user.id }, data: { employeeId: e.id } });
     } else {
       await prisma.user.create({
-        data: { name: e.name, email, passwordHash: hashPassword(MANAGER_PASSWORD), role: "employee", branch: e.branch, employeeId: e.id },
+        data: { name: e.name, email, passwordHash: newLoginHash(), role: "employee", branch: e.branch, employeeId: e.id },
       });
       logins++;
     }

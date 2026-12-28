@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser, hashPassword, verifyPassword } from "@/lib/auth";
 import { fail, HttpError } from "@/lib/http";
+import { passwordProblem } from "@/lib/password-rules";
+import { logLoginEvent } from "@/lib/passwords";
 
 export const runtime = "nodejs";
 export const maxDuration = 20;
@@ -16,7 +18,8 @@ export async function POST(req: Request) {
     const currentPassword = typeof body?.currentPassword === "string" ? body.currentPassword : "";
     const newPassword = typeof body?.newPassword === "string" ? body.newPassword : "";
 
-    if (newPassword.length < 8) throw new HttpError("New password must be at least 8 characters.");
+    const problem = passwordProblem(newPassword, user.email);
+    if (problem) throw new HttpError(problem);
     if (newPassword === currentPassword) throw new HttpError("New password must be different from your current one.");
 
     const row = await prisma.user.findUnique({ where: { id: user.id }, select: { passwordHash: true } });
@@ -26,8 +29,9 @@ export async function POST(req: Request) {
     // Setting their own password clears the forced-change requirement.
     await prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash: hashPassword(newPassword), mustChangePassword: false },
+      data: { passwordHash: hashPassword(newPassword), mustChangePassword: false, sharedPassword: false, passwordSetAt: new Date() },
     });
+    await logLoginEvent({ userId: user.id, userName: user.name, action: "password_set_by_user", detail: "account page" });
     return NextResponse.json({ ok: true });
   } catch (e) {
     return fail(e);

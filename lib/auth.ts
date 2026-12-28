@@ -123,10 +123,10 @@ export function canViewSales(user: Pick<SessionUser, "role" | "accessLevel">): b
 }
 
 /** Who may reset another person's login password from their employee profile:
- *  the CEO/COO (admin), the Chief of Staff (senior leadership), and the Director
- *  of HR (HR access) — i.e. Chris, Julie, and April. Never a branch manager. */
-export function canResetPasswords(user: Pick<SessionUser, "role" | "seniorLeadership" | "hrAccess">): boolean {
-  return user.role === "admin" || !!user.seniorLeadership || !!user.hrAccess;
+ *  super admins only — Chris, Julie and April. Never a branch manager. */
+export function canResetPasswords(user: Pick<SessionUser, "role" | "accessLevel">): boolean {
+  // Super admins only (COO 2026-12-28): Chris, Julie and April.
+  return isSuperAdmin(user);
 }
 
 /** A service advisor — their own sales dashboard + monthly goal planner. */
@@ -221,31 +221,6 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     mustChangePassword: u.mustChangePassword,
     firstLoginAt: u.firstLoginAt,
   };
-}
-
-// Window a user has, after their first login, to keep using the default password
-// before the set-your-own-password screen becomes mandatory.
-export const PASSWORD_GRACE_MS = 72 * 60 * 60 * 1000; // 72 hours
-
-// Master switch for the forced-password-change policy. OFF by default: for launch
-// everyone simply uses the shared default `clements123` with NO forced change and
-// NO notice email (we have no email provider yet). Flip PASSWORD_POLICY_ENFORCED=1
-// in the environment once Resend + the custom domain are live to activate the 72h
-// forced change + the emailed notice for everyone still on the default.
-export const PASSWORD_POLICY_ENFORCED = process.env.PASSWORD_POLICY_ENFORCED === "1";
-
-/**
- * Whether this user must be forced to the change-password screen right now: they
- * are flagged, have logged in at least once, and the 72h grace window has passed.
- * Being flagged alone never blocks — the clock only starts at first login — so a
- * freshly-provisioned account is never locked out before it is ever used.
- */
-export function passwordChangeOverdue(
-  user: Pick<SessionUser, "mustChangePassword" | "firstLoginAt">,
-  now: number = Date.now(),
-): boolean {
-  if (!user.mustChangePassword || !user.firstLoginAt) return false;
-  return now > user.firstLoginAt.getTime() + PASSWORD_GRACE_MS;
 }
 
 /** Use in server components / layouts to require a logged-in manager. */

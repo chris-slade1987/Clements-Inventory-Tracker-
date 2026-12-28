@@ -1,6 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { randomBytes } from "node:crypto";
-import { hashPassword, MANAGER_PASSWORD } from "./seed-core";
+import { newLoginHash } from "./seed-core";
 
 // Seeds a demo new-hire and their 30 / 60-day reviews so the workflow is
 // immediately visible: HR has a review to assign, a manager has one to conduct,
@@ -21,7 +21,7 @@ export async function seedReviews(prisma: PrismaClient) {
   }
   const login = await prisma.user.findUnique({ where: { email } });
   if (!login) {
-    await prisma.user.create({ data: { name: employee.name, email, passwordHash: hashPassword(MANAGER_PASSWORD), role: "employee", branch: "vero", employeeId: employee.id } });
+    await prisma.user.create({ data: { name: employee.name, email, passwordHash: newLoginHash(), role: "employee", branch: "vero", employeeId: employee.id } });
   } else if (!login.employeeId) {
     await prisma.user.update({ where: { id: login.id }, data: { employeeId: employee.id } });
   }

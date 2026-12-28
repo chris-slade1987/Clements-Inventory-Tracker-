@@ -1,8 +1,18 @@
 import type { PrismaClient } from "@prisma/client";
+import { randomBytes } from "node:crypto";
+import { scryptSync, timingSafeEqual } from "node:crypto";
 import { hashPassword, MANAGER_PASSWORD } from "./seed-core";
 
-// Deploy-time rollout of the "default password + forced change on first login"
-// policy. Idempotent and NON-DESTRUCTIVE:
+// Deploy-time login upkeep. Idempotent and NON-DESTRUCTIVE.
+//
+// COO 2026-12-28 — the shared starter password is RETIRED: new logins get an unusable
+// password and the person sets their own through a one-time link (a super admin sends it
+// from Users & Access, or they use "Forgot password?"). Steps 1–3 below never write the
+// starter password any more, and step 3 no longer resets the leaders' passwords on every
+// deploy (it only consolidates their email/active account). Step 5 flags who is still on
+// the old shared password so Users & Access can show it and the sign-in forces a change.
+//
+// Original notes (history):
 //
 //  1. Ensure every ACTIVE employee that has an email but no linked login gets one
 //     (default password `clements123`, mustChangePassword=true). This guarantees
@@ -18,7 +28,9 @@ import { hashPassword, MANAGER_PASSWORD } from "./seed-core";
 // The 72h clock is NOT started here — firstLoginAt is stamped at first login — so
 // flagging an account never locks it out before it is ever used.
 
-const DEFAULT_PASSWORD = MANAGER_PASSWORD; // "clements123"
+const DEFAULT_PASSWORD = MANAGER_PASSWORD; // "clements123" — only ever compared now, never written
+// A password nobody knows: the login exists, but the person must set their own via a link.
+const unusable = () => hashPassword(randomBytes(32).toString("hex"));
 const OWNER_EMAIL = "c.slade@clementspestcontrol.com";
 // Bumped to force the one-time reset to run again on this deploy (the earlier
 // rollout aborted before it on prod-specific data). A new key = one more
@@ -37,6 +49,13 @@ const LEADERS: Array<{ name: string; email: string }> = [
 
 // A stored hash is usable only if it has the scrypt "salthex:hashhex" shape.
 // Empty strings and placeholders fail this and are treated as "no password".
+function matches(password: string, stored: string): boolean {
+  const [salt, hash] = stored.split(":");
+  const a = Buffer.from(hash, "hex");
+  const b = scryptSync(password, salt, 64);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 function isUsableHash(hash: string | null | undefined): boolean {
   if (!hash || typeof hash !== "string") return false;
   const [salt, digest] = hash.split(":");
@@ -74,7 +93,7 @@ export async function seedPasswordPolicy(prisma: PrismaClient) {
         data: {
           name: e.name,
           email,
-          passwordHash: hashPassword(DEFAULT_PASSWORD),
+          passwordHash: unusable(),
           role: "employee", // least privilege; roster/access seeds set the real level
           branch: e.branch,
           employeeId: e.id,
@@ -98,7 +117,7 @@ export async function seedPasswordPolicy(prisma: PrismaClient) {
       if (isUsableHash(u.passwordHash)) continue;
       await prisma.user.update({
         where: { id: u.id },
-        data: { passwordHash: hashPassword(DEFAULT_PASSWORD), mustChangePassword: true },
+        data: { passwordHash: unusable(), mustChangePassword: true },
       });
       passwordsRepaired++;
     } catch (err) {
@@ -143,7 +162,7 @@ export async function seedPasswordPolicy(prisma: PrismaClient) {
           data: {
             name: leader.name,
             email: canonical,
-            passwordHash: hashPassword(DEFAULT_PASSWORD),
+            passwordHash: unusable(),
             role: "employee",
             employeeId: emp?.id ?? null,
             mustChangePassword: true,
@@ -175,8 +194,8 @@ export async function seedPasswordPolicy(prisma: PrismaClient) {
         data: {
           email: canonical,
           active: true,
-          passwordHash: hashPassword(DEFAULT_PASSWORD),
-          mustChangePassword: true,
+          // No longer forces the shared password every deploy (COO 2026-12-28) —
+          // leaders keep the password they chose; super admins send reset links.
           ...(emp && !primary.employeeId ? { employeeId: emp.id } : {}),
         },
       });
@@ -198,7 +217,8 @@ export async function seedPasswordPolicy(prisma: PrismaClient) {
   if (!marker) {
     const res = await prisma.user.updateMany({
       where: { active: true, email: { not: OWNER_EMAIL } },
-      data: { passwordHash: hashPassword(DEFAULT_PASSWORD), mustChangePassword: true, firstLoginAt: null },
+      // Fresh databases only (the marker is set in production): flag, never write a password.
+      data: { mustChangePassword: true, firstLoginAt: null },
     });
     flagged = res.count;
     await prisma.setting.create({
@@ -206,5 +226,23 @@ export async function seedPasswordPolicy(prisma: PrismaClient) {
     });
   }
 
-  return { loginsCreated, passwordsRepaired, leadersFixed, flagged, errors, markerAlreadySet: !!marker };
+  // 5) Who is still on the old shared password? Flag them so Users & Access shows it and
+  //    the portal makes them choose their own at their next sign-in. Clears the flag for
+  //    anyone who has since changed it.
+  let onShared = 0;
+  const all = await prisma.user.findMany({ where: { active: true }, select: { id: true, passwordHash: true, sharedPassword: true } });
+  for (const u of all) {
+    try {
+      const shared = isUsableHash(u.passwordHash) && matches(DEFAULT_PASSWORD, u.passwordHash);
+      if (shared) onShared++;
+      if (shared !== u.sharedPassword) {
+        await prisma.user.update({ where: { id: u.id }, data: shared ? { sharedPassword: true, mustChangePassword: true } : { sharedPassword: false } });
+      }
+    } catch (err) {
+      errors++;
+      console.error("seed-pw-policy: step5 (shared flag) failed:", (err as Error).message);
+    }
+  }
+
+  return { loginsCreated, passwordsRepaired, leadersFixed, flagged, onShared, errors, markerAlreadySet: !!marker };
 }

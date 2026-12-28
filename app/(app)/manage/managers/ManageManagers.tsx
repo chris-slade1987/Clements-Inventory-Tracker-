@@ -19,10 +19,12 @@ export default function ManageManagers({
   managers,
   warehouses,
   currentUserId,
+  canSetPasswords = false,
 }: {
   managers: Manager[];
   warehouses: Option[];
   currentUserId: string;
+  canSetPasswords?: boolean;
 }) {
   const router = useRouter();
   const [showInactive, setShowInactive] = useState(false);
@@ -52,7 +54,7 @@ export default function ManageManagers({
     setBusy(false);
     if (!ok) return setError(data.error ?? "Create failed.");
     setAddForm(null);
-    setNote(`Added ${addForm.name}.`);
+    setNote(addForm.password ? `Added ${addForm.name} with a temporary password; they'll choose their own at first sign-in.` : `Added ${addForm.name}. A one-time setup link was emailed to ${addForm.email}${data.setupEmail && data.setupEmail !== "sent" ? ` (email status: ${data.setupEmail} — use Copy link above)` : ""}.`);
     router.refresh();
   }
 
@@ -77,7 +79,7 @@ export default function ManageManagers({
     setBusy(false);
     if (!ok) return setError(data.error ?? "Failed.");
     setPwFor(null); setPassword("");
-    setNote(`Password reset for ${pwFor.name}. They'll need to sign in again.`);
+    setNote(`Temporary password set for ${pwFor.name}. They're signed out everywhere and must choose their own at next sign-in.`);
   }
 
   return (
@@ -126,7 +128,7 @@ export default function ManageManagers({
                   </td>
                   <td className="px-3 py-2">{m.warehouseName ?? "All branches"}</td>
                   <td className="px-3 py-2 text-right whitespace-nowrap">
-                    <button onClick={() => { setPwFor(m); setPassword(""); setError(null); }} className="text-xs font-medium text-brand-700 hover:underline">Reset password</button>
+                    {canSetPasswords ? <button onClick={() => { setPwFor(m); setPassword(""); setError(null); }} className="text-xs font-medium text-brand-700 hover:underline">Set temporary password</button> : null}
                     {m.role !== "admin" ? (
                       <>
                         <span className="text-line px-1">·</span>
@@ -166,9 +168,12 @@ export default function ManageManagers({
             <label className="block text-sm font-medium">Email
               <input type="email" value={addForm.email} onChange={(e) => setAddForm({ ...addForm, email: e.target.value })} className="mt-1 w-full rounded-lg border border-line px-3 py-2 text-sm" />
             </label>
-            <label className="block text-sm font-medium">Temporary password
-              <input value={addForm.password} onChange={(e) => setAddForm({ ...addForm, password: e.target.value })} placeholder="min 8 characters" className="mt-1 w-full rounded-lg border border-line px-3 py-2 text-sm" />
-            </label>
+            {canSetPasswords ? (
+              <label className="block text-sm font-medium">Temporary password <span className="font-normal text-muted">(optional)</span>
+                <input value={addForm.password} onChange={(e) => setAddForm({ ...addForm, password: e.target.value })} placeholder="Leave blank to email a setup link" className="mt-1 w-full rounded-lg border border-line px-3 py-2 text-sm" />
+              </label>
+            ) : null}
+            <p className="text-xs text-muted">Leave the password blank and we&apos;ll email them a one-time link to set their own.</p>
             <div className="grid grid-cols-2 gap-3">
               <label className="block text-sm font-medium">Role
                 <select value={addForm.role} disabled={addForm.boardObserver} onChange={(e) => setAddForm({ ...addForm, role: e.target.value })} className="mt-1 w-full rounded-lg border border-line px-3 py-2 text-sm bg-surface disabled:opacity-50">
@@ -203,15 +208,15 @@ export default function ManageManagers({
       {pwFor ? (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div className="surface-light w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-3">
-            <h3 className="text-lg font-semibold">Reset password</h3>
-            <p className="text-sm text-muted">New password for <span className="font-medium text-ink">{pwFor.name}</span>. Any current sessions will be signed out.</p>
-            <label className="block text-sm font-medium">New password
-              <input value={password} onChange={(e) => setPassword(e.target.value)} placeholder="min 8 characters" className="mt-1 w-full rounded-lg border border-line px-3 py-2 text-sm" />
+            <h3 className="text-lg font-semibold">Set a temporary password</h3>
+            <p className="text-sm text-muted">For <span className="font-medium text-ink">{pwFor.name}</span>. They&apos;re signed out everywhere and must choose their own at next sign-in. Usually “Email reset link” above is better — then nobody but them knows it.</p>
+            <label className="block text-sm font-medium">Temporary password
+              <input value={password} onChange={(e) => setPassword(e.target.value)} placeholder="at least 10 characters" className="mt-1 w-full rounded-lg border border-line px-3 py-2 text-sm" />
             </label>
             {error ? <p className="text-sm text-red-600">{error}</p> : null}
             <div className="flex gap-2 pt-1">
               <button onClick={() => { setPwFor(null); setError(null); }} className={btn.secondary}>Cancel</button>
-              <button onClick={resetPw} disabled={busy} className={`${btn.primary} flex-1`}>{busy ? "Saving…" : "Reset password"}</button>
+              <button onClick={resetPw} disabled={busy} className={`${btn.primary} flex-1`}>{busy ? "Saving…" : "Set temporary password"}</button>
             </div>
           </div>
         </div>

@@ -45,7 +45,8 @@ const DOCS: DocSeed[] = [
     audience: "manager",
     file: "manager-manual.md",
     summary: "Manager-only operating reference, reconciled against what the Clements Command & Control portal does today.",
-    effective: "Version 102 · Last updated December 28, 2026",
+    effective: "Version 103 · Last updated December 28, 2026",
+    // v103: Passwords — no shared starter password; one-time set/reset links, Forgot password, lockout, super-admin Sign-ins panel.
     // v102: January 2027 routing sign-off due Thu 12/31 (first Friday is New Year's Day).
     // v101: Branch Command route completion counts service orders as PestPac does (left behind with $, remaining).
     // v100: Advisor sales count for the advisor's own branch (where the goal counts). (Label only.)
@@ -316,7 +317,7 @@ const DOCS: DocSeed[] = [
     // v10: documented managing people from the org chart — setting a person's
     // manager (reporting line), assigning an access level, and GRANTING A LOGIN to
     // a newly added employee who has none ("Grant login" on their org-chart card,
-    // creating their account at their work email + the shared default password).
+    // creating their account at their work email + an emailed setup link).
     // v9: documented the company-wide physical-count reconciliation under
     // Inventory › Month-end physical reconciliation — on-hand at every branch is
     // trued up to a dated physical count via audited adjustment movements (the
