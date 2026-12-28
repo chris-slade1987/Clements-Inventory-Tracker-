@@ -38,7 +38,7 @@ export default async function RoutingApprovalPage({ searchParams }: { searchPara
   const data = await getRoutingOverview(branch, periodKey);
 
   // Reached from the manager "Complete {month} routing sign-off" to-do → pop the
-  // responsibility modal (deadline = first Friday of the period, e.g. Fri 11/6).
+  // responsibility modal (deadline = first Friday of the period, e.g. Fri 11/6, or its override — January 2027 = Thu 12/31).
   const signoffDeadline = routingDueDate(periodKey).toLocaleDateString("en-US", {
     weekday: "long", month: "long", day: "numeric", timeZone: "UTC",
   });

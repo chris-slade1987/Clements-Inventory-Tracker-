@@ -10,8 +10,15 @@ function periodLabelOf(pk: string): string {
   const [y, m] = pk.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, 1)).toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 }
-/** End of the first Friday of the given month (UTC) — the sign-off deadline. */
+// Months whose sign-off is due on a set day instead of the first Friday. January 2027:
+// its first Friday is New Year's Day, so every manager signs January routing off by
+// Thursday 12/31/2026 (COO 2026-12-28).
+const ROUTING_DUE_OVERRIDES: Record<string, string> = { "2027-01": "2026-12-31" };
+
+/** End of the sign-off day for the given month (UTC) — the first Friday unless overridden. */
 export function routingDueDate(pk: string): Date {
+  const o = ROUTING_DUE_OVERRIDES[pk];
+  if (o) { const [oy, om, od] = o.split("-").map(Number); return new Date(Date.UTC(oy, om - 1, od, 23, 59, 59)); }
   const [y, m] = pk.split("-").map(Number);
   const first = new Date(Date.UTC(y, m - 1, 1));
   const add = (5 - first.getUTCDay() + 7) % 7; // 5 = Friday
@@ -22,6 +29,14 @@ export function routingDueDate(pk: string): Date {
 // ingest layer populated and assembles the branch view + the sign-off gate. Heavy
 // per-stop data (for the map + stop list) is fetched per technician on demand via
 // getTechDays(), so the page payload stays light. See docs/ROUTING-APPROVAL.md.
+
+/** The month managers are signing off now: the live month (pass its ET key), or next
+ *  month once next month's sign-off falls due inside the live month (January 2027 → 12/31). */
+export function routingSignoffPeriod(livePk: string): string {
+  const [y, m] = livePk.split("-").map(Number);
+  const next = `${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, "0")}`;
+  return routingDueDate(next).getTime() < Date.UTC(y, m, 1) ? next : livePk;
+}
 
 export function currentRoutingPeriod(date: Date = new Date()): string {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
@@ -174,7 +189,8 @@ export async function sweepMissedRouting(now: Date = new Date()): Promise<number
   if (!tmpl) return 0;
   const months: string[] = [];
   let d = new Date(Date.UTC(ROUTING_GO_LIVE.getUTCFullYear(), ROUTING_GO_LIVE.getUTCMonth(), 1));
-  const cur = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  // Through NEXT month too: a month can fall due before it starts (January 2027 → 12/31).
+  const cur = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
   while (d <= cur) {
     months.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`);
     d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1));

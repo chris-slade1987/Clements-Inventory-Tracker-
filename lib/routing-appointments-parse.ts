@@ -34,7 +34,7 @@ export function splitCityStateZip(v: string | undefined): { city: string | null;
   const comma = s.lastIndexOf(",");
   const city = comma >= 0 ? s.slice(0, comma).trim() : s;
   const rest = comma >= 0 ? s.slice(comma + 1).trim() : "";
-  const m = rest.match(/^([A-Za-z]{2})\s+(\S+)/);
+  const m = rest.match(/^([A-Za-z]{2})(?:\s+(\S+))?$/);
   return { city: city || null, state: m?.[1] ?? null, zip: m?.[2] ?? null };
 }
 
@@ -92,4 +92,55 @@ export function previewAppointmentSchedule(text: string): {
     timed: appts.filter((a) => a.time).length,
     floated: appts.filter((a) => !a.time).length,
   };
+}
+
+/**
+ * The same Appointment List printed to PDF (COO 2026-12-28, January 2027 routing) and read
+ * with `pdftotext -layout`. Each record is three printed lines — tech/price/order/customer,
+ * date/balance/account/address/service, time/hours/last-serv/city/route — sometimes with a
+ * "Location Instructions" block or a page header in between. Converted to the tab layout the
+ * export uses, so parseAppointmentSchedule and the ingest stay the single path. PDF dates are
+ * MM/DD/YY and times "8:00A-8:45A"; both are normalised to the export's forms.
+ */
+export function appointmentPdfTextToTsv(text: string): string {
+  const lines = text.split(/\r?\n/);
+  const out: string[] = [];
+  const csz = /([A-Za-z][A-Za-z .'-]*,\s*[A-Za-z]{2}(?:\s+\d{5}(?:-\d{4})?)?)(?=\s)/;
+  const t12 = (t: string) => {
+    const m = t.match(/^(\d{1,2}):(\d{2})([AP])?$/);
+    if (!m) return t;
+    // No A/P ("8:00-10:00"): office hours, so 6–11 are morning and 12–5 afternoon.
+    const ap = m[3] ?? (Number(m[1]) >= 6 && Number(m[1]) <= 11 ? "A" : "P");
+    return `${m[1].padStart(2, "0")}:${m[2]} ${ap}M`;
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const a = lines[i].match(/^(\d+\s*[A-Z].*?)\s+\$(-?[\d,]+\.\d{2})\s+(\d+)\s+(.*)$/);
+    if (!a) continue;
+    const b = (lines[i + 1] ?? "").match(/^(\d{2})\/(\d{2})\/(\d{2})\s+([A-Za-z]+day)\s+\$?(-?[\d,]+\.\d{2})\s+(\d+)\s*(.*)$/);
+    if (!b) continue;
+    let c: RegExpMatchArray | null = null;
+    let cLine = "";
+    for (let j = i + 2; j < Math.min(lines.length, i + 40); j++) {
+      if (/^\d+\s*[A-Z].*?\s+\$-?[\d,]+\.\d{2}\s+\d+\s/.test(lines[j])) break; // next record
+      if (/^\s*Location Instructions:/.test(lines[j])) continue;
+      const m = lines[j].match(csz);
+      if (m && /^\s*(\S+(?: [AP]M)?)?\s+\d{2}:\d{2}\s/.test(lines[j])) { c = m; cLine = lines[j]; break; }
+    }
+    if (!c) continue;
+    const customer = a[4].trim().split(/\s{2,}/)[0] ?? "";
+    const rest = b[7].trim().split(/\s{2,}/);
+    const address = rest.length > 1 ? rest[0] : rest[0] ?? "";
+    const service = rest.length > 1 ? rest[rest.length - 1] : "";
+    const time = cLine.match(/^\s*(\d{1,2}:\d{2}[AP]?)-(\d{1,2}:\d{2}[AP]?)\s/);
+    const timeText = time ? "" : (cLine.match(/^(\S+(?: [AP]M)?)\s+\d{2}:\d{2}\s/)?.[1] ?? ""); // free text, e.g. "10-11:00 AM"
+
+    const hours = cLine.match(/\s(\d{2}:\d{2})\s/)?.[1] ?? "";
+    const last = cLine.match(/\s(\d{2}\/\d{2}\/\d{2})\s/)?.[1] ?? "";
+    const after = cLine.slice((c.index ?? 0) + c[0].length);
+    const route = after.match(/^\s+(\d+)\b/)?.[1] ?? "";
+    out.push([a[1].trim(), a[2], a[3], customer].join("\t"));
+    out.push([`20${b[3]}/${b[1]}/${b[2]} ${b[4]}`, b[5], b[6], address, "", "", service].join("\t"));
+    out.push([time ? `${t12(time[1])}-${t12(time[2])}` : timeText, hours, last, c[1].trim(), "", route].join("\t"));
+  }
+  return out.join("\n");
 }

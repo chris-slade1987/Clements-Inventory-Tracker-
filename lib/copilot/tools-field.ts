@@ -867,11 +867,11 @@ const getWeather: CopilotTool = {
 // ===========================================================================
 
 async function branchDuties(b: string, year: number, month: number, now: Date) {
-  const { getRoutingSummary, routingDueDate } = await import("@/lib/routing");
+  const { getRoutingSummary, routingDueDate, routingSignoffPeriod } = await import("@/lib/routing");
   const { etPeriodKey } = await import("@/lib/date");
   const quarter = quarterOf(month);
   const qcKey = ym(year, month);
-  const routingKey = etPeriodKey(now);
+  const routingKey = routingSignoffPeriod(etPeriodKey(now));
   const [insp, wh, weekly, qc, followUps, checklists, misses, sops, vehicles, needs, routing, trainingOpen, trainingTotal, qInsp, qWh, qQc] = await Promise.all([
     inspectionStatus(year, month, b), warehouseStatus(year, month, b), weeklyCheckStatus(b), monthlyQcProgress(b, qcKey), openFollowUps(b),
     checklistStatusForBranch(b, now), openMisses(b), openAssignments(b, now), listVehicles(b, "active"), openWarehouseNeeds(b),

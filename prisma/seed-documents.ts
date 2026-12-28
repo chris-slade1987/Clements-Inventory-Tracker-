@@ -45,7 +45,8 @@ const DOCS: DocSeed[] = [
     audience: "manager",
     file: "manager-manual.md",
     summary: "Manager-only operating reference, reconciled against what the Clements Command & Control portal does today.",
-    effective: "Version 101 · Last updated December 28, 2026",
+    effective: "Version 102 · Last updated December 28, 2026",
+    // v102: January 2027 routing sign-off due Thu 12/31 (first Friday is New Year's Day).
     // v101: Branch Command route completion counts service orders as PestPac does (left behind with $, remaining).
     // v100: Advisor sales count for the advisor's own branch (where the goal counts). (Label only.)
     // v99: Branch managers see every branch in the sales module (Sales Team hub, Other sales, advisor pages, Canopy). (Label only.)

@@ -18,7 +18,7 @@ import { sweepMissedChecklists, openMisses, endOfMonthLabel, endOfMonth } from "
 // Branch Command weekly to-do below — re-import them when restoring it next week.
 // NOTE: getCurrentBranchWeekSummary import removed with the temporary pull of the
 // Branch Command weekly to-do (COO, 2026-11-02) — restore it when re-adding, week of 11/9.
-import { getRoutingSummary, sweepMissedRouting, routingDueDate } from "@/lib/routing";
+import { getRoutingSummary, sweepMissedRouting, routingDueDate, routingSignoffPeriod } from "@/lib/routing";
 import { ensureNovemberRoutingCredits } from "@/lib/routing-credit-ensure";
 import RemindersCard from "@/components/RemindersCard";
 import BulletinBanner from "@/components/BulletinBanner";
@@ -116,8 +116,9 @@ export default async function MyBranchPage({
   // Routing sign-off is pinned to the LIVE Eastern-Time month (not the grace month):
   // the "Complete {month} routing sign-off" to-do is a current-month item that shows
   // immediately even during the October grace window. Routing for month M is due by
-  // its first Friday (routingDueDate) — for November 2026 that's Fri 11/6.
-  const routingPeriodKey = etPeriodKey(now);
+  // its first Friday (routingDueDate) — for November 2026 that's Fri 11/6. When next month
+  // falls due inside this one (January 2027 → Thu 12/31), next month is the live to-do.
+  const routingPeriodKey = routingSignoffPeriod(etPeriodKey(now));
   const [ry, rm] = routingPeriodKey.split("-").map(Number);
   const routingMonthName = new Date(Date.UTC(ry, rm - 1, 1)).toLocaleString("en-US", { month: "long", timeZone: "UTC" });
   // Apply leadership routing credits before reading the summary or sweeping for misses.
