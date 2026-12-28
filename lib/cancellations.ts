@@ -157,13 +157,15 @@ export async function importSetups(opts: {
 // + the 11/23 Service Setup List (reasons). Replaces the v1 (11/16) SEED rows; a real
 // portal upload for the month is never replaced (see seedMayReplace).
 // December 2026 v3 (COO 2026-12-28): the 12/28 Service Setup List (128 services, $84,645.96).
+// December 2026 v4 (COO 2026-12-28): losses from the 12/28 Gain & Loss (Branch, Tech 1; 122 services,
+// $75,935.92), names + reasons from that Setup List (setups marker stays v3).
 // December 2026 v1 (COO 2026-12-07): month-to-date through 12/07 from the 12/07 Service
 // Setup List (reasons + Annual value). No Gain & Loss Report was run, so each cancelled
 // setup stands in as one lost service at its Annual value (route = Tech 1).
 type MonthSeed = { gl: unknown; setups: unknown; glMarker: string; setupsMarker: string; by: string };
 const MONTH_SEEDS: MonthSeed[] = [
   { gl: nov2026, setups: nov2026Setups, glMarker: "cancellations_seed_2026_11_v2", setupsMarker: "cancellations_setups_seed_2026_11_v2", by: "Chris Slade (11/23 reports)" },
-  { gl: dec2026, setups: dec2026Setups, glMarker: "cancellations_seed_2026_12_v3", setupsMarker: "cancellations_setups_seed_2026_12_v3", by: "Chris Slade (12/28 report)" },
+  { gl: dec2026, setups: dec2026Setups, glMarker: "cancellations_seed_2026_12_v4", setupsMarker: "cancellations_setups_seed_2026_12_v3", by: "Chris Slade (12/28 reports)" },
 ];
 
 /** True when the month has no active upload of this kind, or only a seed one. */
