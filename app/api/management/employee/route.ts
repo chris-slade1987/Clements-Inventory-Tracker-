@@ -97,6 +97,12 @@ export async function POST(req: Request) {
       }
     }
 
+    // No login yet (e.g. the email was missing) → create one now that it may have an email.
+    if (!login) {
+      const { ensureEmployeeLogins } = await import("@/lib/employee-logins");
+      await ensureEmployeeLogins(prisma, { employeeIds: [existing.id] }).catch(() => null);
+    }
+
     return NextResponse.json({ ok: true });
   } catch (e) {
     return fail(e);

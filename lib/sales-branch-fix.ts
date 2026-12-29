@@ -45,7 +45,7 @@ export async function fixSalesBranches(db: PrismaClient) {
       await db.employee.update({ where: { id: e.id }, data: { branch: c.branch } });
       log.push(`${c.name}: profile ${e.branch ?? "none"} → ${c.branch}`);
     }
-    if (e.user && e.user.branch && canonicalBranch(e.user.branch) !== c.branch) {
+    if (e.user && canonicalBranch(e.user.branch) !== c.branch) {
       await db.user.update({ where: { id: e.user.id }, data: { branch: c.branch } });
       log.push(`${c.name}: login ${e.user.branch} → ${c.branch}`);
     }

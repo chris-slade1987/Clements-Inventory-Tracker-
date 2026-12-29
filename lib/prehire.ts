@@ -388,13 +388,19 @@ export async function approveAndConvert(id: string, reviewerName: string | null)
 
   // Add them to the check-out (chemical dispersement) roster so chemicals can be
   // issued immediately — the mirror of offboarding, which deactivates the tech.
-  // Name-matched (create if none, reactivate a matching inactive one); no login
-  // is created here (that stays the manual "Grant login" step). Never blocks the
-  // conversion if roster provisioning hits a snag.
+  // Name-matched (create if none, reactivate a matching inactive one). Never blocks
+  // the conversion if roster provisioning hits a snag. (The sign-in is created just
+  // below — every profile gets one; "Grant login" then sets the level + welcome.)
   try {
     await provisionTechnicianForEmployee({ name: employee.name, nickname: employee.nickname, branch: employee.branch });
   } catch {
     // Non-fatal: the employee is created either way; the roster can be reconciled later.
+  }
+  try {
+    const { ensureEmployeeLogins } = await import("@/lib/employee-logins");
+    await ensureEmployeeLogins(prisma, { employeeIds: [employee.id] });
+  } catch {
+    // Non-fatal: the daily check creates it.
   }
 
   await prisma.preHire.update({

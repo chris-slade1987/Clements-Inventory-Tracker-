@@ -5,6 +5,7 @@ import { LEVELS } from "@/lib/access-catalog";
 import { deriveLevelKey } from "@/lib/access";
 import { ADVISOR_ROLLOUT_KEY, type AdvisorResult } from "@/lib/service-advisor-logins";
 import { SEND_ONCE_KEY, SEND_FOLLOWUP_KEY } from "@/lib/signin-send-once";
+import { suggestedCompanyEmail } from "@/lib/employee-logins";
 import type { SalesSend } from "./SignInPanel";
 import DemoModeToggle from "@/components/DemoModeToggle";
 import ManageManagers from "./ManageManagers";
@@ -61,7 +62,7 @@ export default async function ManageManagersPage() {
           rows={rows}
           advisors={advisors}
           salesSends={salesSends}
-          noLogin={noLogin.map((e) => ({ id: e.id, name: e.name, email: e.email, branch: e.branch, title: e.title || e.role, status: e.status }))}
+          noLogin={noLogin.filter((e) => !/inactive|terminated|former|separated/i.test(e.status ?? "")).map((e) => ({ id: e.id, name: e.name, email: e.email, suggested: e.email ? null : suggestedCompanyEmail(e.name), branch: e.branch, title: e.title || e.role, status: e.status }))}
           events={events.map((e) => ({ at: e.createdAt.toISOString(), who: e.userName, by: e.actorName, action: e.action, detail: e.detail }))}
         />
       ) : null}
@@ -75,6 +76,8 @@ export default async function ManageManagersPage() {
         email: u.email,
         role: u.role,
         warehouseName: u.warehouse?.name ?? null,
+        branch: u.branch,
+        accessLevel: u.accessLevel,
         active: u.active,
         boardObserver: u.boardObserver,
       }))}

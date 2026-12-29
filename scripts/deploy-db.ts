@@ -422,17 +422,6 @@ async function main() {
       console.error("deploy-db: roster leader reconcile FAILED (non-fatal):", e);
     }
 
-    // Sales branch corrections (COO 2026-12-26): Michael Hanna → Naples; advisors'
-    // SmarterLaunch sales → the advisor's own branch (where the goal counts).
-    // Idempotent; only branch fields change. NON-FATAL.
-    try {
-      const { fixSalesBranches } = await import("../lib/sales-branch-fix");
-      const log = await fixSalesBranches(prisma);
-      console.log(`deploy-db: sales branch fix — ${log.length ? log.join("; ") : "nothing to change"}.`);
-    } catch (e) {
-      console.error("deploy-db: sales branch fix FAILED (non-fatal):", e);
-    }
-
     // Service-advisor Canopy logins (COO 2026-12-28): Michael Hanna + Josh Flagg at the
     // Service Advisor level, at their profile email, with NO usable password (a super
     // admin sends the setup link). Idempotent; never downgrades; NON-FATAL.
@@ -442,6 +431,17 @@ async function main() {
       console.log("deploy-db: service advisor logins —", JSON.stringify(r));
     } catch (e) {
       console.error("deploy-db: service advisor logins FAILED (non-fatal):", e);
+    }
+
+    // Sales branch corrections (COO 2026-12-26): Michael Hanna → Naples; advisors'
+    // SmarterLaunch sales → the advisor's own branch (where the goal counts).
+    // Idempotent; only branch fields change. NON-FATAL.
+    try {
+      const { fixSalesBranches } = await import("../lib/sales-branch-fix");
+      const log = await fixSalesBranches(prisma);
+      console.log(`deploy-db: sales branch fix — ${log.length ? log.join("; ") : "nothing to change"}.`);
+    } catch (e) {
+      console.error("deploy-db: sales branch fix FAILED (non-fatal):", e);
     }
 
     // Load technician/field route numbers onto Employee records from the COO's

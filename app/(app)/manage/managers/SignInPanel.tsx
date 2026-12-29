@@ -24,6 +24,7 @@ const ACTION_LABEL: Record<string, string> = {
   password_set_by_user: "Set their own password", temp_password_set: "Temporary password set", unlocked: "Unlocked",
   locked: "Locked (wrong passwords)", signed_out_everywhere: "Signed out everywhere", email_changed: "Email changed",
   deactivated: "Deactivated", reactivated: "Reactivated", login_created: "Login created", shared_password_retired: "Shared password turned off",
+  sales_links_sent: "Sales team links sent", sales_links_not_sent: "Sales team links NOT sent", sales_links_already_sent: "Sales team links already sent",
 };
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) : "—");
 
@@ -34,7 +35,7 @@ const ADVISOR_NOTE: Record<string, string> = {
   email_taken: "their email already belongs to another login — check Users & Access", kept_higher_level: "already has a higher access level (left as is)",
 };
 
-export type NoLogin = { id: string; name: string; email: string | null; branch: string | null; title: string | null; status: string };
+export type NoLogin = { id: string; name: string; email: string | null; suggested?: string | null; branch: string | null; title: string | null; status: string };
 const LEVEL_OPTIONS: [string, string][] = [["sales", "Service Advisor"], ["technician", "Technician"], ["csr", "CSR"], ["manager", "Branch Manager"], ["sales_director", "Sales Director"], ["admin", "Admin"]];
 const guessLevel = (t: string | null) => (/advisor|sales/i.test(t ?? "") ? "sales" : /csr|customer service/i.test(t ?? "") ? "csr" : /manager/i.test(t ?? "") ? "manager" : "technician");
 
@@ -42,7 +43,7 @@ export type SalesSend = { status: string; at: string; followup?: boolean; skippe
 
 export default function SignInPanel({ rows, events, advisors = [], salesSends = [], noLogin = [] }: { rows: SignInRow[]; events: SignInEvent[]; advisors?: Advisor[]; salesSends?: SalesSend[]; noLogin?: NoLogin[] }) {
   const [nlQ, setNlQ] = useState("");
-  const [creating, setCreating] = useState<{ id: string; name: string; email: string; level: string } | null>(null);
+  const [creating, setCreating] = useState<{ id: string; name: string; email: string; level: string; suggested?: boolean } | null>(null);
   const router = useRouter();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<"all" | "attention">("attention");
@@ -184,14 +185,14 @@ export default function SignInPanel({ rows, events, advisors = [], salesSends = 
         </table>
       </div>
 
-      <details className="mt-3" open={noLogin.some((n) => /hanna/i.test(n.name))}>
-        <summary className="cursor-pointer text-xs font-medium text-muted">People without a sign-in ({noLogin.length}) — create a login and email their setup link</summary>
+      <details className="mt-3" open={noLogin.length > 0}>
+        <summary className={`cursor-pointer text-xs font-medium ${noLogin.length ? "text-red-700" : "text-muted"}`}>People without a sign-in ({noLogin.length}){noLogin.length ? " — every current employee should have one. Most are missing a company email on their profile; add it here and their login is created." : " — everyone with a profile can sign in."}</summary>
         <input value={nlQ} onChange={(e) => setNlQ(e.target.value)} placeholder="Search name" className="mt-2 w-56 rounded-lg border border-line px-3 py-1.5 text-sm" />
         <ul className="mt-2 divide-y divide-line text-sm">
           {noLogin.filter((n) => !nlQ || n.name.toLowerCase().includes(nlQ.toLowerCase())).slice(0, 60).map((n) => (
             <li key={n.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
               <span><b>{n.name}</b> <span className="text-xs text-muted">{[n.title, n.branch, n.email ?? "no email on profile", n.status !== "active" ? `profile ${n.status}` : ""].filter(Boolean).join(" · ")}</span></span>
-              <button disabled={!!busy} className="text-xs font-medium text-brand-700 hover:underline" onClick={() => setCreating({ id: n.id, name: n.name, email: n.email ?? "", level: guessLevel(n.title) })}>Create login</button>
+              <button disabled={!!busy} className="text-xs font-medium text-brand-700 hover:underline" onClick={() => setCreating({ id: n.id, name: n.name, email: n.email ?? n.suggested ?? "", level: guessLevel(n.title), suggested: !n.email && !!n.suggested })}>Create login</button>
             </li>
           ))}
         </ul>
@@ -201,7 +202,7 @@ export default function SignInPanel({ rows, events, advisors = [], salesSends = 
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4">
           <div className="surface-light w-full space-y-3 rounded-t-2xl p-5 sm:max-w-md sm:rounded-2xl">
             <h3 className="text-lg font-semibold">Create login for {creating.name}</h3>
-            <label className="block text-sm font-medium">Company email
+            <label className="block text-sm font-medium">Company email{creating.suggested ? <span className="ml-1 font-normal text-amber-700">(suggested from their name — check it before saving)</span> : null}
               <input type="email" value={creating.email} onChange={(e) => setCreating({ ...creating, email: e.target.value })} className="mt-1 w-full rounded-lg border border-line px-3 py-2 text-sm" />
             </label>
             <label className="block text-sm font-medium">Access level

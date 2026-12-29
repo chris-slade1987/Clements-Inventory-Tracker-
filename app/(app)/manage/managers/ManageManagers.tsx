@@ -3,6 +3,15 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card, btn } from "@/components/ui";
+import { ACCESS_LEVELS } from "@/lib/access-levels";
+
+const BRANCH_NAMES: Record<string, string> = { vero: "Vero Beach", stuart: "Stuart", orlando: "Orlando", naples: "Naples" };
+// Branch shown for a login: its branch first (what branch-locking uses), then its default
+// warehouse; "All branches" only for logins with neither (admins / company-wide roles).
+const branchOf = (m: { branch?: string | null; warehouseName: string | null }) =>
+  (m.branch && (BRANCH_NAMES[m.branch.toLowerCase()] ?? m.branch)) || m.warehouseName || "All branches";
+const levelOf = (m: { role: string; accessLevel?: string | null }) =>
+  ACCESS_LEVELS.find((l) => l.key === m.accessLevel)?.label ?? m.role;
 
 type Option = { id: string; name: string };
 type Manager = {
@@ -11,6 +20,8 @@ type Manager = {
   email: string;
   role: string;
   warehouseName: string | null;
+  branch?: string | null;
+  accessLevel?: string | null;
   active: boolean;
   boardObserver: boolean;
 };
@@ -108,7 +119,7 @@ export default function ManageManagers({
               <tr className="text-left text-xs text-muted border-b border-line">
                 <th className="px-3 py-2 font-medium">Name</th>
                 <th className="px-3 py-2 font-medium">Email</th>
-                <th className="px-3 py-2 font-medium">Role</th>
+                <th className="px-3 py-2 font-medium">Access</th>
                 <th className="px-3 py-2 font-medium">Branch</th>
                 <th className="px-3 py-2 font-medium text-right">Actions</th>
               </tr>
@@ -120,13 +131,13 @@ export default function ManageManagers({
                     {m.name}{m.id === currentUserId ? <span className="ml-1 text-xs text-muted">(you)</span> : null}
                   </td>
                   <td className="px-3 py-2 text-xs">{m.email}</td>
-                  <td className="px-3 py-2 capitalize">
-                    {m.role}
+                  <td className="px-3 py-2">
+                    {levelOf(m)}
                     {m.boardObserver && m.role !== "admin" ? (
                       <span className="ml-1 inline-block rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-700 align-middle">Board observer</span>
                     ) : null}
                   </td>
-                  <td className="px-3 py-2">{m.warehouseName ?? "All branches"}</td>
+                  <td className="px-3 py-2">{branchOf(m)}</td>
                   <td className="px-3 py-2 text-right whitespace-nowrap">
                     {canSetPasswords ? <button onClick={() => { setPwFor(m); setPassword(""); setError(null); }} className="text-xs font-medium text-brand-700 hover:underline">Set temporary password</button> : null}
                     {m.role !== "admin" ? (

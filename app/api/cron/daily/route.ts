@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 import { runDailyDigest, remindScorecardsDue, runCelebrations, remindMonthlyGoals, remindAdvisorGoalSheets, remindSalesFocusFollowUps, remindSalesDirectorReview } from "@/lib/jobs";
 import { runNudges } from "@/lib/nudges";
@@ -45,6 +46,11 @@ async function run(req: Request) {
     // No-op until a geocoding provider (Google key) is configured; then it clears
     // the backlog over successive runs, cache shared across months.
     geocodeRouting: () => geocodeBacklog(1200),
+    // Every current employee profile has a sign-in (safety net for imports/syncs).
+    employeeLogins: async () => {
+      const { ensureEmployeeLogins } = await import("@/lib/employee-logins");
+      return ensureEmployeeLogins(prisma);
+    },
   } as const;
   const names = Object.keys(jobs) as (keyof typeof jobs)[];
   const settled = await Promise.allSettled(names.map((n) => jobs[n]()));

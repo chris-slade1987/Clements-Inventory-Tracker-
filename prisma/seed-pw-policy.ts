@@ -69,42 +69,16 @@ export async function seedPasswordPolicy(prisma: PrismaClient) {
   let flagged = 0;
   let errors = 0;
 
-  // 1) Ensure a login for every active employee that has an email but none yet.
-  const emps = await prisma.employee.findMany({
-    where: { status: "active", email: { not: null } },
-    select: { id: true, name: true, email: true, branch: true },
-  });
-  for (const e of emps) {
-    try {
-      const email = (e.email ?? "").toLowerCase().trim();
-      if (!email) continue;
-      const byEmail = await prisma.user.findUnique({ where: { email } });
-      const byEmployee = await prisma.user.findFirst({ where: { employeeId: e.id } });
-      if (byEmail || byEmployee) {
-        // Keep the existing login; link it to this profile only if the profile
-        // isn't already linked to another account (avoids a unique-constraint clash
-        // on employee_id when duplicates exist — leaders are consolidated in step 3).
-        if (byEmail && !byEmail.employeeId && !byEmployee) {
-          await prisma.user.update({ where: { id: byEmail.id }, data: { employeeId: e.id } });
-        }
-        continue;
-      }
-      await prisma.user.create({
-        data: {
-          name: e.name,
-          email,
-          passwordHash: unusable(),
-          role: "employee", // least privilege; roster/access seeds set the real level
-          branch: e.branch,
-          employeeId: e.id,
-          mustChangePassword: true,
-        },
-      });
-      loginsCreated++;
-    } catch (err) {
-      errors++;
-      console.error(`seed-pw-policy: step1 (login for ${e.email}) failed:`, (err as Error).message);
-    }
+  // 1) Every current employee profile has a login (shared with the daily check and the
+  //    People / HR hooks — lib/employee-logins.ts). Any status except inactive.
+  try {
+    const { ensureEmployeeLogins } = await import("../lib/employee-logins");
+    const r = await ensureEmployeeLogins(prisma);
+    loginsCreated = r.created.length;
+    if (r.noEmail.length || r.conflicts.length) console.log("seed-pw-policy: profiles without a login —", JSON.stringify({ noEmail: r.noEmail, conflicts: r.conflicts }));
+  } catch (err) {
+    errors++;
+    console.error("seed-pw-policy: step1 (employee logins) failed:", (err as Error).message);
   }
 
   // 2) Repair any active login whose stored password is empty/placeholder.

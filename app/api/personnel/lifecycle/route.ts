@@ -69,6 +69,10 @@ export async function POST(req: Request) {
           // Non-fatal: the profile exists either way; ensureTechnicianRoster / Inventory Administration → Technicians can reconcile.
         }
       }
+      // Every profile gets a sign-in (no usable password; a super admin sends the
+      // setup link from Users & Access). Non-fatal.
+      const { ensureEmployeeLogins } = await import("@/lib/employee-logins");
+      await ensureEmployeeLogins(prisma, { employeeIds: [emp.id] }).catch(() => null);
       return NextResponse.json({ ok: true, id: emp.id });
     }
 
