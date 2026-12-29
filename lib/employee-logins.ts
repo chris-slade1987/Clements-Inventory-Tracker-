@@ -15,7 +15,28 @@ import { randomBytes, scryptSync } from "node:crypto";
 // and listed on the Sign-ins panel under "People without a sign-in".
 export const EMPLOYEE_LOGINS_KEY = "employee_logins_check";
 
-const INACTIVE = /inactive|terminated|former|separated/i;
+const INACTIVE = /inactive|terminated|former|separated|deactivated/i;
+
+/** A former employee — never offered or given a sign-in (COO 2026-12-29): profile marked
+ *  inactive, a termination date, a separation whose last day has passed, or a login at
+ *  their email that was deactivated on Users & Access. */
+export function isFormerEmployee(
+  e: { status: string | null; terminatedAt: Date | null; separation: { lastDay: Date } | null; email: string | null },
+  deactivatedEmails: Set<string>,
+  now = new Date(),
+): boolean {
+  if (INACTIVE.test(e.status ?? "")) return true;
+  if (e.terminatedAt && e.terminatedAt <= now) return true;
+  if (e.separation && e.separation.lastDay <= now) return true;
+  const email = (e.email ?? "").toLowerCase().trim();
+  return !!email && deactivatedEmails.has(email);
+}
+
+/** Emails of logins switched off on Users & Access. */
+export async function deactivatedLoginEmails(prisma: PrismaClient): Promise<Set<string>> {
+  const rows = await prisma.user.findMany({ where: { active: false }, select: { email: true } });
+  return new Set(rows.map((r) => r.email.toLowerCase()));
+}
 const ADVISOR = /service advisor|sales advisor/i;
 
 function unusableHash(): string {
@@ -42,11 +63,12 @@ export type EmployeeLoginsResult = {
 export async function ensureEmployeeLogins(prisma: PrismaClient, opts: { employeeIds?: string[]; record?: boolean } = {}): Promise<EmployeeLoginsResult> {
   const emps = await prisma.employee.findMany({
     where: { user: null, ...(opts.employeeIds ? { id: { in: opts.employeeIds } } : {}) },
-    select: { id: true, name: true, email: true, branch: true, role: true, title: true, status: true },
+    select: { id: true, name: true, email: true, branch: true, role: true, title: true, status: true, terminatedAt: true, separation: { select: { lastDay: true } } },
   });
+  const deactivated = await deactivatedLoginEmails(prisma);
   const out: EmployeeLoginsResult = { at: new Date().toISOString(), checked: 0, created: [], linked: [], noEmail: [], conflicts: [] };
   for (const e of emps) {
-    if (INACTIVE.test(e.status ?? "")) continue;
+    if (isFormerEmployee(e, deactivated)) continue;
     out.checked++;
     const email = (e.email ?? "").toLowerCase().trim();
     if (!email || !email.includes("@")) { out.noEmail.push(e.name); continue; }

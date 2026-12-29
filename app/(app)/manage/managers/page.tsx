@@ -5,7 +5,7 @@ import { LEVELS } from "@/lib/access-catalog";
 import { deriveLevelKey } from "@/lib/access";
 import { ADVISOR_ROLLOUT_KEY, type AdvisorResult } from "@/lib/service-advisor-logins";
 import { SEND_ONCE_KEY, SEND_FOLLOWUP_KEY } from "@/lib/signin-send-once";
-import { suggestedCompanyEmail } from "@/lib/employee-logins";
+import { suggestedCompanyEmail, isFormerEmployee } from "@/lib/employee-logins";
 import type { SalesSend } from "./SignInPanel";
 import DemoModeToggle from "@/components/DemoModeToggle";
 import ManageManagers from "./ManageManagers";
@@ -30,9 +30,10 @@ export default async function ManageManagersPage() {
     superAdmin ? prisma.setting.findUnique({ where: { key: SEND_ONCE_KEY } }).catch(() => null) : Promise.resolve(null),
     superAdmin ? prisma.setting.findUnique({ where: { key: SEND_FOLLOWUP_KEY } }).catch(() => null) : Promise.resolve(null),
     superAdmin
-      ? prisma.employee.findMany({ where: { user: null, NOT: { status: "inactive" } }, select: { id: true, name: true, email: true, branch: true, role: true, title: true, status: true }, orderBy: { name: "asc" } }).catch(() => [])
+      ? prisma.employee.findMany({ where: { user: null, NOT: { status: "inactive" } }, select: { id: true, name: true, email: true, branch: true, role: true, title: true, status: true, terminatedAt: true, separation: { select: { lastDay: true } } }, orderBy: { name: "asc" } }).catch(() => [])
       : Promise.resolve([]),
   ]);
+  const deactivatedEmails = new Set(users.filter((u) => !u.active).map((u) => u.email.toLowerCase()));
   const salesSends: SalesSend[] = [];
   for (const row of [sendOnce, sendFollow]) {
     try { if (row) salesSends.push(JSON.parse(row.value) as SalesSend); } catch { /* skip */ }
@@ -62,7 +63,7 @@ export default async function ManageManagersPage() {
           rows={rows}
           advisors={advisors}
           salesSends={salesSends}
-          noLogin={noLogin.filter((e) => !/inactive|terminated|former|separated/i.test(e.status ?? "")).map((e) => ({ id: e.id, name: e.name, email: e.email, suggested: e.email ? null : suggestedCompanyEmail(e.name), branch: e.branch, title: e.title || e.role, status: e.status }))}
+          noLogin={noLogin.filter((e) => !isFormerEmployee(e, deactivatedEmails)).map((e) => ({ id: e.id, name: e.name, email: e.email, suggested: e.email ? null : suggestedCompanyEmail(e.name), branch: e.branch, title: e.title || e.role, status: e.status }))}
           events={events.map((e) => ({ at: e.createdAt.toISOString(), who: e.userName, by: e.actorName, action: e.action, detail: e.detail }))}
         />
       ) : null}
