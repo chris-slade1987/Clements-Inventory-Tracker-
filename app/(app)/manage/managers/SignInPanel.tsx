@@ -27,16 +27,16 @@ const ACTION_LABEL: Record<string, string> = {
 };
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) : "—");
 
-type Advisor = { name: string; status: string; email?: string; detail?: string };
+type Advisor = { name: string; status: string; email?: string; detail?: string; profileEmail?: string };
 const ADVISOR_NOTE: Record<string, string> = {
   ok: "login ready at the Service Advisor level", created: "login created at the Service Advisor level", updated: "login set to the Service Advisor level",
   no_profile: "NO employee profile found — add them under People, then redeploy", no_email: "profile has NO company email — add it on their profile",
   email_taken: "their email already belongs to another login — check Users & Access", kept_higher_level: "already has a higher access level (left as is)",
 };
 
-export type SalesSend = { status: string; at: string; steps: { step: string; ok: boolean; detail?: string }[]; sent: { name: string; email: string; purpose: string; status: string; at: string }[] };
+export type SalesSend = { status: string; at: string; followup?: boolean; skipped?: string[]; steps?: { step: string; ok: boolean; detail?: string }[]; sent?: { name: string; email: string; purpose: string; status: string; at: string }[] };
 
-export default function SignInPanel({ rows, events, advisors = [], salesSend = null }: { rows: SignInRow[]; events: SignInEvent[]; advisors?: Advisor[]; salesSend?: SalesSend | null }) {
+export default function SignInPanel({ rows, events, advisors = [], salesSends = [] }: { rows: SignInRow[]; events: SignInEvent[]; advisors?: Advisor[]; salesSends?: SalesSend[] }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<"all" | "attention">("attention");
@@ -87,18 +87,19 @@ export default function SignInPanel({ rows, events, advisors = [], salesSend = n
           <ul className="mt-1 space-y-0.5">
             {advisors.map((a) => (
               <li key={a.name} className={["ok", "created", "updated", "kept_higher_level"].includes(a.status) ? "" : "text-red-700"}>
-                <b>{a.name}</b>{a.email ? ` (${a.email})` : ""} — {ADVISOR_NOTE[a.status] ?? a.status}
+                <b>{a.name}</b>{a.email ? ` (${a.email})` : ""} — {ADVISOR_NOTE[a.status] ?? a.status}{a.profileEmail === "added" ? " · company email added to profile" : a.profileEmail === "was_there" ? " · profile email was already there" : a.profileEmail === "taken" ? " · email NOT added: another profile already has it" : ""}
               </li>
             ))}
           </ul>
-          {salesSend ? (
-            <div className="mt-2 border-t border-line pt-2">
-              <p className="font-medium text-ink">Sales team set-password emails ({when(salesSend.at)}): {salesSend.status === "sent" ? "sent" : salesSend.status === "running" ? "in progress" : salesSend.status === "partly_sent" ? "partly sent" : "NOT sent — a check failed"}</p>
-              {salesSend.sent.map((s) => <p key={s.name}>{s.name} ({s.email}) — {s.purpose} link, {s.status} {when(s.at)}</p>)}
-              {salesSend.steps.filter((s) => !s.ok).map((s) => <p key={s.step} className="text-red-700">Failed: {s.step}{s.detail ? ` (${s.detail})` : ""}</p>)}
-              <p className="text-muted">Live sign-in self-test: {salesSend.steps.filter((s) => s.ok).length}/{salesSend.steps.length} checks passed.</p>
+          {salesSends.map((ss, i) => (
+            <div key={i} className="mt-2 border-t border-line pt-2">
+              <p className="font-medium text-ink">{ss.followup ? "Follow-up" : "8 PM"} sales team set-password emails ({when(ss.at)}): {ss.status === "sent" ? "sent" : ss.status === "running" ? "in progress" : ss.status === "partly_sent" ? "partly sent" : ss.status === "already_sent" ? "nothing left to send" : "NOT sent — a check failed"}</p>
+              {ss.skipped?.length ? <p className="text-muted">Already sent earlier: {ss.skipped.join(", ")}</p> : null}
+              {(ss.sent ?? []).map((x) => <p key={x.name}>{x.name} ({x.email}) — {x.purpose} link, {x.status} {when(x.at)}</p>)}
+              {(ss.steps ?? []).filter((x) => !x.ok).map((x) => <p key={x.step} className="text-red-700">Failed: {x.step}{x.detail ? ` (${x.detail})` : ""}</p>)}
+              {ss.steps?.length ? <p className="text-muted">Live sign-in self-test: {ss.steps.filter((x) => x.ok).length}/{ss.steps.length} checks passed.</p> : null}
             </div>
-          ) : null}
+          ))}
           <p className="mt-1 text-muted">To send a link yourself, use “Email setup link” on their rows below (switch the filter to Everyone if needed).</p>
         </div>
       ) : null}

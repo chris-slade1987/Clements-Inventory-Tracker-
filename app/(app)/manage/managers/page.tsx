@@ -4,7 +4,7 @@ import { isDemoMode, isDemoModeEnv } from "@/lib/demo";
 import { LEVELS } from "@/lib/access-catalog";
 import { deriveLevelKey } from "@/lib/access";
 import { ADVISOR_ROLLOUT_KEY, type AdvisorResult } from "@/lib/service-advisor-logins";
-import { SEND_ONCE_KEY } from "@/lib/signin-send-once";
+import { SEND_ONCE_KEY, SEND_FOLLOWUP_KEY } from "@/lib/signin-send-once";
 import type { SalesSend } from "./SignInPanel";
 import DemoModeToggle from "@/components/DemoModeToggle";
 import ManageManagers from "./ManageManagers";
@@ -16,7 +16,7 @@ export default async function ManageManagersPage() {
   const me = await requireAdmin();
   const superAdmin = canResetPasswords(me);
   const now = new Date();
-  const [users, warehouses, demoOn, links, events, rollout, sendOnce] = await Promise.all([
+  const [users, warehouses, demoOn, links, events, rollout, sendOnce, sendFollow] = await Promise.all([
     prisma.user.findMany({
       orderBy: { name: "asc" },
       include: { warehouse: { select: { name: true } } },
@@ -27,9 +27,12 @@ export default async function ManageManagersPage() {
     superAdmin ? prisma.loginEvent.findMany({ orderBy: { createdAt: "desc" }, take: 40 }).catch(() => []) : Promise.resolve([]),
     superAdmin ? prisma.setting.findUnique({ where: { key: ADVISOR_ROLLOUT_KEY } }).catch(() => null) : Promise.resolve(null),
     superAdmin ? prisma.setting.findUnique({ where: { key: SEND_ONCE_KEY } }).catch(() => null) : Promise.resolve(null),
+    superAdmin ? prisma.setting.findUnique({ where: { key: SEND_FOLLOWUP_KEY } }).catch(() => null) : Promise.resolve(null),
   ]);
-  let salesSend: SalesSend | null = null;
-  try { salesSend = sendOnce ? (JSON.parse(sendOnce.value) as SalesSend) : null; } catch { salesSend = null; }
+  const salesSends: SalesSend[] = [];
+  for (const row of [sendOnce, sendFollow]) {
+    try { if (row) salesSends.push(JSON.parse(row.value) as SalesSend); } catch { /* skip */ }
+  }
   let advisors: AdvisorResult[] = [];
   try { advisors = rollout ? (JSON.parse(rollout.value).results as AdvisorResult[]) : []; } catch { advisors = []; }
   const linkBy = new Map(links.map((l) => [l.userId, l.expiresAt]));
@@ -54,7 +57,7 @@ export default async function ManageManagersPage() {
         <SignInPanel
           rows={rows}
           advisors={advisors}
-          salesSend={salesSend}
+          salesSends={salesSends}
           events={events.map((e) => ({ at: e.createdAt.toISOString(), who: e.userName, by: e.actorName, action: e.action, detail: e.detail }))}
         />
       ) : null}
