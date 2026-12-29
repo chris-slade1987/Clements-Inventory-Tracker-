@@ -26,9 +26,12 @@ export type AdvisorResult = { name: string; status: "ok" | "created" | "updated"
 
 export async function ensureServiceAdvisorLogins(prisma: PrismaClient): Promise<AdvisorResult[]> {
   const out: AdvisorResult[] = [];
-  const emps = await prisma.employee.findMany({ where: { status: "active" }, include: { user: true } });
+  // Any profile status (a profile left as "pending"/blank must not block the login),
+  // preferring an active one, then one that already has a login.
+  const emps = await prisma.employee.findMany({ include: { user: true } });
   for (const name of SERVICE_ADVISORS) {
-    const emp = emps.find((e) => norm(e.name) === norm(name));
+    const matches = emps.filter((e) => norm(e.name) === norm(name) && e.status !== "inactive");
+    const emp = matches.find((e) => e.status === "active" && e.user) ?? matches.find((e) => e.status === "active") ?? matches.find((e) => e.user) ?? matches[0];
     if (!emp) { out.push({ name, status: "no_profile" }); continue; }
     let profileEmail: AdvisorResult["profileEmail"];
     const fill = PROFILE_EMAIL_IF_BLANK[name];

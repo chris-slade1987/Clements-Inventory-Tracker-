@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUser, canResetPasswords } from "@/lib/auth";
 import { appUrl } from "@/lib/app-url";
 import { sendPasswordLink, issuePasswordLink, logLoginEvent, unusablePasswordHash } from "@/lib/passwords";
+import { grantLogin } from "@/lib/provision";
+import { LEVEL_ROLE } from "@/lib/access-levels";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -52,6 +54,25 @@ export async function POST(req: Request) {
       await prisma.passwordToken.deleteMany({ where: { userId: id, usedAt: null } }); // old links went to the old address
       await logLoginEvent({ userId: id, userName: before?.name, actor, action: "email_changed", detail: `${before?.email} → ${email}` });
       return NextResponse.json({ ok: true });
+    }
+    if (action === "createForEmployee") {
+      // A person with an employee profile but no sign-in: put their company email on the
+      // profile (if given), create the login at the chosen level, email the setup link.
+      const employeeId = String(body?.employeeId ?? "");
+      const level = String(body?.level ?? "");
+      const email = String(body?.email ?? "").trim().toLowerCase();
+      if (!(level in LEVEL_ROLE)) return NextResponse.json({ error: "Pick an access level." }, { status: 400 });
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Enter their company email." }, { status: 400 });
+      const emp = await prisma.employee.findUnique({ where: { id: employeeId }, include: { user: true } });
+      if (!emp) return NextResponse.json({ error: "Profile not found." }, { status: 404 });
+      if (emp.user) return NextResponse.json({ error: `${emp.name} already has a login (${emp.user.email}).` }, { status: 400 });
+      const clash = await prisma.employee.findFirst({ where: { email, NOT: { id: emp.id } }, select: { name: true } });
+      if (clash) return NextResponse.json({ error: `That email is on ${clash.name}'s profile.` }, { status: 400 });
+      if ((emp.email ?? "").toLowerCase() !== email) await prisma.employee.update({ where: { id: emp.id }, data: { email } });
+      const g = await grantLogin(prisma, emp.id, level);
+      await logLoginEvent({ userId: g.userId, userName: emp.name, actor, action: "login_created", detail: `${level} · ${g.email}` });
+      const r = await sendPasswordLink(g.userId, "setup", actor, origin);
+      return NextResponse.json({ ok: true, email: r.email, emailStatus: r.status });
     }
     if (action === "sendSetupToShared") {
       // Everyone still on the old shared password gets their own setup link.

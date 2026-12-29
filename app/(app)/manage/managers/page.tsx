@@ -16,7 +16,7 @@ export default async function ManageManagersPage() {
   const me = await requireAdmin();
   const superAdmin = canResetPasswords(me);
   const now = new Date();
-  const [users, warehouses, demoOn, links, events, rollout, sendOnce, sendFollow] = await Promise.all([
+  const [users, warehouses, demoOn, links, events, rollout, sendOnce, sendFollow, noLogin] = await Promise.all([
     prisma.user.findMany({
       orderBy: { name: "asc" },
       include: { warehouse: { select: { name: true } } },
@@ -28,6 +28,9 @@ export default async function ManageManagersPage() {
     superAdmin ? prisma.setting.findUnique({ where: { key: ADVISOR_ROLLOUT_KEY } }).catch(() => null) : Promise.resolve(null),
     superAdmin ? prisma.setting.findUnique({ where: { key: SEND_ONCE_KEY } }).catch(() => null) : Promise.resolve(null),
     superAdmin ? prisma.setting.findUnique({ where: { key: SEND_FOLLOWUP_KEY } }).catch(() => null) : Promise.resolve(null),
+    superAdmin
+      ? prisma.employee.findMany({ where: { user: null, NOT: { status: "inactive" } }, select: { id: true, name: true, email: true, branch: true, role: true, title: true, status: true }, orderBy: { name: "asc" } }).catch(() => [])
+      : Promise.resolve([]),
   ]);
   const salesSends: SalesSend[] = [];
   for (const row of [sendOnce, sendFollow]) {
@@ -58,6 +61,7 @@ export default async function ManageManagersPage() {
           rows={rows}
           advisors={advisors}
           salesSends={salesSends}
+          noLogin={noLogin.map((e) => ({ id: e.id, name: e.name, email: e.email, branch: e.branch, title: e.title || e.role, status: e.status }))}
           events={events.map((e) => ({ at: e.createdAt.toISOString(), who: e.userName, by: e.actorName, action: e.action, detail: e.detail }))}
         />
       ) : null}

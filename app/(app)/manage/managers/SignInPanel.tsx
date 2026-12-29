@@ -34,9 +34,15 @@ const ADVISOR_NOTE: Record<string, string> = {
   email_taken: "their email already belongs to another login — check Users & Access", kept_higher_level: "already has a higher access level (left as is)",
 };
 
+export type NoLogin = { id: string; name: string; email: string | null; branch: string | null; title: string | null; status: string };
+const LEVEL_OPTIONS: [string, string][] = [["sales", "Service Advisor"], ["technician", "Technician"], ["csr", "CSR"], ["manager", "Branch Manager"], ["sales_director", "Sales Director"], ["admin", "Admin"]];
+const guessLevel = (t: string | null) => (/advisor|sales/i.test(t ?? "") ? "sales" : /csr|customer service/i.test(t ?? "") ? "csr" : /manager/i.test(t ?? "") ? "manager" : "technician");
+
 export type SalesSend = { status: string; at: string; followup?: boolean; skipped?: string[]; steps?: { step: string; ok: boolean; detail?: string }[]; sent?: { name: string; email: string; purpose: string; status: string; at: string }[] };
 
-export default function SignInPanel({ rows, events, advisors = [], salesSends = [] }: { rows: SignInRow[]; events: SignInEvent[]; advisors?: Advisor[]; salesSends?: SalesSend[] }) {
+export default function SignInPanel({ rows, events, advisors = [], salesSends = [], noLogin = [] }: { rows: SignInRow[]; events: SignInEvent[]; advisors?: Advisor[]; salesSends?: SalesSend[]; noLogin?: NoLogin[] }) {
+  const [nlQ, setNlQ] = useState("");
+  const [creating, setCreating] = useState<{ id: string; name: string; email: string; level: string } | null>(null);
   const router = useRouter();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<"all" | "attention">("attention");
@@ -177,6 +183,44 @@ export default function SignInPanel({ rows, events, advisors = [], salesSends = 
           </tbody>
         </table>
       </div>
+
+      <details className="mt-3" open={noLogin.some((n) => /hanna/i.test(n.name))}>
+        <summary className="cursor-pointer text-xs font-medium text-muted">People without a sign-in ({noLogin.length}) — create a login and email their setup link</summary>
+        <input value={nlQ} onChange={(e) => setNlQ(e.target.value)} placeholder="Search name" className="mt-2 w-56 rounded-lg border border-line px-3 py-1.5 text-sm" />
+        <ul className="mt-2 divide-y divide-line text-sm">
+          {noLogin.filter((n) => !nlQ || n.name.toLowerCase().includes(nlQ.toLowerCase())).slice(0, 60).map((n) => (
+            <li key={n.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
+              <span><b>{n.name}</b> <span className="text-xs text-muted">{[n.title, n.branch, n.email ?? "no email on profile", n.status !== "active" ? `profile ${n.status}` : ""].filter(Boolean).join(" · ")}</span></span>
+              <button disabled={!!busy} className="text-xs font-medium text-brand-700 hover:underline" onClick={() => setCreating({ id: n.id, name: n.name, email: n.email ?? "", level: guessLevel(n.title) })}>Create login</button>
+            </li>
+          ))}
+        </ul>
+      </details>
+
+      {creating ? (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4">
+          <div className="surface-light w-full space-y-3 rounded-t-2xl p-5 sm:max-w-md sm:rounded-2xl">
+            <h3 className="text-lg font-semibold">Create login for {creating.name}</h3>
+            <label className="block text-sm font-medium">Company email
+              <input type="email" value={creating.email} onChange={(e) => setCreating({ ...creating, email: e.target.value })} className="mt-1 w-full rounded-lg border border-line px-3 py-2 text-sm" />
+            </label>
+            <label className="block text-sm font-medium">Access level
+              <select value={creating.level} onChange={(e) => setCreating({ ...creating, level: e.target.value })} className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm">
+                {LEVEL_OPTIONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              </select>
+            </label>
+            <p className="text-xs text-muted">Saves the email on their profile, creates the login, and emails them a one-time setup link (72 hours).</p>
+            {msg && !msg.ok ? <p className="text-sm text-red-600">{msg.text}</p> : null}
+            <div className="flex gap-2 pt-1">
+              <button onClick={() => setCreating(null)} className={btn.secondary}>Cancel</button>
+              <button disabled={!!busy} className={`${btn.primary} flex-1`} onClick={async () => {
+                const d = await act({ action: "createForEmployee", employeeId: creating.id, email: creating.email, level: creating.level }, creating.id, (x) => `Login created for ${creating.name}; setup link emailed to ${x.email}.${emailNote(x.emailStatus)}`);
+                if (d) setCreating(null);
+              }}>{busy ? "Creating…" : "Create login + email setup link"}</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {events.length ? (
         <details className="mt-3">
