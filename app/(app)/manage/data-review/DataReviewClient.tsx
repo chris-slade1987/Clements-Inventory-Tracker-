@@ -91,6 +91,7 @@ export default function DataReviewClient({ report }: { report: RvReport }) {
         <div className="mt-4 flex flex-wrap gap-2">
           <button type="button" className={btn.primary} onClick={download}>Download all records (CSV)</button>
           <button type="button" className={btn.secondary} onClick={copy}>{copied ? "Summary copied" : "Copy summary"}</button>
+          <a className={btn.secondary} href="/manage/data-review/count-12-23">12/23 manager count — preview</a>
         </div>
       </Card>
 

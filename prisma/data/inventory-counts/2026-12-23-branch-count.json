@@ -1,0 +1,2762 @@
+{
+ "source": "Branch_On-Hand_Inventory_Count_12_23.xlsx",
+ "received": "2026-12-29",
+ "instructions": "Enter the number of full units on hand in the unit listed. Note partial containers or items not on this list in the Notes column.",
+ "tabs": [
+  {
+   "tab": "Vero Beach",
+   "branch": "Vero Beach",
+   "completedBy": null,
+   "countDate": null,
+   "rows": [
+    {
+     "row": 7,
+     "product": "ARBORJET #4 ARBORPLUGS 3/8 IN. 100/PKG.",
+     "unit": "Each (EA)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 8,
+     "product": "ARBORJET IMA-JET SYSTEMIC INSECTICIDE 1 LITER BOTTLE",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 9,
+     "product": "Acephate 90 Prill Insecticide 5 lb.",
+     "unit": "Jug (J)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 10,
+     "product": "Advion Ant Gel Bait 4 x 30 gm tube (1pk/4 tubes)",
+     "unit": "Prepackaged Tube (T)",
+     "qty": 4,
+     "notes": "TB"
+    },
+    {
+     "row": 11,
+     "product": "Advion Evolution Cockroach Gel Bait 4x30g (4 pack)",
+     "unit": "Prepackaged Tube (T)",
+     "qty": 5,
+     "notes": "TB"
+    },
+    {
+     "row": 12,
+     "product": "Advion Insect Granule 25 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 13,
+     "product": "Advion WDG Insecticide 5 Packets x 0.33oz (must be sold in 5 packets x 0.33oz)",
+     "unit": "Packet (PK)",
+     "qty": 1,
+     "notes": "16.5 OZ"
+    },
+    {
+     "row": 14,
+     "product": "Albaugh Flumioxazin 51 WDG Select Pre/Post Emergent Water Dispersible Granule Herbicide 5lb Jug",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 15,
+     "product": "Alpine Cockroach Gel Bait Rotation 1 Box (4 x 30 gm) Syringes",
+     "unit": "Prepackaged Tube (T)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 16,
+     "product": "Archer IGR Insecticide 1 pt.",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 17,
+     "product": "Atticus Artavia 2 SC (Azoxy) Liquid Fungicide 1 gal. Jug",
+     "unit": "Jug (J)",
+     "qty": 2,
+     "notes": null
+    },
+    {
+     "row": 18,
+     "product": "Avenue South Post Emergent Liquid Herbicide 2.5 gal.",
+     "unit": "Jug (J)",
+     "qty": 2,
+     "notes": null
+    },
+    {
+     "row": 19,
+     "product": "Bifen XTS Insecticide 1 gal.",
+     "unit": "Jug (J)",
+     "qty": 7,
+     "notes": null
+    },
+    {
+     "row": 20,
+     "product": "CB-80 Dual Spray Can Aerosol Insecticide 17 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": 12,
+     "notes": null
+    },
+    {
+     "row": 21,
+     "product": "CORONA RED 1 3/4 IN. TEMPERED STEEL LONG STRAIGHT SNIPS",
+     "unit": "Each (EA)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 22,
+     "product": "CSI-PEST TAURUS SC BROAD SPECTRUM LIQUID CONCENTRATE TERMITICIDE/INSECTICIDE 78 FL OZ. BOTTLE (QGCY)",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 23,
+     "product": "Catchmaster 72MB Peanut Butter Mouse & Insect Glue Board 72ct Box",
+     "unit": "Rodent Trap (RT)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 24,
+     "product": "Celsius Post Emergent Water Dispersible Granule Herbicide 10 oz.",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 25,
+     "product": "Certainty Turf Post Emergent Dry Herbicide",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 26,
+     "product": "Contrac Bait Block CB4052 18 lb. Pail",
+     "unit": "Bucket (BU)",
+     "qty": 2,
+     "notes": null
+    },
+    {
+     "row": 27,
+     "product": "Cyper TC Termiticide/Insecticide 1 gal.",
+     "unit": "Jug (J)",
+     "qty": 9,
+     "notes": null
+    },
+    {
+     "row": 28,
+     "product": "DEADLINE ORNAMENTAL MOLLUSCICIDE 25 LB.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 29,
+     "product": "DeltaDust Insecticide",
+     "unit": "Bottle (B)",
+     "qty": 2,
+     "notes": null
+    },
+    {
+     "row": 30,
+     "product": "Demand CS Insecticide 1 qt.",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 31,
+     "product": "DiPel PRO DF Biological Insecticide 1 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 32,
+     "product": "Extinguish Professional Fire Ant Bait (25 lb. bag)",
+     "unit": "Granular Bag (FB)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 33,
+     "product": "FLOWZONE CYCLONE 3 VARIABLE PRESSURE 18V BATTERY POWERED SPRAYER (4-GALLON)",
+     "unit": "Each (EA)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 34,
+     "product": "GENTROL AEROSOL PEST CONTROL 16 OZ.",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 35,
+     "product": "Gentrol Igr Insecticide 10/ 1 oz. Bottles",
+     "unit": "Bottle (B)",
+     "qty": 10,
+     "notes": "B"
+    },
+    {
+     "row": 36,
+     "product": "Invade Hot Spot Pest Control 16 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 37,
+     "product": "JT Eaton Stick-Em Rat and Mouse Glue Trap",
+     "unit": "Rodent Trap (RT)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 38,
+     "product": "KINETIX FULL SYNTHETIC 2-STROKE OIL 6.4 FL OZ. BOTTLE (2.5 GAL. MIX)",
+     "unit": "Each (EA)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 39,
+     "product": "LESCO 13-3-13 Spar-Tech T&O Granular Fertilizer",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 40,
+     "product": "LESCO 19-19-19 Soluble Fertilizer 25 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 41,
+     "product": "LESCO 20-0-0 Liquid Fertilizer 2.5 gal. Jug",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 42,
+     "product": "LESCO 20-20-20 AM Ornamental and Turfgrass Soluble Fertilizer 25 lb. Pail",
+     "unit": "Bucket (BU)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 43,
+     "product": "LESCO 24-0-11 50 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 44,
+     "product": "LESCO 25-0-10 Turfgrass Granular Fertilizer 50 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 45,
+     "product": "LESCO 33-0-17 AM Turf Soluble Fertilizer 50 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 46,
+     "product": "LESCO 8-2-12 100% POLY PLUS OPTI KIESERITE 4% MG 9.26% S 0.15% B 0.05% CU 0.15% FE 2% MN 0.15% ZN PALM & TROPICAL ORNAMENTAL GRANULAR FERTILIZER 50 LB. BAG",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 47,
+     "product": "LESCO 9-0-24 50% POLYPLUS OPTI45 SPAR-TECH 0.5%FE 0.5%MG 0.4%MN K-MAG SOP MOP TURFGRASS GRANULAR FERTILIZER 50 LB. BAG",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 48,
+     "product": "LESCO Aerosol Wasp and Hornet Spray",
+     "unit": "Aerosol Can (AC)",
+     "qty": 2,
+     "notes": null
+    },
+    {
+     "row": 49,
+     "product": "LESCO Bandit 2F Systemic Liquid Insecticide 1 gal. Jug",
+     "unit": "Jug (J)",
+     "qty": 7,
+     "notes": null
+    },
+    {
+     "row": 50,
+     "product": "LESCO Bio Iron Plus Liquid Fertilizer 2.5 gal.",
+     "unit": "Jug (J)",
+     "qty": 10,
+     "notes": null
+    },
+    {
+     "row": 51,
+     "product": "LESCO Crosscheck 0.069% 0-0-7 AM Insecticide Plus Fertilizer 50 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": 12,
+     "notes": null
+    },
+    {
+     "row": 52,
+     "product": "LESCO Crosscheck 0.096% 21-0-10 50% Polyplus OPTIi45 3FE 2 MN Insecticide Plus Fertilizer 50 Lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 53,
+     "product": "LESCO Crosscheck PL Granular Insecticide 25 LB. Bag",
+     "unit": "Each (EA)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 54,
+     "product": "LESCO Crosscheck Plus Liquid Insecticide 1 gal. Tip & Pour Container",
+     "unit": "Jug (J)",
+     "qty": 6,
+     "notes": null
+    },
+    {
+     "row": 55,
+     "product": "LESCO DOUBLE EAGLE RYEGRASS SEED BLEND 50 LB. BAG",
+     "unit": "Granular Bag (FB)",
+     "qty": 6,
+     "notes": null
+    },
+    {
+     "row": 56,
+     "product": "LESCO Fertilizer 10-0-12 50 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 57,
+     "product": "LESCO Fertilizer 13-0-0 2.5 gal.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 58,
+     "product": "LESCO Fertilizer 21-0-6 50 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 59,
+     "product": "LESCO K-Flow Liquid Fertilizer 0-0-25 2.5 gal.",
+     "unit": "Jug (J)",
+     "qty": 9,
+     "notes": null
+    },
+    {
+     "row": 60,
+     "product": "LESCO L&O Palm 8-0-10 Granular Fertilizer 50 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": 13,
+     "notes": null
+    },
+    {
+     "row": 61,
+     "product": "LESCO Mansion Post Emergent Dry Granule Herbicide 8 oz. Bottle",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 62,
+     "product": "LESCO Momentum Southern post Emergent Liquid Herbicide 2.5 Gal Jug",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 63,
+     "product": "LESCO Organic/Organic-Base Fertilizer 0-0-18 40 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 64,
+     "product": "LESCO Prosecutor Pro Non Selective Liquid Herbicide 2.5 gal",
+     "unit": "Jug (J)",
+     "qty": 2,
+     "notes": null
+    },
+    {
+     "row": 65,
+     "product": "LESCO Spreader Sticker 2.5 gal.",
+     "unit": "Jug (J)",
+     "qty": 4,
+     "notes": null
+    },
+    {
+     "row": 66,
+     "product": "LESCO T&O Chelated Liquid Chelated Micronutrient Fertilizer 2.5 gal. Jug",
+     "unit": "Jug (J)",
+     "qty": 4,
+     "notes": null
+    },
+    {
+     "row": 67,
+     "product": "LESCO T-Storm Flowable Systemic Fungicide 2.5 gal. Jug",
+     "unit": "Jug (J)",
+     "qty": 2,
+     "notes": null
+    },
+    {
+     "row": 68,
+     "product": "Maxforce Complete Insect Bait 4 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 69,
+     "product": "Maxforce Quantum Ant Bait 120 gm.",
+     "unit": "Prepackaged Tube (T)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 70,
+     "product": "Nufarm Arena 0.25G Granular Insecticide 30 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": 2,
+     "notes": null
+    },
+    {
+     "row": 71,
+     "product": "Optigard Ant Gel Bait 4 x 30 gm.",
+     "unit": "Prepackaged Tube (T)",
+     "qty": 6,
+     "notes": "TB"
+    },
+    {
+     "row": 72,
+     "product": "Optigard Cockroach Gel Bait 4x30g (4 pack)",
+     "unit": "Prepackaged Tube (T)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 73,
+     "product": "PBI Gordon SpeedZone Southern EW Post Emergent Liquid Herbicide",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 74,
+     "product": "PT Alpine Pressurized Insecticide 14 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": 2,
+     "notes": null
+    },
+    {
+     "row": 75,
+     "product": "PT Alpine WSG Insecticide 500 gm",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 76,
+     "product": "PT Microcare CS Pressurized Insecticide 14 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": 11,
+     "notes": null
+    },
+    {
+     "row": 77,
+     "product": "PT P.I. Pressurized Contact Insecticide 14 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 78,
+     "product": "PT Phantom II Pressurized Insecticide 14 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": 2,
+     "notes": null
+    },
+    {
+     "row": 79,
+     "product": "PT Ultracide Pressurized Flea Insecticide 14 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": 12,
+     "notes": null
+    },
+    {
+     "row": 80,
+     "product": "PT Wasp Freeze II Aerosol Insecticide 17.5 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 81,
+     "product": "Premise Foam Insecticide 18 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 82,
+     "product": "Pro-Mate 20-0-10 Fertilizer",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 83,
+     "product": "Protecta Evo Express Bait Station w/ Weight",
+     "unit": "Bait Station (BS)",
+     "qty": 139,
+     "notes": null
+    },
+    {
+     "row": 84,
+     "product": "QUALI-PRO MSM TURF POST EMERGENT WATER SOLUBLE POWDER HERBICIDE 8 OZ. BOTTLE",
+     "unit": "Bottle (B)",
+     "qty": 4,
+     "notes": null
+    },
+    {
+     "row": 85,
+     "product": "SAS Raven Gloves Disposable 7MIL. Nitrile Powder Free Textured Black Large 100-box",
+     "unit": "Each (EA)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 86,
+     "product": "Safari 20 SG Insecticide 3 lb.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 87,
+     "product": "Sector Misting Insecticide 1 gal.",
+     "unit": "Jug (J)",
+     "qty": 7,
+     "notes": null
+    },
+    {
+     "row": 88,
+     "product": "Sedgehammer Soluble Herbicide 1.33 oz. Bottle",
+     "unit": "Bottle (B)",
+     "qty": 4,
+     "notes": null
+    },
+    {
+     "row": 89,
+     "product": "Shockwave Fogging Concentrate Insecticide 1 gal.",
+     "unit": "Jug (J)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 90,
+     "product": "Suspend Polyzone Insecticide 16 fl oz. bottle",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 91,
+     "product": "Suspend SC Insecticide 1 gal. Jug",
+     "unit": "Jug (J)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 92,
+     "product": "Syngenta Headway G Broad Spectrum Granular Fungicide 30 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": 12,
+     "notes": null
+    },
+    {
+     "row": 93,
+     "product": "TIP N POUR U128A-NAT-HD SERIES 500 MEASURING CONTAINER 128 OZ. (1 GAL.) BOTTLE",
+     "unit": "Each (EA)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 94,
+     "product": "Termidor Foam Insecticide 20 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 95,
+     "product": "Termidor SC Termiticide/Insecticide",
+     "unit": "Jug (J)",
+     "qty": 2,
+     "notes": null
+    },
+    {
+     "row": 96,
+     "product": "Tim-bor Insecticide/Fungicide",
+     "unit": "Bucket (BU)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 97,
+     "product": "TopChoice Granular Insecticide",
+     "unit": "Granular Bag (FB)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 98,
+     "product": "Transport Mikron Insecticide 1 qt.",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 99,
+     "product": "Trapper T-Rex Plastic Snap Trap (12/case)",
+     "unit": "Rodent Trap (RT)",
+     "qty": 18,
+     "notes": null
+    },
+    {
+     "row": 100,
+     "product": "ULD BP-300 Formula II Insecticide 1 gal.",
+     "unit": "Jug (J)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 101,
+     "product": "Vendetta Plus Roach Bait 30 gm. x 4",
+     "unit": "Prepackaged Tube (T)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 102,
+     "product": "WSG Alpine Insecticide (5 x 10 gm Packets) Box",
+     "unit": "Packet (PK)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 103,
+     "product": "Wellmark Extinguish Plus Fire Ant Bait 25 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": 4,
+     "notes": null
+    }
+   ]
+  },
+  {
+   "tab": "Naples",
+   "branch": "Naples",
+   "completedBy": null,
+   "countDate": null,
+   "rows": [
+    {
+     "row": 7,
+     "product": "ARBORJET #4 ARBORPLUGS 3/8 IN. 100/PKG.",
+     "unit": "Each (EA)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 8,
+     "product": "ARBORJET IMA-JET SYSTEMIC INSECTICIDE 1 LITER BOTTLE",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 9,
+     "product": "Acephate 90 Prill Insecticide 5 lb.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 10,
+     "product": "Advion Ant Gel Bait 4 x 30 gm tube (1pk/4 tubes)",
+     "unit": "Prepackaged Tube (T)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 11,
+     "product": "Advion Evolution Cockroach Gel Bait 4x30g (4 pack)",
+     "unit": "Prepackaged Tube (T)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 12,
+     "product": "Advion Insect Granule 25 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 13,
+     "product": "Advion WDG Insecticide 5 Packets x 0.33oz (must be sold in 5 packets x 0.33oz)",
+     "unit": "Packet (PK)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 14,
+     "product": "Albaugh Flumioxazin 51 WDG Select Pre/Post Emergent Water Dispersible Granule Herbicide 5lb Jug",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 15,
+     "product": "Alpine Cockroach Gel Bait Rotation 1 Box (4 x 30 gm) Syringes",
+     "unit": "Prepackaged Tube (T)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 16,
+     "product": "Archer IGR Insecticide 1 pt.",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 17,
+     "product": "Atticus Artavia 2 SC (Azoxy) Liquid Fungicide 1 gal. Jug",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 18,
+     "product": "Avenue South Post Emergent Liquid Herbicide 2.5 gal.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 19,
+     "product": "Bifen XTS Insecticide 1 gal.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 20,
+     "product": "CB-80 Dual Spray Can Aerosol Insecticide 17 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 21,
+     "product": "CORONA RED 1 3/4 IN. TEMPERED STEEL LONG STRAIGHT SNIPS",
+     "unit": "Each (EA)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 22,
+     "product": "CSI-PEST TAURUS SC BROAD SPECTRUM LIQUID CONCENTRATE TERMITICIDE/INSECTICIDE 78 FL OZ. BOTTLE (QGCY)",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 23,
+     "product": "Catchmaster 72MB Peanut Butter Mouse & Insect Glue Board 72ct Box",
+     "unit": "Rodent Trap (RT)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 24,
+     "product": "Celsius Post Emergent Water Dispersible Granule Herbicide 10 oz.",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 25,
+     "product": "Certainty Turf Post Emergent Dry Herbicide",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 26,
+     "product": "Contrac Bait Block CB4052 18 lb. Pail",
+     "unit": "Bucket (BU)",
+     "qty": 3,
+     "notes": null
+    },
+    {
+     "row": 27,
+     "product": "Cyper TC Termiticide/Insecticide 1 gal.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 28,
+     "product": "DEADLINE ORNAMENTAL MOLLUSCICIDE 25 LB.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 29,
+     "product": "DeltaDust Insecticide",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 30,
+     "product": "Demand CS Insecticide 1 qt.",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 31,
+     "product": "DiPel PRO DF Biological Insecticide 1 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 32,
+     "product": "Extinguish Professional Fire Ant Bait (25 lb. bag)",
+     "unit": "Granular Bag (FB)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 33,
+     "product": "FLOWZONE CYCLONE 3 VARIABLE PRESSURE 18V BATTERY POWERED SPRAYER (4-GALLON)",
+     "unit": "Each (EA)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 34,
+     "product": "GENTROL AEROSOL PEST CONTROL 16 OZ.",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 35,
+     "product": "Gentrol Igr Insecticide 10/ 1 oz. Bottles",
+     "unit": "Bottle (B)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 36,
+     "product": "Invade Hot Spot Pest Control 16 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 37,
+     "product": "JT Eaton Stick-Em Rat and Mouse Glue Trap",
+     "unit": "Rodent Trap (RT)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 38,
+     "product": "KINETIX FULL SYNTHETIC 2-STROKE OIL 6.4 FL OZ. BOTTLE (2.5 GAL. MIX)",
+     "unit": "Each (EA)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 39,
+     "product": "LESCO 13-3-13 Spar-Tech T&O Granular Fertilizer",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 40,
+     "product": "LESCO 19-19-19 Soluble Fertilizer 25 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": 2,
+     "notes": null
+    },
+    {
+     "row": 41,
+     "product": "LESCO 20-0-0 Liquid Fertilizer 2.5 gal. Jug",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 42,
+     "product": "LESCO 20-20-20 AM Ornamental and Turfgrass Soluble Fertilizer 25 lb. Pail",
+     "unit": "Bucket (BU)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 43,
+     "product": "LESCO 24-0-11 50 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 44,
+     "product": "LESCO 25-0-10 Turfgrass Granular Fertilizer 50 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 45,
+     "product": "LESCO 33-0-17 AM Turf Soluble Fertilizer 50 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 46,
+     "product": "LESCO 8-2-12 100% POLY PLUS OPTI KIESERITE 4% MG 9.26% S 0.15% B 0.05% CU 0.15% FE 2% MN 0.15% ZN PALM & TROPICAL ORNAMENTAL GRANULAR FERTILIZER 50 LB. BAG",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 47,
+     "product": "LESCO 9-0-24 50% POLYPLUS OPTI45 SPAR-TECH 0.5%FE 0.5%MG 0.4%MN K-MAG SOP MOP TURFGRASS GRANULAR FERTILIZER 50 LB. BAG",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 48,
+     "product": "LESCO Aerosol Wasp and Hornet Spray",
+     "unit": "Aerosol Can (AC)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 49,
+     "product": "LESCO Bandit 2F Systemic Liquid Insecticide 1 gal. Jug",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 50,
+     "product": "LESCO Bio Iron Plus Liquid Fertilizer 2.5 gal.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 51,
+     "product": "LESCO Crosscheck 0.069% 0-0-7 AM Insecticide Plus Fertilizer 50 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 52,
+     "product": "LESCO Crosscheck 0.096% 21-0-10 50% Polyplus OPTIi45 3FE 2 MN Insecticide Plus Fertilizer 50 Lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 53,
+     "product": "LESCO Crosscheck PL Granular Insecticide 25 LB. Bag",
+     "unit": "Each (EA)",
+     "qty": 6,
+     "notes": null
+    },
+    {
+     "row": 54,
+     "product": "LESCO Crosscheck Plus Liquid Insecticide 1 gal. Tip & Pour Container",
+     "unit": "Jug (J)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 55,
+     "product": "LESCO DOUBLE EAGLE RYEGRASS SEED BLEND 50 LB. BAG",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 56,
+     "product": "LESCO Fertilizer 10-0-12 50 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 57,
+     "product": "LESCO Fertilizer 13-0-0 2.5 gal.",
+     "unit": "Jug (J)",
+     "qty": 8,
+     "notes": null
+    },
+    {
+     "row": 58,
+     "product": "LESCO Fertilizer 21-0-6 50 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 59,
+     "product": "LESCO K-Flow Liquid Fertilizer 0-0-25 2.5 gal.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 60,
+     "product": "LESCO L&O Palm 8-0-10 Granular Fertilizer 50 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 61,
+     "product": "LESCO Mansion Post Emergent Dry Granule Herbicide 8 oz. Bottle",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 62,
+     "product": "LESCO Momentum Southern post Emergent Liquid Herbicide 2.5 Gal Jug",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 63,
+     "product": "LESCO Organic/Organic-Base Fertilizer 0-0-18 40 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 64,
+     "product": "LESCO Prosecutor Pro Non Selective Liquid Herbicide 2.5 gal",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 65,
+     "product": "LESCO Spreader Sticker 2.5 gal.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 66,
+     "product": "LESCO T&O Chelated Liquid Chelated Micronutrient Fertilizer 2.5 gal. Jug",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 67,
+     "product": "LESCO T-Storm Flowable Systemic Fungicide 2.5 gal. Jug",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 68,
+     "product": "Maxforce Complete Insect Bait 4 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 69,
+     "product": "Maxforce Quantum Ant Bait 120 gm.",
+     "unit": "Prepackaged Tube (T)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 70,
+     "product": "Nufarm Arena 0.25G Granular Insecticide 30 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 71,
+     "product": "Optigard Ant Gel Bait 4 x 30 gm.",
+     "unit": "Prepackaged Tube (T)",
+     "qty": 3,
+     "notes": null
+    },
+    {
+     "row": 72,
+     "product": "Optigard Cockroach Gel Bait 4x30g (4 pack)",
+     "unit": "Prepackaged Tube (T)",
+     "qty": 4,
+     "notes": null
+    },
+    {
+     "row": 73,
+     "product": "PBI Gordon SpeedZone Southern EW Post Emergent Liquid Herbicide",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 74,
+     "product": "PT Alpine Pressurized Insecticide 14 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": 2,
+     "notes": null
+    },
+    {
+     "row": 75,
+     "product": "PT Alpine WSG Insecticide 500 gm",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 76,
+     "product": "PT Microcare CS Pressurized Insecticide 14 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": 2,
+     "notes": null
+    },
+    {
+     "row": 77,
+     "product": "PT P.I. Pressurized Contact Insecticide 14 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 78,
+     "product": "PT Phantom II Pressurized Insecticide 14 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 79,
+     "product": "PT Ultracide Pressurized Flea Insecticide 14 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 80,
+     "product": "PT Wasp Freeze II Aerosol Insecticide 17.5 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 81,
+     "product": "Premise Foam Insecticide 18 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 82,
+     "product": "Pro-Mate 20-0-10 Fertilizer",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 83,
+     "product": "Protecta Evo Express Bait Station w/ Weight",
+     "unit": "Bait Station (BS)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 84,
+     "product": "QUALI-PRO MSM TURF POST EMERGENT WATER SOLUBLE POWDER HERBICIDE 8 OZ. BOTTLE",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 85,
+     "product": "SAS Raven Gloves Disposable 7MIL. Nitrile Powder Free Textured Black Large 100-box",
+     "unit": "Each (EA)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 86,
+     "product": "Safari 20 SG Insecticide 3 lb.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 87,
+     "product": "Sector Misting Insecticide 1 gal.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 88,
+     "product": "Sedgehammer Soluble Herbicide 1.33 oz. Bottle",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 89,
+     "product": "Shockwave Fogging Concentrate Insecticide 1 gal.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 90,
+     "product": "Suspend Polyzone Insecticide 16 fl oz. bottle",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 91,
+     "product": "Suspend SC Insecticide 1 gal. Jug",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 92,
+     "product": "Syngenta Headway G Broad Spectrum Granular Fungicide 30 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 93,
+     "product": "TIP N POUR U128A-NAT-HD SERIES 500 MEASURING CONTAINER 128 OZ. (1 GAL.) BOTTLE",
+     "unit": "Each (EA)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 94,
+     "product": "Termidor Foam Insecticide 20 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 95,
+     "product": "Termidor SC Termiticide/Insecticide",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 96,
+     "product": "Tim-bor Insecticide/Fungicide",
+     "unit": "Bucket (BU)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 97,
+     "product": "TopChoice Granular Insecticide",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 98,
+     "product": "Transport Mikron Insecticide 1 qt.",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 99,
+     "product": "Trapper T-Rex Plastic Snap Trap (12/case)",
+     "unit": "Rodent Trap (RT)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 100,
+     "product": "ULD BP-300 Formula II Insecticide 1 gal.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 101,
+     "product": "Vendetta Plus Roach Bait 30 gm. x 4",
+     "unit": "Prepackaged Tube (T)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 102,
+     "product": "WSG Alpine Insecticide (5 x 10 gm Packets) Box",
+     "unit": "Packet (PK)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 103,
+     "product": "Wellmark Extinguish Plus Fire Ant Bait 25 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    }
+   ]
+  },
+  {
+   "tab": "Stuart",
+   "branch": "Stuart",
+   "completedBy": null,
+   "countDate": null,
+   "rows": [
+    {
+     "row": 7,
+     "product": "ARBORJET #4 ARBORPLUGS 3/8 IN. 100/PKG.",
+     "unit": "Each (EA)",
+     "qty": null,
+     "notes": "Eagle 20 fungicide - 1"
+    },
+    {
+     "row": 8,
+     "product": "ARBORJET IMA-JET SYSTEMIC INSECTICIDE 1 LITER BOTTLE",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": "Pageant fungicide  - 1"
+    },
+    {
+     "row": 9,
+     "product": "Acephate 90 Prill Insecticide 5 lb.",
+     "unit": "Jug (J)",
+     "qty": 1,
+     "notes": "lesco (12-0-12 ) - 3"
+    },
+    {
+     "row": 10,
+     "product": "Advion Ant Gel Bait 4 x 30 gm tube (1pk/4 tubes)",
+     "unit": "Prepackaged Tube (T)",
+     "qty": null,
+     "notes": "fusilade herbicide - 1"
+    },
+    {
+     "row": 11,
+     "product": "Advion Evolution Cockroach Gel Bait 4x30g (4 pack)",
+     "unit": "Prepackaged Tube (T)",
+     "qty": 4,
+     "notes": "three way herbicide - 1"
+    },
+    {
+     "row": 12,
+     "product": "Advion Insect Granule 25 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": "Maxforce roach gel bait - 2"
+    },
+    {
+     "row": 13,
+     "product": "Advion WDG Insecticide 5 Packets x 0.33oz (must be sold in 5 packets x 0.33oz)",
+     "unit": "Packet (PK)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 14,
+     "product": "Albaugh Flumioxazin 51 WDG Select Pre/Post Emergent Water Dispersible Granule Herbicide 5lb Jug",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 15,
+     "product": "Alpine Cockroach Gel Bait Rotation 1 Box (4 x 30 gm) Syringes",
+     "unit": "Prepackaged Tube (T)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 16,
+     "product": "Archer IGR Insecticide 1 pt.",
+     "unit": "Bottle (B)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 17,
+     "product": "Atticus Artavia 2 SC (Azoxy) Liquid Fungicide 1 gal. Jug",
+     "unit": "Jug (J)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 18,
+     "product": "Avenue South Post Emergent Liquid Herbicide 2.5 gal.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 19,
+     "product": "Bifen XTS Insecticide 1 gal.",
+     "unit": "Jug (J)",
+     "qty": 2,
+     "notes": null
+    },
+    {
+     "row": 20,
+     "product": "CB-80 Dual Spray Can Aerosol Insecticide 17 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": 4,
+     "notes": null
+    },
+    {
+     "row": 21,
+     "product": "CORONA RED 1 3/4 IN. TEMPERED STEEL LONG STRAIGHT SNIPS",
+     "unit": "Each (EA)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 22,
+     "product": "CSI-PEST TAURUS SC BROAD SPECTRUM LIQUID CONCENTRATE TERMITICIDE/INSECTICIDE 78 FL OZ. BOTTLE (QGCY)",
+     "unit": "Bottle (B)",
+     "qty": 2,
+     "notes": null
+    },
+    {
+     "row": 23,
+     "product": "Catchmaster 72MB Peanut Butter Mouse & Insect Glue Board 72ct Box",
+     "unit": "Rodent Trap (RT)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 24,
+     "product": "Celsius Post Emergent Water Dispersible Granule Herbicide 10 oz.",
+     "unit": "Bottle (B)",
+     "qty": 2,
+     "notes": null
+    },
+    {
+     "row": 25,
+     "product": "Certainty Turf Post Emergent Dry Herbicide",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 26,
+     "product": "Contrac Bait Block CB4052 18 lb. Pail",
+     "unit": "Bucket (BU)",
+     "qty": 2,
+     "notes": null
+    },
+    {
+     "row": 27,
+     "product": "Cyper TC Termiticide/Insecticide 1 gal.",
+     "unit": "Jug (J)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 28,
+     "product": "DEADLINE ORNAMENTAL MOLLUSCICIDE 25 LB.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 29,
+     "product": "DeltaDust Insecticide",
+     "unit": "Bottle (B)",
+     "qty": 2,
+     "notes": null
+    },
+    {
+     "row": 30,
+     "product": "Demand CS Insecticide 1 qt.",
+     "unit": "Bottle (B)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 31,
+     "product": "DiPel PRO DF Biological Insecticide 1 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 32,
+     "product": "Extinguish Professional Fire Ant Bait (25 lb. bag)",
+     "unit": "Granular Bag (FB)",
+     "qty": 2,
+     "notes": null
+    },
+    {
+     "row": 33,
+     "product": "FLOWZONE CYCLONE 3 VARIABLE PRESSURE 18V BATTERY POWERED SPRAYER (4-GALLON)",
+     "unit": "Each (EA)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 34,
+     "product": "GENTROL AEROSOL PEST CONTROL 16 OZ.",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 35,
+     "product": "Gentrol Igr Insecticide 10/ 1 oz. Bottles",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 36,
+     "product": "Invade Hot Spot Pest Control 16 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": 3,
+     "notes": null
+    },
+    {
+     "row": 37,
+     "product": "JT Eaton Stick-Em Rat and Mouse Glue Trap",
+     "unit": "Rodent Trap (RT)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 38,
+     "product": "KINETIX FULL SYNTHETIC 2-STROKE OIL 6.4 FL OZ. BOTTLE (2.5 GAL. MIX)",
+     "unit": "Each (EA)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 39,
+     "product": "LESCO 13-3-13 Spar-Tech T&O Granular Fertilizer",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 40,
+     "product": "LESCO 19-19-19 Soluble Fertilizer 25 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 41,
+     "product": "LESCO 20-0-0 Liquid Fertilizer 2.5 gal. Jug",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 42,
+     "product": "LESCO 20-20-20 AM Ornamental and Turfgrass Soluble Fertilizer 25 lb. Pail",
+     "unit": "Bucket (BU)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 43,
+     "product": "LESCO 24-0-11 50 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 44,
+     "product": "LESCO 25-0-10 Turfgrass Granular Fertilizer 50 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 45,
+     "product": "LESCO 33-0-17 AM Turf Soluble Fertilizer 50 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 46,
+     "product": "LESCO 8-2-12 100% POLY PLUS OPTI KIESERITE 4% MG 9.26% S 0.15% B 0.05% CU 0.15% FE 2% MN 0.15% ZN PALM & TROPICAL ORNAMENTAL GRANULAR FERTILIZER 50 LB. BAG",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 47,
+     "product": "LESCO 9-0-24 50% POLYPLUS OPTI45 SPAR-TECH 0.5%FE 0.5%MG 0.4%MN K-MAG SOP MOP TURFGRASS GRANULAR FERTILIZER 50 LB. BAG",
+     "unit": "Granular Bag (FB)",
+     "qty": 12,
+     "notes": null
+    },
+    {
+     "row": 48,
+     "product": "LESCO Aerosol Wasp and Hornet Spray",
+     "unit": "Aerosol Can (AC)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 49,
+     "product": "LESCO Bandit 2F Systemic Liquid Insecticide 1 gal. Jug",
+     "unit": "Jug (J)",
+     "qty": 4,
+     "notes": null
+    },
+    {
+     "row": 50,
+     "product": "LESCO Bio Iron Plus Liquid Fertilizer 2.5 gal.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 51,
+     "product": "LESCO Crosscheck 0.069% 0-0-7 AM Insecticide Plus Fertilizer 50 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": 4,
+     "notes": null
+    },
+    {
+     "row": 52,
+     "product": "LESCO Crosscheck 0.096% 21-0-10 50% Polyplus OPTIi45 3FE 2 MN Insecticide Plus Fertilizer 50 Lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 53,
+     "product": "LESCO Crosscheck PL Granular Insecticide 25 LB. Bag",
+     "unit": "Each (EA)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 54,
+     "product": "LESCO Crosscheck Plus Liquid Insecticide 1 gal. Tip & Pour Container",
+     "unit": "Jug (J)",
+     "qty": 5,
+     "notes": null
+    },
+    {
+     "row": 55,
+     "product": "LESCO DOUBLE EAGLE RYEGRASS SEED BLEND 50 LB. BAG",
+     "unit": "Granular Bag (FB)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 56,
+     "product": "LESCO Fertilizer 10-0-12 50 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 57,
+     "product": "LESCO Fertilizer 13-0-0 2.5 gal.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 58,
+     "product": "LESCO Fertilizer 21-0-6 50 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 59,
+     "product": "LESCO K-Flow Liquid Fertilizer 0-0-25 2.5 gal.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 60,
+     "product": "LESCO L&O Palm 8-0-10 Granular Fertilizer 50 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": 13,
+     "notes": null
+    },
+    {
+     "row": 61,
+     "product": "LESCO Mansion Post Emergent Dry Granule Herbicide 8 oz. Bottle",
+     "unit": "Bottle (B)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 62,
+     "product": "LESCO Momentum Southern post Emergent Liquid Herbicide 2.5 Gal Jug",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 63,
+     "product": "LESCO Organic/Organic-Base Fertilizer 0-0-18 40 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 64,
+     "product": "LESCO Prosecutor Pro Non Selective Liquid Herbicide 2.5 gal",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 65,
+     "product": "LESCO Spreader Sticker 2.5 gal.",
+     "unit": "Jug (J)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 66,
+     "product": "LESCO T&O Chelated Liquid Chelated Micronutrient Fertilizer 2.5 gal. Jug",
+     "unit": "Jug (J)",
+     "qty": 3,
+     "notes": null
+    },
+    {
+     "row": 67,
+     "product": "LESCO T-Storm Flowable Systemic Fungicide 2.5 gal. Jug",
+     "unit": "Jug (J)",
+     "qty": 3,
+     "notes": null
+    },
+    {
+     "row": 68,
+     "product": "Maxforce Complete Insect Bait 4 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 69,
+     "product": "Maxforce Quantum Ant Bait 120 gm.",
+     "unit": "Prepackaged Tube (T)",
+     "qty": 2,
+     "notes": null
+    },
+    {
+     "row": 70,
+     "product": "Nufarm Arena 0.25G Granular Insecticide 30 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 71,
+     "product": "Optigard Ant Gel Bait 4 x 30 gm.",
+     "unit": "Prepackaged Tube (T)",
+     "qty": 15,
+     "notes": null
+    },
+    {
+     "row": 72,
+     "product": "Optigard Cockroach Gel Bait 4x30g (4 pack)",
+     "unit": "Prepackaged Tube (T)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 73,
+     "product": "PBI Gordon SpeedZone Southern EW Post Emergent Liquid Herbicide",
+     "unit": "Jug (J)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 74,
+     "product": "PT Alpine Pressurized Insecticide 14 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 75,
+     "product": "PT Alpine WSG Insecticide 500 gm",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 76,
+     "product": "PT Microcare CS Pressurized Insecticide 14 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 77,
+     "product": "PT P.I. Pressurized Contact Insecticide 14 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 78,
+     "product": "PT Phantom II Pressurized Insecticide 14 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": 2,
+     "notes": null
+    },
+    {
+     "row": 79,
+     "product": "PT Ultracide Pressurized Flea Insecticide 14 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": 2,
+     "notes": null
+    },
+    {
+     "row": 80,
+     "product": "PT Wasp Freeze II Aerosol Insecticide 17.5 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": 3,
+     "notes": null
+    },
+    {
+     "row": 81,
+     "product": "Premise Foam Insecticide 18 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 82,
+     "product": "Pro-Mate 20-0-10 Fertilizer",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 83,
+     "product": "Protecta Evo Express Bait Station w/ Weight",
+     "unit": "Bait Station (BS)",
+     "qty": 138,
+     "notes": null
+    },
+    {
+     "row": 84,
+     "product": "QUALI-PRO MSM TURF POST EMERGENT WATER SOLUBLE POWDER HERBICIDE 8 OZ. BOTTLE",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 85,
+     "product": "SAS Raven Gloves Disposable 7MIL. Nitrile Powder Free Textured Black Large 100-box",
+     "unit": "Each (EA)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 86,
+     "product": "Safari 20 SG Insecticide 3 lb.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 87,
+     "product": "Sector Misting Insecticide 1 gal.",
+     "unit": "Jug (J)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 88,
+     "product": "Sedgehammer Soluble Herbicide 1.33 oz. Bottle",
+     "unit": "Bottle (B)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 89,
+     "product": "Shockwave Fogging Concentrate Insecticide 1 gal.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 90,
+     "product": "Suspend Polyzone Insecticide 16 fl oz. bottle",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 91,
+     "product": "Suspend SC Insecticide 1 gal. Jug",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 92,
+     "product": "Syngenta Headway G Broad Spectrum Granular Fungicide 30 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 93,
+     "product": "TIP N POUR U128A-NAT-HD SERIES 500 MEASURING CONTAINER 128 OZ. (1 GAL.) BOTTLE",
+     "unit": "Each (EA)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 94,
+     "product": "Termidor Foam Insecticide 20 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 95,
+     "product": "Termidor SC Termiticide/Insecticide",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 96,
+     "product": "Tim-bor Insecticide/Fungicide",
+     "unit": "Bucket (BU)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 97,
+     "product": "TopChoice Granular Insecticide",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 98,
+     "product": "Transport Mikron Insecticide 1 qt.",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 99,
+     "product": "Trapper T-Rex Plastic Snap Trap (12/case)",
+     "unit": "Rodent Trap (RT)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 100,
+     "product": "ULD BP-300 Formula II Insecticide 1 gal.",
+     "unit": "Jug (J)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 101,
+     "product": "Vendetta Plus Roach Bait 30 gm. x 4",
+     "unit": "Prepackaged Tube (T)",
+     "qty": 9,
+     "notes": null
+    },
+    {
+     "row": 102,
+     "product": "WSG Alpine Insecticide (5 x 10 gm Packets) Box",
+     "unit": "Packet (PK)",
+     "qty": 9,
+     "notes": null
+    },
+    {
+     "row": 103,
+     "product": "Wellmark Extinguish Plus Fire Ant Bait 25 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    }
+   ]
+  },
+  {
+   "tab": "Orlando",
+   "branch": "Orlando",
+   "completedBy": null,
+   "countDate": null,
+   "rows": [
+    {
+     "row": 7,
+     "product": "ARBORJET #4 ARBORPLUGS 3/8 IN. 100/PKG.",
+     "unit": "Each (EA)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 8,
+     "product": "ARBORJET IMA-JET SYSTEMIC INSECTICIDE 1 LITER BOTTLE",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 9,
+     "product": "Acephate 90 Prill Insecticide 5 lb.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 10,
+     "product": "Advion Ant Gel Bait 4 x 30 gm tube (1pk/4 tubes)",
+     "unit": "Prepackaged Tube (T)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 11,
+     "product": "Advion Evolution Cockroach Gel Bait 4x30g (4 pack)",
+     "unit": "Prepackaged Tube (T)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 12,
+     "product": "Advion Insect Granule 25 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 13,
+     "product": "Advion WDG Insecticide 5 Packets x 0.33oz (must be sold in 5 packets x 0.33oz)",
+     "unit": "Packet (PK)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 14,
+     "product": "Albaugh Flumioxazin 51 WDG Select Pre/Post Emergent Water Dispersible Granule Herbicide 5lb Jug",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 15,
+     "product": "Alpine Cockroach Gel Bait Rotation 1 Box (4 x 30 gm) Syringes",
+     "unit": "Prepackaged Tube (T)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 16,
+     "product": "Archer IGR Insecticide 1 pt.",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 17,
+     "product": "Atticus Artavia 2 SC (Azoxy) Liquid Fungicide 1 gal. Jug",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 18,
+     "product": "Avenue South Post Emergent Liquid Herbicide 2.5 gal.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 19,
+     "product": "Bifen XTS Insecticide 1 gal.",
+     "unit": "Jug (J)",
+     "qty": 2,
+     "notes": null
+    },
+    {
+     "row": 20,
+     "product": "CB-80 Dual Spray Can Aerosol Insecticide 17 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 21,
+     "product": "CORONA RED 1 3/4 IN. TEMPERED STEEL LONG STRAIGHT SNIPS",
+     "unit": "Each (EA)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 22,
+     "product": "CSI-PEST TAURUS SC BROAD SPECTRUM LIQUID CONCENTRATE TERMITICIDE/INSECTICIDE 78 FL OZ. BOTTLE (QGCY)",
+     "unit": "Bottle (B)",
+     "qty": 4,
+     "notes": null
+    },
+    {
+     "row": 23,
+     "product": "Catchmaster 72MB Peanut Butter Mouse & Insect Glue Board 72ct Box",
+     "unit": "Rodent Trap (RT)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 24,
+     "product": "Celsius Post Emergent Water Dispersible Granule Herbicide 10 oz.",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 25,
+     "product": "Certainty Turf Post Emergent Dry Herbicide",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 26,
+     "product": "Contrac Bait Block CB4052 18 lb. Pail",
+     "unit": "Bucket (BU)",
+     "qty": 5,
+     "notes": null
+    },
+    {
+     "row": 27,
+     "product": "Cyper TC Termiticide/Insecticide 1 gal.",
+     "unit": "Jug (J)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 28,
+     "product": "DEADLINE ORNAMENTAL MOLLUSCICIDE 25 LB.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 29,
+     "product": "DeltaDust Insecticide",
+     "unit": "Bottle (B)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 30,
+     "product": "Demand CS Insecticide 1 qt.",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 31,
+     "product": "DiPel PRO DF Biological Insecticide 1 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 32,
+     "product": "Extinguish Professional Fire Ant Bait (25 lb. bag)",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 33,
+     "product": "FLOWZONE CYCLONE 3 VARIABLE PRESSURE 18V BATTERY POWERED SPRAYER (4-GALLON)",
+     "unit": "Each (EA)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 34,
+     "product": "GENTROL AEROSOL PEST CONTROL 16 OZ.",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 35,
+     "product": "Gentrol Igr Insecticide 10/ 1 oz. Bottles",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 36,
+     "product": "Invade Hot Spot Pest Control 16 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 37,
+     "product": "JT Eaton Stick-Em Rat and Mouse Glue Trap",
+     "unit": "Rodent Trap (RT)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 38,
+     "product": "KINETIX FULL SYNTHETIC 2-STROKE OIL 6.4 FL OZ. BOTTLE (2.5 GAL. MIX)",
+     "unit": "Each (EA)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 39,
+     "product": "LESCO 13-3-13 Spar-Tech T&O Granular Fertilizer",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 40,
+     "product": "LESCO 19-19-19 Soluble Fertilizer 25 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 41,
+     "product": "LESCO 20-0-0 Liquid Fertilizer 2.5 gal. Jug",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 42,
+     "product": "LESCO 20-20-20 AM Ornamental and Turfgrass Soluble Fertilizer 25 lb. Pail",
+     "unit": "Bucket (BU)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 43,
+     "product": "LESCO 24-0-11 50 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 44,
+     "product": "LESCO 25-0-10 Turfgrass Granular Fertilizer 50 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": 265,
+     "notes": null
+    },
+    {
+     "row": 45,
+     "product": "LESCO 33-0-17 AM Turf Soluble Fertilizer 50 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 46,
+     "product": "LESCO 8-2-12 100% POLY PLUS OPTI KIESERITE 4% MG 9.26% S 0.15% B 0.05% CU 0.15% FE 2% MN 0.15% ZN PALM & TROPICAL ORNAMENTAL GRANULAR FERTILIZER 50 LB. BAG",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 47,
+     "product": "LESCO 9-0-24 50% POLYPLUS OPTI45 SPAR-TECH 0.5%FE 0.5%MG 0.4%MN K-MAG SOP MOP TURFGRASS GRANULAR FERTILIZER 50 LB. BAG",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 48,
+     "product": "LESCO Aerosol Wasp and Hornet Spray",
+     "unit": "Aerosol Can (AC)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 49,
+     "product": "LESCO Bandit 2F Systemic Liquid Insecticide 1 gal. Jug",
+     "unit": "Jug (J)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 50,
+     "product": "LESCO Bio Iron Plus Liquid Fertilizer 2.5 gal.",
+     "unit": "Jug (J)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 51,
+     "product": "LESCO Crosscheck 0.069% 0-0-7 AM Insecticide Plus Fertilizer 50 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 52,
+     "product": "LESCO Crosscheck 0.096% 21-0-10 50% Polyplus OPTIi45 3FE 2 MN Insecticide Plus Fertilizer 50 Lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 53,
+     "product": "LESCO Crosscheck PL Granular Insecticide 25 LB. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": 17,
+     "notes": null
+    },
+    {
+     "row": 54,
+     "product": "LESCO Crosscheck Plus Liquid Insecticide 1 gal. Tip & Pour Container",
+     "unit": "Jug (J)",
+     "qty": 5,
+     "notes": null
+    },
+    {
+     "row": 55,
+     "product": "LESCO DOUBLE EAGLE RYEGRASS SEED BLEND 50 LB. BAG",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 56,
+     "product": "LESCO Fertilizer 10-0-12 50 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 57,
+     "product": "LESCO Fertilizer 13-0-0 2.5 gal.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 58,
+     "product": "LESCO Fertilizer 21-0-6 50 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 59,
+     "product": "LESCO K-Flow Liquid Fertilizer 0-0-25 2.5 gal.",
+     "unit": "Jug (J)",
+     "qty": 2,
+     "notes": null
+    },
+    {
+     "row": 60,
+     "product": "LESCO L&O Palm 8-0-10 Granular Fertilizer 50 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 61,
+     "product": "LESCO Mansion Post Emergent Dry Granule Herbicide 8 oz. Bottle",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 62,
+     "product": "LESCO Momentum Southern post Emergent Liquid Herbicide 2.5 Gal Jug",
+     "unit": "Jug (J)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 63,
+     "product": "LESCO Organic/Organic-Base Fertilizer 0-0-18 40 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": 50,
+     "notes": null
+    },
+    {
+     "row": 64,
+     "product": "LESCO Prosecutor Pro Non Selective Liquid Herbicide 2.5 gal",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 65,
+     "product": "LESCO Spreader Sticker 2.5 gal.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 66,
+     "product": "LESCO T&O Chelated Liquid Chelated Micronutrient Fertilizer 2.5 gal. Jug",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 67,
+     "product": "LESCO T-Storm Flowable Systemic Fungicide 2.5 gal. Jug",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 68,
+     "product": "Maxforce Complete Insect Bait 4 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 69,
+     "product": "Maxforce Quantum Ant Bait 120 gm.",
+     "unit": "Prepackaged Tube (T)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 70,
+     "product": "Nufarm Arena 0.25G Granular Insecticide 30 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 71,
+     "product": "Optigard Ant Gel Bait 4 x 30 gm.",
+     "unit": "Prepackaged Tube (T)",
+     "qty": 13,
+     "notes": null
+    },
+    {
+     "row": 72,
+     "product": "Optigard Cockroach Gel Bait 4x30g (4 pack)",
+     "unit": "Prepackaged Tube (T)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 73,
+     "product": "PBI Gordon SpeedZone Southern EW Post Emergent Liquid Herbicide",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 74,
+     "product": "PT Alpine Pressurized Insecticide 14 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 75,
+     "product": "PT Alpine WSG Insecticide 500 gm",
+     "unit": "Bottle (B)",
+     "qty": 2,
+     "notes": null
+    },
+    {
+     "row": 76,
+     "product": "PT Microcare CS Pressurized Insecticide 14 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 77,
+     "product": "PT P.I. Pressurized Contact Insecticide 14 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 78,
+     "product": "PT Phantom II Pressurized Insecticide 14 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 79,
+     "product": "PT Ultracide Pressurized Flea Insecticide 14 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 80,
+     "product": "PT Wasp Freeze II Aerosol Insecticide 17.5 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 81,
+     "product": "Premise Foam Insecticide 18 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 82,
+     "product": "Pro-Mate 20-0-10 Fertilizer",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 83,
+     "product": "Protecta Evo Express Bait Station w/ Weight",
+     "unit": "Bait Station (BS)",
+     "qty": 83,
+     "notes": null
+    },
+    {
+     "row": 84,
+     "product": "QUALI-PRO MSM TURF POST EMERGENT WATER SOLUBLE POWDER HERBICIDE 8 OZ. BOTTLE",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 85,
+     "product": "SAS Raven Gloves Disposable 7MIL. Nitrile Powder Free Textured Black Large 100-box",
+     "unit": "Each (EA)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 86,
+     "product": "Safari 20 SG Insecticide 3 lb.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 87,
+     "product": "Sector Misting Insecticide 1 gal.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 88,
+     "product": "Sedgehammer Soluble Herbicide 1.33 oz. Bottle",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 89,
+     "product": "Shockwave Fogging Concentrate Insecticide 1 gal.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 90,
+     "product": "Suspend Polyzone Insecticide 16 fl oz. bottle",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 91,
+     "product": "Suspend SC Insecticide 1 gal. Jug",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 92,
+     "product": "Syngenta Headway G Broad Spectrum Granular Fungicide 30 lb. Bag",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 93,
+     "product": "TIP N POUR U128A-NAT-HD SERIES 500 MEASURING CONTAINER 128 OZ. (1 GAL.) BOTTLE",
+     "unit": "Each (EA)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 94,
+     "product": "Termidor Foam Insecticide 20 oz.",
+     "unit": "Aerosol Can (AC)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 95,
+     "product": "Termidor SC Termiticide/Insecticide",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 96,
+     "product": "Tim-bor Insecticide/Fungicide",
+     "unit": "Bucket (BU)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 97,
+     "product": "TopChoice Granular Insecticide",
+     "unit": "Granular Bag (FB)",
+     "qty": 1,
+     "notes": null
+    },
+    {
+     "row": 98,
+     "product": "Transport Mikron Insecticide 1 qt.",
+     "unit": "Bottle (B)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 99,
+     "product": "Trapper T-Rex Plastic Snap Trap (12/case)",
+     "unit": "Rodent Trap (RT)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 100,
+     "product": "ULD BP-300 Formula II Insecticide 1 gal.",
+     "unit": "Jug (J)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 101,
+     "product": "Vendetta Plus Roach Bait 30 gm. x 4",
+     "unit": "Prepackaged Tube (T)",
+     "qty": 30,
+     "notes": null
+    },
+    {
+     "row": 102,
+     "product": "WSG Alpine Insecticide (5 x 10 gm Packets) Box",
+     "unit": "Packet (PK)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 103,
+     "product": "Wellmark Extinguish Plus Fire Ant Bait 25 lb.",
+     "unit": "Granular Bag (FB)",
+     "qty": null,
+     "notes": null
+    },
+    {
+     "row": 104,
+     "product": "Dekko Silverfish Paks",
+     "unit": "Case (C)",
+     "qty": 4,
+     "notes": null
+    }
+   ]
+  }
+ ]
+}

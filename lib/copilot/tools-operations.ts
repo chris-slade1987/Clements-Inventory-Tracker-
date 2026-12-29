@@ -44,6 +44,7 @@ import { countedProductIdsByWarehouse, isCountReason, BASELINE_REASON_PREFIX } f
 import { uomLabel } from "@/lib/uom";
 import { listProductRequests } from "@/lib/product-requests";
 import { loadInventoryDataReview } from "@/lib/inventory-data-review";
+import { loadCountPreview1223 } from "@/lib/count-sheet-preview";
 import { getScanIntel } from "@/lib/scan-intel";
 import { catalogReview } from "@/lib/catalog-review";
 import { pendingPhotoCount } from "@/lib/product-photos";
@@ -1041,12 +1042,13 @@ const getCatalogAdmin: CopilotTool = {
     const denied = gate(ctx, "products", "confirm", "product-requests", "scan-intel", "stock-import", "catalog", "inventory-data-review");
     if (denied) return denied;
     if (!isSuperAdmin(ctx.user)) return { error: "Catalog administration is super-admin-only." };
-    const [reqs, intel, review, unconfirmed, dataReview] = await Promise.all([
+    const [reqs, intel, review, unconfirmed, dataReview, count1223] = await Promise.all([
       listProductRequests(30),
       getScanIntel(),
       catalogReview(),
       prisma.product.findMany({ where: { active: true, confirmed: false }, orderBy: { name: "asc" }, select: { name: true } }),
       loadInventoryDataReview(),
+      loadCountPreview1223().catch(() => null),
     ]);
     const s = intel.stats;
     return {
@@ -1076,7 +1078,15 @@ const getCatalogAdmin: CopilotTool = {
         asOf: dataReview.generatedAt,
         lists: dataReview.sections.flatMap((sec) => sec.lists.map((l) => ({ section: sec.title, list: l.title, records: l.rows.length, sample: l.rows.slice(0, 5) }))),
       },
-      notes: ["Stock Import is an upload tool (no standing data). Decide requests in Manage → Product Requests; confirm/merge in Catalog Review; promote reference photos in Scan Intelligence. Data Review is read-only: it lists records for Julie to review; nothing is corrected from it."],
+      // 12/23 manager physical count — PREVIEW only (Data Review → 12/23 manager count).
+      managerCount1223: count1223 && {
+        countedCells: count1223.cells.length, ready: count1223.ready, held: count1223.held, alreadyPosted: count1223.postedAlready,
+        wouldChange: count1223.cells.filter((c) => c.adjustment !== 0).length,
+        largestChanges: [...count1223.cells].sort((a, b) => Math.abs(b.adjustment) - Math.abs(a.adjustment)).slice(0, 8)
+          .map((c) => ({ warehouse: c.warehouse, product: c.product, canopyAtCount: c.balanceAtCount, sheetCount: c.count, adjustment: c.adjustment, status: c.status })),
+        issues: Object.fromEntries(Object.entries(count1223.issues).map(([k, v]) => [k, { count: v.length, sample: v.slice(0, 5).map((i) => `${i.warehouse ? i.warehouse + ": " : ""}${i.text}`) }])),
+      },
+      notes: ["The 12/23 manager count is a preview: nothing is posted until Julie approves. Stock Import is an upload tool (no standing data). Decide requests in Manage → Product Requests; confirm/merge in Catalog Review; promote reference photos in Scan Intelligence. Data Review is read-only: it lists records for Julie to review; nothing is corrected from it."],
     };
   },
 };
