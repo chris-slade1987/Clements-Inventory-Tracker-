@@ -16,6 +16,17 @@ async function run(req: Request) {
     const user = await getSessionUser();
     if (!user || user.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
+  // One-time (marker-guarded): sales team set-password links after a live sign-in
+  // self-test (COO 2026-12-29). Cron only; never blocks the weather refresh.
+  if (authed) {
+    try {
+      const { runSalesSigninSendOnce } = await import("@/lib/signin-send-once");
+      const r = await runSalesSigninSendOnce(new URL(req.url).origin);
+      if (r.ran) console.log("signin-send-once:", JSON.stringify(r.result));
+    } catch (e) {
+      console.error("signin-send-once failed:", e);
+    }
+  }
   const result = await refreshAll();
   return NextResponse.json({ ok: true, ...result });
 }

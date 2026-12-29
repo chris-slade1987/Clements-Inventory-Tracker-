@@ -34,7 +34,9 @@ const ADVISOR_NOTE: Record<string, string> = {
   email_taken: "their email already belongs to another login — check Users & Access", kept_higher_level: "already has a higher access level (left as is)",
 };
 
-export default function SignInPanel({ rows, events, advisors = [] }: { rows: SignInRow[]; events: SignInEvent[]; advisors?: Advisor[] }) {
+export type SalesSend = { status: string; at: string; steps: { step: string; ok: boolean; detail?: string }[]; sent: { name: string; email: string; purpose: string; status: string; at: string }[] };
+
+export default function SignInPanel({ rows, events, advisors = [], salesSend = null }: { rows: SignInRow[]; events: SignInEvent[]; advisors?: Advisor[]; salesSend?: SalesSend | null }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<"all" | "attention">("attention");
@@ -89,7 +91,15 @@ export default function SignInPanel({ rows, events, advisors = [] }: { rows: Sig
               </li>
             ))}
           </ul>
-          <p className="mt-1 text-muted">When you&apos;re ready, use “Email setup link” on their rows below (switch the filter to Everyone if needed).</p>
+          {salesSend ? (
+            <div className="mt-2 border-t border-line pt-2">
+              <p className="font-medium text-ink">Sales team set-password emails ({when(salesSend.at)}): {salesSend.status === "sent" ? "sent" : salesSend.status === "running" ? "in progress" : salesSend.status === "partly_sent" ? "partly sent" : "NOT sent — a check failed"}</p>
+              {salesSend.sent.map((s) => <p key={s.name}>{s.name} ({s.email}) — {s.purpose} link, {s.status} {when(s.at)}</p>)}
+              {salesSend.steps.filter((s) => !s.ok).map((s) => <p key={s.step} className="text-red-700">Failed: {s.step}{s.detail ? ` (${s.detail})` : ""}</p>)}
+              <p className="text-muted">Live sign-in self-test: {salesSend.steps.filter((s) => s.ok).length}/{salesSend.steps.length} checks passed.</p>
+            </div>
+          ) : null}
+          <p className="mt-1 text-muted">To send a link yourself, use “Email setup link” on their rows below (switch the filter to Everyone if needed).</p>
         </div>
       ) : null}
 
