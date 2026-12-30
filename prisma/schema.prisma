@@ -2026,6 +2026,9 @@ model ThreadParticipant {
   email       String?
   role        String    @default("member") // "owner" | "member"
   lastReadAt  DateTime? @map("last_read_at")
+  // Per-person "Clear" (COO 2026-12-30): hides the thread from THIS person's Messages
+  // list only. A newer message (thread.updatedAt > archivedAt) brings it back.
+  archivedAt  DateTime? @map("archived_at")
   notifyEmail Boolean   @default(true) @map("notify_email")
   createdAt   DateTime  @default(now()) @map("created_at")
 

@@ -125,6 +125,16 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true });
     }
 
+    // Clear / restore — only for this person; everyone else's list is unchanged.
+    if (action === "archive" || action === "unarchive") {
+      const now = new Date();
+      await prisma.threadParticipant.updateMany({
+        where: { threadId: id, userId: user.id },
+        data: action === "archive" ? { archivedAt: now, lastReadAt: now } : { archivedAt: null },
+      });
+      return NextResponse.json({ ok: true });
+    }
+
     if (action === "leave") {
       await prisma.threadParticipant.deleteMany({ where: { threadId: id, userId: user.id, role: "member" } });
       return NextResponse.json({ ok: true });

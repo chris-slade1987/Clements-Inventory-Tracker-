@@ -145,9 +145,14 @@ export async function resolveRecipients(me: SessionUser, keys: string[]) {
 export async function unreadCount(userId: string): Promise<number> {
   const parts = await prisma.threadParticipant.findMany({
     where: { userId },
-    select: { lastReadAt: true, thread: { select: { updatedAt: true } } },
+    select: { lastReadAt: true, archivedAt: true, thread: { select: { updatedAt: true } } },
   });
-  return parts.filter((p) => !p.lastReadAt || p.thread.updatedAt > p.lastReadAt).length;
+  return parts.filter((p) => !isArchived(p.archivedAt, p.thread.updatedAt) && (!p.lastReadAt || p.thread.updatedAt > p.lastReadAt)).length;
+}
+
+/** Cleared by this person and nothing new since (a new message brings it back). */
+export function isArchived(archivedAt: Date | null | undefined, updatedAt: Date): boolean {
+  return !!archivedAt && updatedAt <= archivedAt;
 }
 
 export type ThreadListItem = {
@@ -162,6 +167,7 @@ export type ThreadListItem = {
   lastMessage: string;
   lastAuthor: string;
   unread: boolean;
+  archived: boolean;
   participantNames: string[];
 };
 
@@ -194,6 +200,7 @@ export async function listThreadsForUser(userId: string): Promise<ThreadListItem
         lastMessage: last?.body ?? "",
         lastAuthor: last?.authorName ?? t.createdByName ?? "",
         unread: !p.lastReadAt || t.updatedAt > p.lastReadAt,
+        archived: isArchived(p.archivedAt, t.updatedAt),
         participantNames: t.participants.map((x) => x.name),
       };
     })

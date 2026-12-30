@@ -76,11 +76,27 @@ export default function ThreadView({
               )
             ) : null}
           </div>
-          {status === "resolved" ? (
-            <button onClick={() => act("reopen")} disabled={busy} className="shrink-0 text-xs font-medium text-brand-700 hover:underline">Reopen</button>
-          ) : (
-            <button onClick={() => act("resolve")} disabled={busy} className="shrink-0 text-xs font-medium text-muted hover:text-ink">Mark resolved</button>
-          )}
+          <div className="flex shrink-0 items-center gap-3">
+            {status === "resolved" ? (
+              <button onClick={() => act("reopen")} disabled={busy} className="min-h-[44px] text-xs font-medium text-brand-700 hover:underline">Reopen</button>
+            ) : (
+              <button onClick={() => act("resolve")} disabled={busy} className="min-h-[44px] text-xs font-medium text-muted hover:text-ink">Mark resolved</button>
+            )}
+            <button
+              onClick={async () => {
+                setBusy(true);
+                const res = await fetch("/api/threads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "archive", id }) });
+                setBusy(false);
+                if (res.ok) router.push("/inbox");
+                else setError("Couldn't clear this message.");
+              }}
+              disabled={busy}
+              className="min-h-[44px] text-xs font-medium text-muted hover:text-ink"
+              title="Remove from your Messages list. It comes back if someone replies."
+            >
+              Clear
+            </button>
+          </div>
         </div>
         <p className="mt-1 text-[11px] text-muted">
           {participants.map((p) => (p.isMe ? "You" : p.name) + (p.hasLogin ? "" : " (email only)")).join(", ")}

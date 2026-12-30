@@ -1007,7 +1007,7 @@ const getMyPortal: CopilotTool = {
         interviewsAssigned: interviews,
         handbook,
       },
-      inbox: can("inbox") ? { unread, unreadThreads: threads.filter((t) => t.unread).slice(0, 8).map((t) => ({ subject: t.subject, from: t.lastAuthor, updated: iso(t.updatedAt), context: t.contextLabel })) } : undefined,
+      inbox: can("inbox") ? { unread, cleared: threads.filter((t) => t.archived).length, unreadThreads: threads.filter((t) => t.unread && !t.archived).slice(0, 8).map((t) => ({ subject: t.subject, from: t.lastAuthor, updated: iso(t.updatedAt), context: t.contextLabel })) } : undefined,
       hrContact: hrEmail ? { email: hrEmail, note: "HR & Support (/me/hr) for questions, requests and reporting concerns." } : undefined,
       note: "Your own data only. Pay, personnel-file and HR-record contents are not available through Canopy.",
     };
