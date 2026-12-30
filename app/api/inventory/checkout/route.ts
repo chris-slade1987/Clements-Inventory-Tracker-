@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { offsetIfCoveredByReset } from "@/lib/inventory-reset";
 import { resolveRecipientTechnicianId } from "@/lib/checkout-recipient";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser, isBoardObserver } from "@/lib/auth";
@@ -220,7 +221,7 @@ export async function POST(req: Request) {
           aiSuggestedProductId: l.aiSuggestedProductId,
         },
       });
-      await tx.stockMovement.create({
+      const issued = await tx.stockMovement.create({
         data: {
           type: "check_out",
           productId: l.productId,
@@ -236,6 +237,11 @@ export async function POST(req: Request) {
           ...(disbursed.backdated ? { createdAt: takenAt, movementDate: takenAt } : {}),
         },
       });
+      // Backdated to on/before the 12/23/2026 count → already reflected in the count;
+      // offset so it isn't deducted twice (the check-out itself stays on record).
+      if (disbursed.backdated) {
+        await offsetIfCoveredByReset(tx, { warehouseId, productId: l.productId, effect: issued.quantity, originalAt: takenAt, at: takenAt, note: `check-out to ${technician.name} entered ${now.toISOString().slice(0, 10)}`, userId: user.id, unit });
+      }
     }
     return co;
   });

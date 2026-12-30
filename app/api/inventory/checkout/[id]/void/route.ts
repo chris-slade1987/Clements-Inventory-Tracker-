@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { offsetIfCoveredByReset } from "@/lib/inventory-reset";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser, isBoardObserver } from "@/lib/auth";
 
@@ -75,6 +76,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           reason,
         },
       });
+      await offsetIfCoveredByReset(tx, { warehouseId: mv.warehouseId, productId: mv.productId, effect: Math.abs(mv.quantity), originalAt: mv.createdAt, originalBatchId: mv.importBatchId, at: new Date(), note: `void of a check-out dated ${mv.createdAt.toISOString().slice(0, 10)}`, userId: user.id, unit: mv.unit });
     }
     await tx.checkout.update({
       where: { id: checkout.id },

@@ -45,7 +45,8 @@ const DOCS: DocSeed[] = [
     audience: "manager",
     file: "manager-manual.md",
     summary: "Manager-only operating reference, reconciled against what the Clements Command & Control portal does today.",
-    effective: "Version 103 · Last updated December 28, 2026",
+    effective: "Version 104 · Last updated December 30, 2026",
+    // v104: 12/23/2026 inventory reset — counts replace balances as of 12/23; late entries dated on/before 12/23 no longer come off twice.
     // v103: Passwords — no shared starter password; one-time set/reset links, Forgot password, lockout, super-admin Sign-ins panel.
     // v102: January 2027 routing sign-off due Thu 12/31 (first Friday is New Year's Day).
     // v101: Branch Command route completion counts service orders as PestPac does (left behind with $, remaining).

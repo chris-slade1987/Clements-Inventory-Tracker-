@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Card, BackLink, btn } from "@/components/ui";
 import type { CountPreview, Issue, PreviewCell } from "@/lib/count-sheet-preview-core";
+import type { ResetState } from "@/lib/inventory-reset";
 
 const WAREHOUSES = ["Vero Beach (HQ)", "Stuart", "Orlando", "Naples"];
 const n = (x: number) => (Number.isInteger(x) ? x.toLocaleString() : x.toFixed(2));
@@ -24,7 +25,7 @@ const ISSUE_LISTS: { key: keyof CountPreview["issues"]; title: string }[] = [
   { key: "notOnSheetWithStock", title: "In stock in Canopy, but not on the sheet" },
 ];
 
-export default function CountPreviewClient({ preview }: { preview: CountPreview & { postedAlready: number } }) {
+export default function CountPreviewClient({ preview, reset }: { preview: CountPreview & { postedAlready: number }; reset: ResetState | null }) {
   const [wh, setWh] = useState<string>("all");
   const [onlyChanges, setOnlyChanges] = useState(false);
   const cells = useMemo(
@@ -61,6 +62,7 @@ export default function CountPreviewClient({ preview }: { preview: CountPreview 
   return (
     <div className="space-y-4">
       <BackLink href="/manage/data-review">Inventory Data Review</BackLink>
+      <ResetCard reset={reset} />
       <Card className="p-5">
         <h2 className="text-xl font-light text-ink">12/23 manager physical count — preview</h2>
         <p className="mt-1 max-w-3xl text-sm text-muted">
@@ -146,5 +148,80 @@ function IssueList({ title, items }: { title: string; items: Issue[] }) {
         </ul>
       )}
     </details>
+  );
+}
+
+function List({ title, items, good }: { title: string; items: string[]; good: string }) {
+  return (
+    <details className="mt-2 rounded-lg border border-line bg-white/60" open={items.length > 0 && items.length <= 15}>
+      <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 text-sm">
+        <span>{title}</span>
+        <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${items.length ? "bg-amber-100 text-amber-800" : "bg-emerald-50 text-emerald-700"}`}>{items.length ? items.length : good}</span>
+      </summary>
+      {items.length > 0 && <ul className="space-y-1 border-t border-line px-3 py-2 text-[13px]">{items.map((t, i) => <li key={i}>{t}</li>)}</ul>}
+    </details>
+  );
+}
+
+function ResetCard({ reset }: { reset: ResetState | null }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const act = async (action: "run" | "reverse") => {
+    let confirm = "";
+    if (action === "reverse") {
+      confirm = window.prompt("This posts an equal-and-opposite entry for every reset line, restoring the balances from before the reset. Type REVERSE to continue.") ?? "";
+      if (confirm !== "REVERSE") return;
+    }
+    setBusy(true);
+    setMsg("");
+    const r = await fetch("/api/manage/inventory-reset", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, confirm }) }).then((x) => x.json()).catch(() => ({ error: "Network error" }));
+    setBusy(false);
+    if (r.error) setMsg(r.error);
+    else window.location.reload();
+  };
+  const v = reset?.verify;
+  return (
+    <Card className="p-5">
+      <h2 className="text-xl font-light text-ink">12/23/2026 inventory reset</h2>
+      {!reset && (
+        <p className="mt-1 text-sm text-muted">Approved 12/30/2026. Not posted yet — it runs on the next hourly job (or now), checks everything first, and posts nothing if any check fails.</p>
+      )}
+      {reset?.status === "failed" && (
+        <div className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+          <p className="font-medium">Not posted — nothing in stock changed ({new Date(reset.at).toLocaleString("en-US", { timeZone: "America/New_York" })} ET).</p>
+          <ul className="mt-1 list-disc pl-5">{(reset.problems ?? []).map((p, i) => <li key={i}>{p}</li>)}</ul>
+        </div>
+      )}
+      {reset?.status === "reversed" && (
+        <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">Reversed by {reset.reversedBy} on {new Date(reset.reversedAt!).toLocaleString("en-US", { timeZone: "America/New_York" })} ET — {reset.reversal?.movements} entries offset; balances restored: {reset.reversal?.restored ? "yes" : "check"}.</p>
+      )}
+      {reset?.status === "posted" && v && (
+        <div className="mt-2 text-sm">
+          <p className="text-emerald-800">Posted {new Date(reset.at).toLocaleString("en-US", { timeZone: "America/New_York" })} ET as physical-count adjustments labelled &ldquo;12/23/2026 inventory reset&rdquo;, dated the end of 12/23 — {reset.posted?.movements} entries ({reset.posted?.changed} changes, {reset.posted?.countedNoChange} counted with no change).</p>
+          <div className="mt-2 overflow-x-auto">
+            <table className="text-[13px]"><thead><tr className="text-left text-muted"><th className="pr-4 font-medium">Warehouse</th><th className="pr-4 text-right font-medium">Units at count</th><th className="pr-4 text-right font-medium">Changed</th><th className="text-right font-medium">Activity since</th></tr></thead>
+              <tbody>{Object.entries(v.totalsAtCount).map(([w, t]) => (
+                <tr key={w}><td className="pr-4">{w}</td><td className="pr-4 text-right tabular-nums">{t}</td><td className="pr-4 text-right tabular-nums">{reset.posted?.byWarehouse[w]?.changed ?? 0}</td><td className="text-right tabular-nums">{v.activitySinceCount[w]}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+          <p className="mt-2">Totals match the approved counts (Vero 369 · Naples 38 · Stuart 266 · Orlando 490): <strong>{v.totalsOk ? "yes" : "NO"}</strong> · Purchases, invoices, check-ins, check-outs and history unchanged: <strong>{v.historyUnchanged ? "yes" : "NO"}</strong></p>
+          <List title="Products that don't match the sheet at the count" items={v.mismatches} good="none" />
+          <List title="Negative balances at the count" items={v.negativesAtCount} good="none" />
+          <List title="Inactive or merged products not at 0" items={v.inactiveNotZero} good="none" />
+          <List title="Counted products not available for check-out" items={v.notAvailable} good="all available" />
+          <List title="Negative now (activity after the count)" items={v.negativesNow} good="none" />
+          <List title="Invoices dated on/before 12/23 but entered after (counted on top of the count)" items={v.lateInvoices} good="none" />
+          <List title="Catalog products like Stuart's six write-ins (held for your details)" items={v.stuartWriteIns} good="none found" />
+        </div>
+      )}
+      {reset?.catalog?.length ? <List title="Catalog changes made with the reset" items={reset.catalog} good="none" /> : null}
+      <div className="mt-4 flex flex-wrap gap-2">
+        {reset && <a className={btn.secondary} href="/api/manage/inventory-reset">Balances before the reset (CSV)</a>}
+        {!reset && <button type="button" className={btn.primary} disabled={busy} onClick={() => act("run")}>{busy ? "Running…" : "Run the reset now"}</button>}
+        {reset?.status === "posted" && <button type="button" className={btn.secondary} disabled={busy} onClick={() => act("reverse")}>Reverse the reset</button>}
+      </div>
+      {msg && <p className="mt-2 text-sm text-red-700">{msg}</p>}
+    </Card>
   );
 }

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { offsetIfCoveredByReset } from "@/lib/inventory-reset";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser, isBoardObserver } from "@/lib/auth";
 import { onHand } from "@/lib/inventory";
@@ -98,6 +99,7 @@ export async function POST(req: Request) {
           userId: user.id,
         },
       });
+      await offsetIfCoveredByReset(prisma, { warehouseId: original.warehouseId, productId: original.productId, effect: -original.quantity, originalAt: original.createdAt, originalBatchId: original.importBatchId, at: new Date(), note: `reversal of an entry dated ${original.createdAt.toISOString().slice(0, 10)}`, userId: user.id, unit: original.unit });
       return NextResponse.json({ ok: true, id: rev.id });
     }
 
@@ -181,6 +183,7 @@ export async function POST(req: Request) {
             userId: user.id,
           },
         });
+        await offsetIfCoveredByReset(tx, { warehouseId: mv.warehouseId, productId: mv.productId, effect: -mv.quantity, originalAt: mv.createdAt, originalBatchId: mv.importBatchId, at: new Date(), note: `correction of an entry dated ${mv.createdAt.toISOString().slice(0, 10)}`, userId: user.id, unit: mv.unit });
         const rep = await tx.stockMovement.create({
           data: {
             type: mv.type,
@@ -196,6 +199,8 @@ export async function POST(req: Request) {
             userId: user.id,
           },
         });
+        // The replacement stands in for an entry dated on/before the count → same rule.
+        await offsetIfCoveredByReset(tx, { warehouseId: targetWarehouseId, productId: mv.productId, effect: qtyFor, originalAt: mv.createdAt, originalBatchId: mv.importBatchId, at: new Date(), note: `corrected entry dated ${mv.createdAt.toISOString().slice(0, 10)}`, userId: user.id, unit: mv.unit });
         if (isEdited) replacementId = rep.id;
       }
       if (moveInvoice && original.sourceInvoiceId) {

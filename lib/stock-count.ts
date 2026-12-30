@@ -45,9 +45,12 @@ export function isCountReason(reason: string | null | undefined): boolean {
 /** Reason prefix of the 10/30/2026 go-live physical-count baseline movements. */
 export const BASELINE_REASON_PREFIX = "Go-live on-hand baseline";
 
+/** Reason prefix of the 12/23/2026 inventory reset (a full physical count). */
+export const RESET_REASON_PREFIX = "12/23/2026 inventory reset";
+
 /** True when this movement establishes a product's on-hand at its warehouse. */
 export function establishesOnHand(m: { type: string; reason: string | null; quantity?: number }): boolean {
-  if (m.type === "adjustment") return isCountReason(m.reason) || (m.reason ?? "").startsWith(BASELINE_REASON_PREFIX);
+  if (m.type === "adjustment") return isCountReason(m.reason) || (m.reason ?? "").startsWith(BASELINE_REASON_PREFIX) || (m.reason ?? "").startsWith(RESET_REASON_PREFIX);
   if (m.type === "check_in") return (m.quantity ?? 1) > 0;
   return false;
 }

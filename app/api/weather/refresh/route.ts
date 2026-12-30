@@ -3,7 +3,7 @@ import { getSessionUser } from "@/lib/auth";
 import { refreshAll } from "@/lib/weather/service";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 300; // room for one-time jobs (12/23 inventory reset)
 
 // Secured refresh for every active location + briefing regeneration. Called by the
 // hourly Vercel cron (Authorization: Bearer CRON_SECRET) or an admin manually. The
@@ -25,6 +25,17 @@ async function run(req: Request) {
       if (r.ran) console.log("signin-send-once:", JSON.stringify(r.result));
     } catch (e) {
       console.error("signin-send-once failed:", e);
+    }
+  }
+  // One-time (marker-guarded): the approved 12/23/2026 inventory reset (COO 2026-12-30).
+  // Checks everything first and posts nothing if any check fails. Cron only.
+  if (authed) {
+    try {
+      const { runInventoryReset1223 } = await import("@/lib/inventory-reset");
+      const r = await runInventoryReset1223();
+      if (r.ran) console.log("inventory-reset-1223:", r.state?.status, JSON.stringify(r.state?.problems ?? r.state?.verify?.totalsAtCount));
+    } catch (e) {
+      console.error("inventory-reset-1223 failed:", e);
     }
   }
   const result = await refreshAll();

@@ -33,7 +33,7 @@ export async function loadCountPreview1223(): Promise<CountPreview & { postedAlr
     balances(COUNT_1223_CUTOFF),
     balances(),
     // Safety check: has anything from this sheet been posted already?
-    prisma.stockMovement.count({ where: { type: "adjustment", reason: { contains: "12/23/2026 manager count" } } }),
+    prisma.stockMovement.count({ where: { importBatchId: "inventory-reset-2026-12-23" } }),
   ]);
   const preview = buildCountPreview({
     sheet: sheet1223 as CountSheet,

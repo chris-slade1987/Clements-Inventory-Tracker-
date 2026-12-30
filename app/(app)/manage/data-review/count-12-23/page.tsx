@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { requireUser, isSuperAdmin } from "@/lib/auth";
 import { loadCountPreview1223 } from "@/lib/count-sheet-preview";
+import { readResetState } from "@/lib/inventory-reset";
 import CountPreviewClient from "./CountPreviewClient";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,6 @@ export const maxDuration = 60;
 export default async function CountPreviewPage() {
   const user = await requireUser();
   if (!isSuperAdmin(user)) redirect("/manage/products");
-  const preview = await loadCountPreview1223();
-  return <CountPreviewClient preview={preview} />;
+  const [preview, reset] = await Promise.all([loadCountPreview1223(), readResetState()]);
+  return <CountPreviewClient preview={preview} reset={reset} />;
 }
