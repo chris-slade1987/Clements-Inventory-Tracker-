@@ -15,7 +15,8 @@ import {
   topProductsBySpend,
   type Ranked,
 } from "@/lib/reporting";
-import { computeReorderFindings, type ReorderFinding } from "@/lib/reorder";
+import { computeReorderFindings, readReorderFeedback, FEEDBACK_DAYS, type ReorderFinding } from "@/lib/reorder";
+import ReorderFeedbackButton from "./ReorderFeedbackButton";
 import { currentPeriods, monthlyBudgetFor } from "@/lib/budgets";
 import { money, qty } from "@/lib/format";
 import MyReviewsCard from "@/components/MyReviewsCard";
@@ -150,6 +151,15 @@ export default async function DashboardPage({
       // Low-stock / reorder-due, computed from movement history (run-rate + cadence).
       computeReorderFindings(),
     ]);
+  // Items managers marked "Not needed here" (last 90 days), for the Undo list.
+  const feedback = await readReorderFeedback();
+  const fbCut = now.getTime() - FEEDBACK_DAYS * 864e5;
+  const hiddenKeys = Object.entries(feedback).filter(([k, v]) => new Date(v.at).getTime() >= fbCut && (!scopeId || k.endsWith(`:${scopeId}`)));
+  const hiddenProducts = hiddenKeys.length
+    ? await prisma.product.findMany({ where: { id: { in: hiddenKeys.map(([k]) => k.split(":")[0]) } }, select: { id: true, name: true } })
+    : [];
+  const hidden = hiddenKeys.map(([k, v]) => ({ productId: k.split(":")[0], warehouseId: k.split(":")[1], name: hiddenProducts.find((p) => p.id === k.split(":")[0])?.name ?? "Product", by: v.by, note: v.note }));
+  const canFeedback = user.role === "admin" || user.role === "manager";
 
   // Scope the low-stock list to the selected branch's warehouse (if any).
   const lowStock = scopeId ? allLowStock.filter((f) => f.warehouseId === scopeId) : allLowStock;
@@ -361,14 +371,27 @@ export default async function DashboardPage({
           </div>
         </div>
         {lowStock.length === 0 ? (
-          <Empty>Nothing running low for this scope — cover looks healthy.</Empty>
+          <Empty>Nothing running low for this scope. Only chemicals, fertilizers and baits your technicians use steadily are tracked, and they&rsquo;re flagged when out of stock or under two weeks of supply.</Empty>
         ) : (
           <ul className="divide-y divide-line max-h-96 overflow-y-auto">
             {lowStock.slice(0, 12).map((f) => (
-              <LowStockRow key={`${f.productId}:${f.warehouseId}`} f={f} showBranch={!selected} />
+              <LowStockRow key={`${f.productId}:${f.warehouseId}`} f={f} showBranch={!selected} canFeedback={canFeedback} />
             ))}
           </ul>
         )}
+        {hidden.length > 0 ? (
+          <details className="border-t border-line px-4 py-2 text-xs text-muted">
+            <summary className="cursor-pointer min-h-[36px] flex items-center">{hidden.length} marked not needed here</summary>
+            <ul className="mt-1 space-y-1">
+              {hidden.map((h) => (
+                <li key={`${h.productId}:${h.warehouseId}`} className="flex items-center justify-between gap-2">
+                  <span>{h.name} <span className="text-muted">· {h.by}{h.note ? ` — ${h.note}` : ""}</span></span>
+                  {canFeedback ? <ReorderFeedbackButton productId={h.productId} warehouseId={h.warehouseId} undo /> : null}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
       </Card>
 
       {/* One detail section, scoped to the selection. On-hand by line of service
@@ -494,7 +517,7 @@ function RankTable({ rows, col }: { rows: Ranked[]; col: string }) {
 }
 
 // One low-stock / reorder row: product, current cover, and the learned cadence.
-function LowStockRow({ f, showBranch }: { f: ReorderFinding; showBranch: boolean }) {
+function LowStockRow({ f, showBranch, canFeedback }: { f: ReorderFinding; showBranch: boolean; canFeedback: boolean }) {
   const wh = f.warehouseName.replace(" (HQ)", "");
   const stockLabel = f.outOfStock
     ? "Out of stock"
@@ -509,10 +532,13 @@ function LowStockRow({ f, showBranch }: { f: ReorderFinding; showBranch: boolean
         </div>
         <div className="text-xs text-muted">
           {stockLabel}
-          {f.regular ? ` · reorders ~every ${Math.round(f.cadenceDays)}d` : ` · ~${qty(Math.round(f.runRate30))}/30d`}
+          {` · technicians use ~${qty(Math.round(f.runRate30))}/30d`}
+          {f.regular ? ` · reordered ~every ${Math.round(f.cadenceDays)}d` : ""}
           {" · reorder "}~{qty(Math.round(f.reorderQty))} {f.unit}
         </div>
+        {f.aiNote ? <div className="mt-0.5 text-xs text-brand-700">{f.aiNote}</div> : null}
       </div>
+      {canFeedback ? <ReorderFeedbackButton productId={f.productId} warehouseId={f.warehouseId} /> : null}
     </li>
   );
 }

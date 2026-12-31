@@ -1263,7 +1263,7 @@ The portal maintains the CEO's **approved-product catalog** with governed units 
 
 The **Alerts** screen watches your inventory automatically (checks run on each check-in and on demand via "Run checks now"):
 
-- **Low stock / reorder** — learns each product's usage rate and reorder cadence and flags items at or below their reorder point (critical when already out).
+- **Low stock / reorder** — flags only chemicals, fertilizers, baits and rodent supplies your technicians actually use. Equipment, tools, PPE and engine oil (sprayers, backpacks, snips, gloves, 2-stroke oil) never appear. An item is flagged only when it is **out of stock or down to about two weeks of supply** at its real pace, and only if technicians drew it on at least 3 days in the last 90 and your branch has bought it at least twice in the last year. Items you buy for a specific job and hand straight out on arrival are not flagged, because zero on hand is normal for them. Each night Canopy has Claude review the list against your branch's real buying and usage history, removes weak suggestions and adds a one-line reason (it never adds items). If an item still isn't needed, tap **Not needed here** on the dashboard's Reorder / low stock card: it is hidden at that warehouse for 90 days, and your note teaches the review. Hidden items are listed under the card with **Undo**.
 - **Price increase** — flags a distributor's unit price rising above its trailing average by more than the configurable threshold (default 10%).
 - **Duplicate invoice** — catches a repeated distributor invoice number, or a matching date + total.
 - **Negative stock** — flags any product showing below zero on hand.

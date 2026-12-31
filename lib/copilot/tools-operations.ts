@@ -38,7 +38,7 @@ import {
   dispersalsDetail,
   type ReportFilters,
 } from "@/lib/reporting";
-import { computeReorderFindings } from "@/lib/reorder";
+import { computeReorderFindings, computeReorderDetail } from "@/lib/reorder";
 import { INVENTORY_ALERT_TYPES } from "@/lib/anomaly";
 import { countedProductIdsByWarehouse, isCountReason, BASELINE_REASON_PREFIX } from "@/lib/stock-count";
 import { uomLabel } from "@/lib/uom";
@@ -890,16 +890,21 @@ const getInventory: CopilotTool = {
     if (mode === "alerts_reorder") {
       // The /alerts page is company-wide (branch-locked managers are sent to My Branch,
       // whose feed carries their branch's items); low stock is scoped to the warehouse.
-      const [alerts, reorder] = await Promise.all([alertsInScope(sc, 20), computeReorderFindings()]);
+      const [alerts, detail] = await Promise.all([alertsInScope(sc, 20), computeReorderDetail()]);
+      const reorder = detail.findings;
       const low = reorder.filter((f) => inScope(f.warehouseId));
+      const whNames = new Set(sc.warehouses.filter((x) => inScope(x.id)).map((x) => x.name));
+      const notFlagged = detail.skipped.filter((x) => whNames.has(x.warehouseName));
       return {
         ...base,
         window: undefined, priorWindow: undefined,
         openAlerts: alerts.map((a) => ({ type: a.type, severity: a.severity, status: a.status, message: clip(a.message, 160), product: a.product?.name ?? null, created: etDate(a.createdAt) })),
         alertCountsByType: Object.fromEntries(INVENTORY_ALERT_TYPES.map((t) => [t, alerts.filter((a) => a.type === t).length]).filter(([, n]) => n)),
-        lowStock: low.slice(0, 15).map((f) => ({ product: f.productName, warehouse: f.warehouseName, onHand: r1(f.onHand), unit: f.unit, usagePer30Days: r1(f.runRate30), daysOfCover: r0(f.coverDays), typicalReorderEveryDays: r0(f.cadenceDays), typicalReorderQty: r1(f.reorderQty), severity: f.severity, outOfStock: f.outOfStock })),
+        lowStock: low.slice(0, 15).map((f) => ({ product: f.productName, warehouse: f.warehouseName, onHand: r1(f.onHand), unit: f.unit, usagePer30Days: r1(f.runRate30), daysOfCover: r0(f.coverDays), typicalReorderEveryDays: r0(f.cadenceDays), typicalReorderQty: r1(f.reorderQty), severity: f.severity, outOfStock: f.outOfStock, claudeReview: f.aiNote ?? null })),
         lowStockTotal: low.length,
-        notes: ["Low stock is computed from the movement ledger: 90-day check-out run-rate vs on-hand (days of cover) and the product's usual reorder cadence; critical = out of stock or a regular reorder is overdue."],
+        // Why stocked items were NOT flagged (equipment, no steady usage, bought to order, enough cover, marked not needed, Claude review).
+        notFlagged: { count: notFlagged.length, sample: notFlagged.slice(0, 25).map((x) => ({ product: x.productName, warehouse: x.warehouseName, reason: x.reason })) },
+        notes: ["Reorder rules (COO 2026-12-31): only consumables (chemicals, fertilizers, baits, rodent supplies — never equipment, tools, PPE, oil); needs steady technician use (3+ days of check-outs in 90 days, 1+ unit/30d) and a real buying pattern (2+ receipts in a year, last within 180 days); bought-to-order items (70%+ handed out within 3 days of arriving) are skipped; flagged only when out of stock or ≤ 14 days of cover. Managers can mark items 'Not needed here' (90 days) and a nightly Claude review of the real buying/usage history can suppress weak suggestions — it never adds any. Use notFlagged to explain why something isn't on the list."],
       };
     }
 

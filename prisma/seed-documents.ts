@@ -45,7 +45,8 @@ const DOCS: DocSeed[] = [
     audience: "manager",
     file: "manager-manual.md",
     summary: "Manager-only operating reference, reconciled against what the Clements Command & Control portal does today.",
-    effective: "Version 105 · Last updated December 30, 2026",
+    effective: "Version 106 · Last updated December 31, 2026",
+    // v106: Reorder / low stock — consumables only, real usage + buying patterns, nightly Claude review, "Not needed here".
     // v105: Messages — Clear (per person; returns on a reply), Cleared tab + Restore.
     // v104: 12/23/2026 inventory reset — counts replace balances as of 12/23; late entries dated on/before 12/23 no longer come off twice.
     // v103: Passwords — no shared starter password; one-time set/reset links, Forgot password, lockout, super-admin Sign-ins panel.

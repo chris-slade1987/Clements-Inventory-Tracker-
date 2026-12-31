@@ -38,6 +38,18 @@ async function run(req: Request) {
       console.error("inventory-reset-1223 failed:", e);
     }
   }
+  // Once a day (first hourly run of each ET day, and right after a deploy): Claude reviews
+  // the reorder candidates against real buying/usage history, then low-stock alerts are
+  // re-filed so stale ones (equipment, no-use items) close. Lives here for the 300s budget.
+  if (authed) {
+    try {
+      const { runDailyReorderRefresh } = await import("@/lib/reorder-ai");
+      const r = await runDailyReorderRefresh();
+      if (r) console.log("reorder-refresh:", JSON.stringify(r));
+    } catch (e) {
+      console.error("reorder-refresh failed:", e);
+    }
+  }
   const result = await refreshAll();
   return NextResponse.json({ ok: true, ...result });
 }
