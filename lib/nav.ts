@@ -567,11 +567,12 @@ export const SALES_DIRECTOR_NAV: NavItem[] = [
     shortLabel: "KPIs",
     icon: "M4 20V10m6 10V4m6 16v-7M4 20h16",
   },
-  // The service advisors' profiles + logs (scoped to advisors in visibleEmployeeIds).
+  // My Team (COO 2026-12-31): the service advisors, every branch — like a branch
+  // manager's My Team. Cards open each profile to log coaching / write-ups / call-outs.
   {
-    href: "/management/people",
-    label: "Service Advisors",
-    shortLabel: "Advisors",
+    href: "/sales/team",
+    label: "My Team",
+    shortLabel: "My Team",
     icon: "M17 20v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 7a4 4 0 108 0 4 4 0 00-8 0zm14 13v-2a4 4 0 00-3-3.9",
   },
 ];

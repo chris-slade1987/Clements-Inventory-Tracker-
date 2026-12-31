@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { salesMyTeam } from "@/lib/sales-my-team";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { PageHeader, Card, EmptyState } from "@/components/ui";
@@ -54,6 +55,8 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
   // Branch managers get a READ-ONLY view of every branch (COO 2026-12-26);
   // admins / the Sales Director manage everything cross-branch.
   const canManage = canManageSales(user);
+  // The Sales Director's team (service advisors) — profile shortcuts on the hub.
+  const myTeam = canManage ? await salesMyTeam() : [];
   // Service advisors (COO 2026-11-21): the whole team, every branch, read-only — no
   // director coaching queue / follow-ups, and no drilling into another advisor's
   // goal sheet (it carries their private notes to the director). Their own name
@@ -218,6 +221,7 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
         }
         actions={canManage ? (
           <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Link href="/sales/team" className="text-sm font-medium text-brand-700 hover:underline">My team →</Link>
             <Link href="/sales/agenda" className="text-sm font-medium text-brand-700 hover:underline">Weekly agenda →</Link>
             <Link href="/management/sales" className="text-sm font-medium text-brand-700 hover:underline">Company sales &amp; cancellations →</Link>
           </span>
@@ -227,6 +231,27 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
       <MyReviewsCard userId={user.id} />
 
       {!advisorView && !isPast ? <RhythmRibbon segments={salesRhythm} /> : null}
+
+      {/* My Team — straight into each service advisor's profile (COO 2026-12-31). */}
+      {myTeam.length > 0 ? (
+        <Card className="p-4 mb-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-sm font-medium text-ink">My team · service advisors</div>
+            <Link href="/sales/team" className="text-xs font-medium text-brand-700 hover:underline">My Team page →</Link>
+          </div>
+          <p className="text-xs text-muted mt-0.5">Open a profile to log coaching, warnings and write-ups, call-outs and notes.</p>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {myTeam.map((a) => (
+              <li key={a.id}>
+                <Link href={`/management/people/${a.id}`} className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink hover:bg-black/[0.03]">
+                  <span>{a.name}</span>
+                  <span className="text-[11px] text-muted">{a.branch ? branchLabel(a.branch) : "No branch"}{a.last90.writeups + a.last90.callOuts > 0 ? ` · ${a.last90.writeups} write-up${a.last90.writeups === 1 ? "" : "s"}, ${a.last90.callOuts} call-out${a.last90.callOuts === 1 ? "" : "s"} (90d)` : ""}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
 
       {canManage && !isPast ? <SalesDirectorTools periodKey={periodKey} hasDemo={demoCount > 0} live={slLive} /> : null}
 

@@ -131,6 +131,7 @@ const RULES: [RegExp, string][] = [
   [/^\/executive(\/|$)/, "management"],
   [/^\/management(\/|$)/, "management"],
   [/^\/sales\/agenda(\/|$)/, "sales-agenda"],
+  [/^\/sales\/team(\/|$)/, "sales-my-team"],
   [/^\/sales(\/|$)/, "sales-team"],
   [/^\/field-ops(\/|$)/, "field-ops"],
 

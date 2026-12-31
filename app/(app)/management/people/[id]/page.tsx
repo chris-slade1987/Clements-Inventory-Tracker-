@@ -276,12 +276,14 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
       <PtoProfileCard employeeId={e.id} canManage={canEdit} />
 
       {/* Attendance / Call-Outs — monitoring record + medical-note rule */}
-      <AbsenceCard employeeId={e.id} canManage={canManageAbsenceBranch(user, e.branch) || canSupervise} canResolve={canResolveNotes(user)} />
+      <div id="attendance" className="scroll-mt-20">
+        <AbsenceCard employeeId={e.id} canManage={canManageAbsenceBranch(user, e.branch) || canSupervise} canResolve={canResolveNotes(user)} />
+      </div>
 
       {/* Supervisor tools — log coaching, warnings / write-ups, recognition, accidents, other notes */}
       {canSupervise ? (
         <>
-          <RecordForm employeeId={e.id} employeeName={e.name} />
+          <div id="file-record" className="scroll-mt-20"><RecordForm employeeId={e.id} employeeName={e.name} /></div>
           <OtherNoteForm employeeId={e.id} employeeName={e.name} />
         </>
       ) : null}

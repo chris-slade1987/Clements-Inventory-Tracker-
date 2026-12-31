@@ -88,6 +88,7 @@ export const COPILOT_COVERAGE: Record<string, Coverage> = {
   "sales-other": ["get_sales"],
   "sl-seller-match": ["get_sales"],
   "sales-agenda": ["get_sales_agenda"],
+  "sales-my-team": ["get_sales_my_team"],
   "scorecards": ["get_scorecard", "get_quarterly_reviews"],
   "scorecards-overview": ["get_quarterly_reviews"],
   "sales-director-review": ["get_quarterly_reviews"],

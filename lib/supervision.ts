@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import type { SessionUser } from "@/lib/auth";
 import { isHrDirector } from "@/lib/personnel";
 import { descendantIds } from "@/lib/org";
+import { isFormerEmployee, deactivatedLoginEmails } from "@/lib/employee-logins";
 
 // Who may log coaching, write-ups, recognition, accidents, call-outs / tardies and
 // reminders on an employee's profile (COO 2026-12-31: "team leaders / supervisors
@@ -16,16 +17,21 @@ import { descendantIds } from "@/lib/org";
 //   - ANY supervisor → everyone under them in the org chart (reports-to, any depth).
 // Nobody files on themselves.
 
-/** Active service advisors: login level "sales", or an advisor title on the profile. */
+/** Current service advisors: login level "sales", or an advisor title on the profile.
+ *  Former employees never count — inactive profile, termination or separation date
+ *  passed, or a deactivated sign-in (same test as Sign-ins & passwords). */
 export async function serviceAdvisorEmployeeIds(): Promise<Set<string>> {
-  const rows = await prisma.employee.findMany({
-    where: {
-      status: "active",
-      OR: [{ user: { is: { accessLevel: "sales" } } }, { role: { contains: "advisor" } }, { role: { contains: "Advisor" } }, { title: { contains: "Advisor" } }],
-    },
-    select: { id: true },
-  });
-  return new Set(rows.map((r) => r.id));
+  const [rows, deactivated] = await Promise.all([
+    prisma.employee.findMany({
+      where: {
+        status: "active",
+        OR: [{ user: { is: { accessLevel: "sales" } } }, { role: { contains: "advisor" } }, { role: { contains: "Advisor" } }, { title: { contains: "Advisor" } }],
+      },
+      select: { id: true, status: true, terminatedAt: true, email: true, separation: { select: { lastDay: true } }, user: { select: { active: true } } },
+    }),
+    deactivatedLoginEmails(prisma),
+  ]);
+  return new Set(rows.filter((r) => r.user?.active !== false && !isFormerEmployee(r, deactivated)).map((r) => r.id));
 }
 
 type Who = Pick<SessionUser, "role" | "accessLevel" | "branch" | "employeeId" | "hrAccess" | "email">;

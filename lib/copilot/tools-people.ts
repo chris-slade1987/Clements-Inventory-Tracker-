@@ -858,6 +858,35 @@ const getSales: CopilotTool = {
 };
 
 // ===========================================================================
+// get_sales_my_team — the Sales Director's My Team page (/sales/team), read-only
+// ===========================================================================
+
+const getSalesMyTeam: CopilotTool = {
+  schema: {
+    name: "get_sales_my_team",
+    description:
+      "The Sales Director's MY TEAM page (/sales/team): every service advisor (any branch) with a 90-day snapshot of what's been documented on their profile — write-ups, coaching notes, recognition, accidents, call-outs (and days missed), late / left-early / half days, open reminders — plus the latest entry, with team averages to compare against. Use for 'how is my team doing?', 'who has the most call-outs?', 'when did I last coach Josh?'. Sales Director and admins only. Read-only; reviews are not included.",
+    input_schema: { type: "object", properties: {} },
+  },
+  handler: async (_input, ctx) => {
+    const denied = gate(ctx, "sales-my-team");
+    if (denied) return denied;
+    if (!canManageSales(ctx.user)) return { error: "My Team (service advisors) is for the Sales Director and admins." };
+    const { salesMyTeam } = await import("@/lib/sales-my-team");
+    const team = await salesMyTeam();
+    const avg = (f: (a: (typeof team)[number]) => number) => (team.length ? round(team.reduce((s, a) => s + f(a), 0) / team.length) : 0);
+    return {
+      advisors: team.map((a) => ({
+        name: a.name, title: a.title, branch: a.branch ? branchLabel(a.branch) : null, profile: `/management/people/${a.id}`,
+        last90Days: a.last90, openReminders: a.openReminders,
+        lastEntry: a.lastEntry ? { type: a.lastEntry.type, title: a.lastEntry.title, date: a.lastEntry.at.toISOString().slice(0, 10), by: a.lastEntry.by } : null,
+      })),
+      teamAverage90Days: { writeups: avg((a) => a.last90.writeups), coaching: avg((a) => a.last90.coaching), callOuts: avg((a) => a.last90.callOuts), callOutDays: avg((a) => a.last90.callOutDays), partialDays: avg((a) => a.last90.partialDays) },
+      notes: ["Advisors = active profiles with an advisor title or a Sales-level sign-in. Log coaching / write-ups / call-outs on the advisor's profile (the director, the advisor's branch manager, HR and admins can)."],
+    };
+  },
+};
+
 // 8. get_sales_agenda — Howard's weekly Thursday agenda (read-only)
 // ===========================================================================
 
@@ -1023,6 +1052,7 @@ export const PEOPLE_TOOLS: CopilotTool[] = [
   getHandbookAcks,
   getSales,
   getSalesAgenda,
+  getSalesMyTeam,
   getQuarterlyReviews,
   getMyPortal,
 ];

@@ -1102,6 +1102,23 @@ async function main() {
       const r = await ensureLeadershipLinked(prisma);
       console.log("deploy-db: leadership login→employee link —", JSON.stringify(r));
     });
+    // Sales Director → My Team (2026-12-31): if the Sales Director level's Access Rights
+    // were ever saved, the new item isn't in the saved map — grant it once (forward-only;
+    // a later super-admin untick sticks because the marker stops this re-running).
+    await runStep("grant sales-my-team to sales director", async () => {
+      const marker = "grant_sales_my_team_v1";
+      if (await prisma.setting.findUnique({ where: { key: marker } })) return;
+      const s = await prisma.setting.findUnique({ where: { key: "access_level_grants" } });
+      if (s) {
+        const saved = JSON.parse(s.value || "{}") as Record<string, Record<string, unknown>>;
+        if (saved.sales_director && !("sales-my-team" in saved.sales_director)) {
+          saved.sales_director["sales-my-team"] = true;
+          await prisma.setting.update({ where: { key: "access_level_grants" }, data: { value: JSON.stringify(saved) } });
+          console.log("deploy-db: granted sales-my-team to the saved sales_director level");
+        }
+      }
+      await prisma.setting.create({ data: { key: marker, value: new Date().toISOString() } });
+    });
   } finally {
     await prisma.$disconnect();
   }
