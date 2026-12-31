@@ -2,6 +2,7 @@ import { fail } from "@/lib/http";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser, branchLocked } from "@/lib/auth";
+import { canSuperviseEmployeeId } from "@/lib/supervision";
 import { isHrDirector } from "@/lib/personnel";
 
 export const runtime = "nodejs";
@@ -17,7 +18,12 @@ const NOTIFY = new Set(["hr", "creator", "both"]);
 // managers are scoped to their own branch's employees/vehicles.
 export async function POST(req: Request) {
   const user = await getSessionUser();
-  if (!user || (user.role !== "admin" && user.role !== "manager" && !isHrDirector(user)))
+  if (!user) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  // Supervisors (lib/supervision.ts) may add a reminder on someone they supervise.
+  const bodyPeek = await req.clone().json().catch(() => null);
+  const peekEmployee = typeof bodyPeek?.employeeId === "string" ? bodyPeek.employeeId : null;
+  const supervises = peekEmployee ? await canSuperviseEmployeeId(user, peekEmployee) : false;
+  if (user.role !== "admin" && user.role !== "manager" && !isHrDirector(user) && !supervises)
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const body = await req.json().catch(() => null);
@@ -46,7 +52,7 @@ export async function POST(req: Request) {
         branch = v.branch;
         employeeId = null;
       }
-      if (branchLocked(user) && branch && branch !== user.branch)
+      if (branchLocked(user) && branch && branch !== user.branch && !(employeeId && supervises))
         return NextResponse.json({ error: "That's not on your branch." }, { status: 403 });
       if (branchLocked(user) && !branch) branch = user.branch;
 

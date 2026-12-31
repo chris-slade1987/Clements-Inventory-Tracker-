@@ -45,7 +45,8 @@ const DOCS: DocSeed[] = [
     audience: "manager",
     file: "manager-manual.md",
     summary: "Manager-only operating reference, reconciled against what the Clements Command & Control portal does today.",
-    effective: "Version 106 · Last updated December 31, 2026",
+    effective: "Version 107 · Last updated December 31, 2026",
+    // v107: Supervisors (org chart), the Sales Director (advisors), HR and admins can log coaching / write-ups / call-outs on profiles.
     // v106: Reorder / low stock — consumables only, real usage + buying patterns, nightly Claude review, "Not needed here".
     // v105: Messages — Clear (per person; returns on a reply), Cleared tab + Restore.
     // v104: 12/23/2026 inventory reset — counts replace balances as of 12/23; late entries dated on/before 12/23 no longer come off twice.

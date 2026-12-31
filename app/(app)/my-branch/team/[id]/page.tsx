@@ -23,6 +23,7 @@ import RoleReferenceCard from "@/components/RoleReferenceCard";
 import ReportingLineCard from "@/components/ReportingLineCard";
 import { prisma } from "@/lib/prisma";
 import RecordForm from "./RecordForm";
+import { canSuperviseEmployee } from "@/lib/supervision";
 import SignatureBlock from "./SignatureBlock";
 import OtherNoteForm from "./OtherNoteForm";
 
@@ -59,7 +60,9 @@ export default async function TeamMemberPage({ params }: { params: Promise<{ id:
   const routeNumber = e.routeNumber ?? routeNumberFor({ name: e.name, nickname: e.nickname, branch: e.branch });
 
   // Branch-scoped: a branch manager may only open profiles of their own team.
-  if (branchLocked(user) && e.branch !== user.branch) redirect("/my-branch/team");
+  // …or someone they supervise in the org chart (lib/supervision.ts).
+  const canSupervise = await canSuperviseEmployee(user, e);
+  if (branchLocked(user) && e.branch !== user.branch && !canSupervise) redirect("/my-branch/team");
 
   const [allReviews, empReminders, licenses, empAbsences, supervisor, directReports] = await Promise.all([
     reviewsForEmployee(e.id),
@@ -78,7 +81,7 @@ export default async function TeamMemberPage({ params }: { params: Promise<{ id:
 
   const reviews = allReviews.filter((r) => canSeeReview(audience, r));
 
-  const canManage = user.role === "admin" || user.hrAccess || (user.role === "manager" && !!user.branch && user.branch === e.branch);
+  const canManage = user.role === "admin" || user.hrAccess || (user.role === "manager" && !!user.branch && user.branch === e.branch) || canSupervise;
 
   // Call-outs linked to an accident report — surfaced on the accident record.
   const injuryByRecord = new Map<string, typeof empAbsences>();
@@ -167,7 +170,7 @@ export default async function TeamMemberPage({ params }: { params: Promise<{ id:
       <PtoProfileCard employeeId={e.id} canManage={canManage} />
 
       {/* Attendance / call-out log */}
-      <AbsenceCard employeeId={e.id} canManage={canManageAbsenceBranch(user, e.branch)} canResolve={canResolveNotes(user)} />
+      <AbsenceCard employeeId={e.id} canManage={canManageAbsenceBranch(user, e.branch) || canSupervise} canResolve={canResolveNotes(user)} />
 
       {/* File a write-up / coaching note / recognition / accident report */}
       <RecordForm employeeId={e.id} employeeName={e.name} />

@@ -86,11 +86,10 @@ export async function visibleEmployeeIds(
   // day-to-day call-out/write-up/accident logging); this is the director's
   // parallel, cross-branch access to just the advisors, not the whole company.
   if (user.accessLevel === "sales_director") {
-    const advisors = await prisma.employee.findMany({
-      where: { status: "active", user: { is: { accessLevel: "sales" } } },
-      select: { id: true },
-    });
-    const set = new Set(advisors.map((a) => a.id));
+    // Advisors = login level "sales" OR an advisor title (a profile whose login
+    // isn't set up yet still counts) — lib/supervision.ts.
+    const { serviceAdvisorEmployeeIds } = await import("@/lib/supervision");
+    const set = await serviceAdvisorEmployeeIds();
     if (user.employeeId) set.add(user.employeeId);
     return set;
   }

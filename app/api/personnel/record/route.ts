@@ -2,7 +2,8 @@ import { appUrl } from "@/lib/app-url";
 import { fail } from "@/lib/http";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSessionUser, branchLocked } from "@/lib/auth";
+import { getSessionUser } from "@/lib/auth";
+import { canSuperviseEmployee } from "@/lib/supervision";
 import { saveUpload } from "@/lib/storage";
 import { branchLabel } from "@/lib/management";
 import { recordTypeLabel, notifyList } from "@/lib/personnel";
@@ -18,8 +19,7 @@ const base = () => appUrl();
 
 export async function POST(req: Request) {
   const user = await getSessionUser();
-  if (!user || (user.role !== "admin" && user.role !== "manager"))
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!user) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const form = await req.formData().catch(() => null);
   if (!form) return NextResponse.json({ error: "Invalid form." }, { status: 400 });
@@ -30,8 +30,8 @@ export async function POST(req: Request) {
 
   const employee = await prisma.employee.findUnique({ where: { id: employeeId } });
   if (!employee) return NextResponse.json({ error: "Employee not found." }, { status: 404 });
-  // Branch managers may only file on their own branch's team.
-  if (branchLocked(user) && employee.branch !== user.branch)
+  // Admins/HR, the branch manager, the Sales Director (advisors) or an org-chart supervisor.
+  if (!(await canSuperviseEmployee(user, employee)))
     return NextResponse.json({ error: "That employee is not on your team." }, { status: 403 });
 
   // Optional attachment.

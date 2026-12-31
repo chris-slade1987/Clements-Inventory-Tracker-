@@ -31,6 +31,10 @@ import AccessRightsCard from "./AccessRightsCard";
 import Offboarding from "./Offboarding";
 import EmployeeNotes from "./EmployeeNotes";
 import SignatureBlock from "@/app/(app)/my-branch/team/[id]/SignatureBlock";
+import RecordForm from "@/app/(app)/my-branch/team/[id]/RecordForm";
+import OtherNoteForm from "@/app/(app)/my-branch/team/[id]/OtherNoteForm";
+import { canSuperviseEmployee } from "@/lib/supervision";
+import { userCanAccess } from "@/lib/access";
 import { listEmployeeNotes, canAddEmployeeNote } from "@/lib/employee-notes";
 import { parseApprovedServices } from "@/lib/service-catalog";
 import { routeNumberFor } from "@/lib/route-numbers";
@@ -49,7 +53,9 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   // A branch-locked manager may not open the company HR profile — route them to
   // their own branch-scoped Team profile (which hard-redirects cross-branch).
-  if (branchLocked(user)) redirect(`/my-branch/team/${id}`);
+  // Leaders granted the People profile (e.g. the Sales Director, whose advisors sit in
+  // every branch) stay here instead — the Team screen is branch-only.
+  if (branchLocked(user) && !(await userCanAccess(user, "people-profile"))) redirect(`/my-branch/team/${id}`);
   // Admin Lite may only open profiles of people on their own team (org-chart
   // subtree); full admin / HR are unrestricted.
   const scope = await visibleEmployeeIds(user);
@@ -98,6 +104,10 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
   const RECORD_LABEL: Record<string, string> = { writeup: "Write-up", note: "Note", recognition: "Recognition", accident: "Accident" };
   const hr = isHrDirector(user);
   const canEdit = user.role === "admin" || hr;
+  // Supervisor tools (coaching / write-up / recognition / accident, call-outs, notes):
+  // admins, HR, the person's branch manager, the Sales Director for advisors, and
+  // anyone above them in the org chart (lib/supervision.ts).
+  const canSupervise = await canSuperviseEmployee(user, e);
   const canReset = canResetPasswords(user);
   const canEditAccess = canEditAccessLevels(user);
 
@@ -266,7 +276,15 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
       <PtoProfileCard employeeId={e.id} canManage={canEdit} />
 
       {/* Attendance / Call-Outs — monitoring record + medical-note rule */}
-      <AbsenceCard employeeId={e.id} canManage={canManageAbsenceBranch(user, e.branch)} canResolve={canResolveNotes(user)} />
+      <AbsenceCard employeeId={e.id} canManage={canManageAbsenceBranch(user, e.branch) || canSupervise} canResolve={canResolveNotes(user)} />
+
+      {/* Supervisor tools — log coaching, warnings / write-ups, recognition, accidents, other notes */}
+      {canSupervise ? (
+        <>
+          <RecordForm employeeId={e.id} employeeName={e.name} />
+          <OtherNoteForm employeeId={e.id} employeeName={e.name} />
+        </>
+      ) : null}
 
       {/* Employment status / offboarding (HR & admin) */}
       <Offboarding
@@ -311,7 +329,7 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
       {/* Reminders tagged to this employee */}
       <RemindersCard
         preset={{ employeeId: e.id, label: e.name }}
-        canManage={user.role === "admin" || user.role === "manager" || hr}
+        canManage={user.role === "admin" || user.role === "manager" || hr || canSupervise}
         reminders={empReminders.map((r) => ({ id: r.id, title: r.title, notes: r.notes, dueDate: r.dueDate.toISOString(), severity: r.severity, status: r.status }))}
       />
 

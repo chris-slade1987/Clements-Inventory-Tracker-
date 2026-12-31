@@ -2,7 +2,8 @@ import { appUrl } from "@/lib/app-url";
 import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
-import { getSessionUser, branchLocked } from "@/lib/auth";
+import { getSessionUser } from "@/lib/auth";
+import { canSuperviseEmployee } from "@/lib/supervision";
 import { signatureRoles, recordTypeLabel } from "@/lib/personnel";
 import { sendEmail } from "@/lib/email";
 import { emailListNotified } from "@/lib/submit-receipt";
@@ -15,8 +16,7 @@ const base = () => appUrl();
 
 export async function POST(req: Request) {
   const user = await getSessionUser();
-  if (!user || (user.role !== "admin" && user.role !== "manager"))
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!user) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const body = await req.json().catch(() => null);
   const recordId = str(body?.recordId);
@@ -24,10 +24,10 @@ export async function POST(req: Request) {
   const email = str(body?.email)?.toLowerCase();
   if (!recordId || !role || !email) return NextResponse.json({ error: "Signer email is required." }, { status: 400 });
 
-  const record = await prisma.personnelRecord.findUnique({ where: { id: recordId }, include: { employee: { select: { name: true, branch: true } } } });
+  const record = await prisma.personnelRecord.findUnique({ where: { id: recordId }, include: { employee: { select: { id: true, name: true, branch: true } } } });
   if (!record) return NextResponse.json({ error: "Record not found." }, { status: 404 });
-  if (branchLocked(user) && record.employee.branch !== user.branch)
-    return NextResponse.json({ error: "Not your branch." }, { status: 403 });
+  if (!(await canSuperviseEmployee(user, record.employee)))
+    return NextResponse.json({ error: "Not on your team." }, { status: 403 });
 
   const roleDef = signatureRoles(record.type).find((r) => r.key === role);
   if (!roleDef) return NextResponse.json({ error: "Invalid role." }, { status: 400 });

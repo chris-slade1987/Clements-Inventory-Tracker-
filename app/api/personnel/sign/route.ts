@@ -1,7 +1,8 @@
 import { fail } from "@/lib/http";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSessionUser, branchLocked } from "@/lib/auth";
+import { getSessionUser } from "@/lib/auth";
+import { canSuperviseEmployee } from "@/lib/supervision";
 import { signatureRoles } from "@/lib/personnel";
 
 export const runtime = "nodejs";
@@ -11,8 +12,7 @@ const str = (v: unknown) => { const s = typeof v === "string" ? v.trim() : ""; r
 
 export async function POST(req: Request) {
   const user = await getSessionUser();
-  if (!user || (user.role !== "admin" && user.role !== "manager"))
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!user) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const body = await req.json().catch(() => null);
   const recordId = str(body?.recordId);
@@ -21,10 +21,10 @@ export async function POST(req: Request) {
   if (!recordId || !role || !signerName)
     return NextResponse.json({ error: "Name is required to sign." }, { status: 400 });
 
-  const record = await prisma.personnelRecord.findUnique({ where: { id: recordId }, include: { employee: { select: { branch: true } } } });
+  const record = await prisma.personnelRecord.findUnique({ where: { id: recordId }, include: { employee: { select: { id: true, branch: true } } } });
   if (!record) return NextResponse.json({ error: "Record not found." }, { status: 404 });
-  if (branchLocked(user) && record.employee.branch !== user.branch)
-    return NextResponse.json({ error: "Not your branch." }, { status: 403 });
+  if (!(await canSuperviseEmployee(user, record.employee)))
+    return NextResponse.json({ error: "Not on your team." }, { status: 403 });
 
   const roleDef = signatureRoles(record.type).find((r) => r.key === role);
   if (!roleDef) return NextResponse.json({ error: "Invalid signature role." }, { status: 400 });

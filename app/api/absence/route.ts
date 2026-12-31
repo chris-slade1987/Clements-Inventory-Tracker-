@@ -4,6 +4,7 @@ import { fail } from "@/lib/http";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
+import { canSuperviseEmployee } from "@/lib/supervision";
 import { branchLabel } from "@/lib/management";
 import { notifyThread } from "@/lib/threads";
 import {
@@ -50,8 +51,9 @@ export async function POST(req: Request) {
       if (!employee) return NextResponse.json({ error: "Employee not found." }, { status: 404 });
 
       // Branch scoping: admin/HR any branch; a branch manager only their own.
-      if (!canManageAbsenceBranch(user, employee.branch))
-        return NextResponse.json({ error: "You can only log call-outs for your own branch." }, { status: 403 });
+      // …or the Sales Director (advisors) / an org-chart supervisor (lib/supervision.ts).
+      if (!canManageAbsenceBranch(user, employee.branch) && !(await canSuperviseEmployee(user, employee)))
+        return NextResponse.json({ error: "You can only log call-outs for your own team." }, { status: 403 });
 
       const rawKind = s(body?.kind);
       const kind = isPartialKind(rawKind) ? rawKind : "absence";
