@@ -27,6 +27,15 @@ export function proxy(req: NextRequest) {
     // coarse "must have a cookie" rule below; signed-out visitors still redirect.
     const headers = new Headers(req.headers);
     headers.set("x-pathname", req.nextUrl.pathname);
+    // In-page navigations / refreshes (React Server Component requests) — the layout
+    // must not redirect() these (a layout redirect mid-refresh loops the client router
+    // into a blank screen); it does a full-page redirect instead. COO 2026-12-31.
+    // (Next strips the RSC markers before the proxy runs, so read the browser's own
+    // fetch metadata: a real page load is a "document" navigation that accepts HTML.)
+    const dest = req.headers.get("sec-fetch-dest");
+    const acceptsHtml = (req.headers.get("accept") ?? "").includes("text/html");
+    const soft = dest ? dest !== "document" && dest !== "iframe" : !acceptsHtml;
+    headers.set("x-soft-nav", soft ? "1" : "0");
     const res = NextResponse.next({ request: { headers } });
     // Authenticated responses are per-user — never let a browser/CDN reuse one
     // for a different signed-in account (that caused the wrong "Welcome <name>").

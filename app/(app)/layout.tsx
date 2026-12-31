@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import HardRedirect from "@/components/HardRedirect";
 import { redirect } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import { requireUser, isBoardObserver, isServiceAdvisor, isFieldOpsDirector, homePath } from "@/lib/auth";
@@ -152,7 +153,18 @@ export default async function AppGroupLayout({
   // Anyone on a temporary or the old shared password chooses their own before using
   // the portal (COO 2026-12-28: no grace window now that set/reset links exist).
   if (user.mustChangePassword && !onAccount) {
-    redirect("/account?required=1");
+    // In-page navigations / refreshes (RSC requests) get a full-page redirect instead of
+    // redirect(): a layout redirect mid-refresh rendered a blank screen (COO 2026-12-31).
+    const h = await headers();
+    const softRequest = h.get("x-soft-nav") === "1"; // set by proxy.ts
+    if (!softRequest) redirect("/account?required=1");
+    return (
+      <HardRedirect
+        href="/account?required=1"
+        title="Choose your own password to continue"
+        message="You signed in with a temporary password. Pick a new one only you know; then you'll be right back in Canopy."
+      />
+    );
   }
   // Board observers never see Fleet, so skip the (branch-scoped) GPS badge for them.
   const [unread, isInterviewer, demoMode, grants] = await Promise.all([
