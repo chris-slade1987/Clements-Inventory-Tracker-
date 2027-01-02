@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser, canManageSales } from "@/lib/auth";
 import { upsertGoalSheet, proposeGoal, acceptProposal, requestGoalApproval, approveGoal, currentPeriodKey, type GoalSheetInput } from "@/lib/sales";
+import { cleanServiceRecap } from "@/lib/sales-goal";
 
 export const runtime = "nodejs";
 export const maxDuration = 20;
@@ -68,6 +69,8 @@ export async function POST(req: Request) {
       pcExposed: num(body.pcExposed), pcSold: num(body.pcSold), tcSold: num(body.tcSold),
       totalExposure: num(body.totalExposure), tcUnits: num(body.tcUnits),
       salesGoal: num(body.salesGoal), workdays: num(body.workdays),
+      // Per-service boxes (Howard 2027-01-01). Absent = leave the stored split alone.
+      ...(body.services !== undefined ? { services: cleanServiceRecap(body.services) } : {}),
     };
     const initiatives = Array.isArray(body.initiatives) ? (body.initiatives as unknown[]).map((s) => String(s)) : undefined;
     const notesForDirector = typeof body.notesForDirector === "string" ? body.notesForDirector : undefined;

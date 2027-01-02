@@ -1699,6 +1699,10 @@ model SalesGoalSheet {
   tcSold            Float    @default(0) @map("tc_sold") // $ termite sold
   totalExposure     Float    @default(0) @map("total_exposure") // $ total exposure
   tcUnits           Int      @default(0) @map("tc_units") // termite units sold
+  // Per-service recap (Howard 2027-01-01: separate boxes per service). JSON
+  // { rows: { termite|pest|lawn|rodent|wildlife|onetime|mosquito|other: {proposed, sold, units} },
+  //   unsplit?: {proposed, sold, units} }. null = saved before the split (legacy math).
+  serviceRecap      String?  @map("service_recap")
   // This month's goal
   salesGoal         Float    @default(0) @map("sales_goal") // $ target for the month
   workdays          Int      @default(0) // # workdays in the month
@@ -1902,6 +1906,11 @@ model SalesLead {
   // plan names from SmarterLaunch (service_plan include) or the Sales Center export.
   // null = not captured yet (shown as "Not captured"), never treated as "no services".
   services         String?
+  // Per-service prices from the service_plan include, when SmarterLaunch sends them
+  // (Howard 2027-01-01, goal sheet split by service). JSON array of
+  // { name, amount (first-year/total $ or null), oneTime (bool or null) }. null = not
+  // captured. Used to split a bundled proposal's dollars across its services.
+  serviceDetail    String?   @map("service_detail")
 
   origin    String   @default("manual") // "manual" | "demo" | "smarterlaunch"
   createdAt DateTime @default(now()) @map("created_at") // when the lead came in (drives date-range filters)

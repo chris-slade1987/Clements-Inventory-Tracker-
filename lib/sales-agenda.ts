@@ -7,7 +7,7 @@ import { smarterLaunchConfigured, SL_LAST_BACKFILL_KEY } from "@/lib/smarterlaun
 import { postSystemThread, type SystemRecipient } from "@/lib/threads";
 import { inboxNotified, type NotifiedPerson } from "@/lib/submit-receipt";
 import { CHANNEL_LABEL } from "@/lib/sales-leads";
-import { EMPTY_RECAP } from "@/lib/sales-goal";
+import { EMPTY_RECAP, parseServiceRecap } from "@/lib/sales-goal";
 import {
   agendaWindows, currentWeekKey, dedupeDeals, repDealMetrics, teamRollup, reversedSince, goalLine, ok, untracked, noTarget,
   type DealIn, type RepDealMetrics, type MV, type AgendaWindows,
@@ -149,7 +149,7 @@ async function buildSnapshot(w: AgendaWindows, priorWonIds: Map<string, string[]
     const f = funnelBy.get(a.id);
     const hasPlan = !!sheet && sheet.salesGoal > 0;
     const g = sheet ? stageGoals(
-      { ...EMPTY_RECAP, leads: sheet.leads ?? 0, reis: sheet.reis, appts: sheet.appts, proposals: sheet.proposals, pcExposed: sheet.pcExposed, pcSold: sheet.pcSold, tcSold: sheet.tcSold, totalExposure: sheet.totalExposure, tcUnits: sheet.tcUnits },
+      { ...EMPTY_RECAP, leads: sheet.leads ?? 0, reis: sheet.reis, appts: sheet.appts, proposals: sheet.proposals, pcExposed: sheet.pcExposed, pcSold: sheet.pcSold, tcSold: sheet.tcSold, totalExposure: sheet.totalExposure, tcUnits: sheet.tcUnits, services: parseServiceRecap(sheet.serviceRecap) },
       sheet.salesGoal, sheet.workdays, { leadsGoal: sheet.leadsGoal ?? 0, proposalsGoal: sheet.proposalsGoal ?? 0, dealsGoal: sheet.dealsGoal ?? 0 },
     ) : null;
     const basis = (explicit: number | undefined, derived: number | undefined): "set" | "plan-derived" | "none" =>

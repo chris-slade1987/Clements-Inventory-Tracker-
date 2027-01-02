@@ -42,7 +42,7 @@ export default async function MySalesPage({ searchParams }: { searchParams: Prom
 
   // Prefill last month's recap from real actuals — only when the advisor hasn't
   // entered one yet (never overwrites saved numbers).
-  const recapEntered = (g.recap.leads + g.recap.reis + g.recap.appts + g.recap.proposals + g.recap.pcExposed + g.recap.pcSold + g.recap.tcSold + g.recap.totalExposure + g.recap.tcUnits) > 0;
+  const recapEntered = (g.recap.leads + g.recap.reis + g.recap.appts + g.recap.proposals + g.recap.pcExposed + g.recap.pcSold + g.recap.tcSold + g.recap.totalExposure + g.recap.tcUnits + (g.recap.services ? 1 : 0)) > 0;
   const prefill = recapEntered ? null : await recapPrefillFromPriorActuals(user.employeeId, periodKey);
 
   // Structured Focus Plan for this month + whether last month had a plan to copy.
@@ -118,7 +118,7 @@ export default async function MySalesPage({ searchParams }: { searchParams: Prom
         viewerRole="advisor"
         paceSignal={paceSignal}
         proposal={proposal}
-        prefill={prefill ? { recap: prefill.recap, source: "actuals" } : null}
+        prefill={prefill ? { recap: prefill.recap, source: "actuals", notes: prefill.notes } : null}
         focusAdvisorId={user.employeeId}
         focusItems={focusItems}
         focusHasLastMonth={lastMonthFocus > 0}

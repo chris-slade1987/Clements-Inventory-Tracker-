@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import { computeGoalSheet, EMPTY_RECAP, type RecapInputs, type GoalInputs, type GoalSheetInput } from "@/lib/sales-goal";
+import { computeGoalSheet, EMPTY_RECAP, parseServiceRecap, cleanServiceRecap, hasServiceData, withServiceTotals, type RecapInputs, type GoalInputs, type GoalSheetInput, type ServiceRecap } from "@/lib/sales-goal";
+import { buildServiceMix, type MixLead, type MixResult, type ServiceItem } from "@/lib/sales-service-mix";
 import { latestSalesSnapshot } from "@/lib/sales-sync";
 import { BRANCHES, branchLabel } from "@/lib/management";
 
@@ -58,11 +59,12 @@ export async function listServiceAdvisors(branch?: string | null): Promise<Advis
   return rows;
 }
 
-function recapFromSheet(s: { leads?: number; reis: number; appts: number; proposals: number; pcExposed: number; pcSold: number; tcSold: number; totalExposure: number; tcUnits: number } | null): RecapInputs {
+function recapFromSheet(s: { leads?: number; reis: number; appts: number; proposals: number; pcExposed: number; pcSold: number; tcSold: number; totalExposure: number; tcUnits: number; serviceRecap?: string | null } | null): RecapInputs {
   if (!s) return EMPTY_RECAP;
   return {
     leads: s.leads ?? 0, reis: s.reis, appts: s.appts, proposals: s.proposals, pcExposed: s.pcExposed,
     pcSold: s.pcSold, tcSold: s.tcSold, totalExposure: s.totalExposure, tcUnits: s.tcUnits,
+    services: parseServiceRecap(s.serviceRecap),
   };
 }
 
@@ -72,41 +74,82 @@ export async function getGoalSheet(advisorEmployeeId: string, periodKey: string)
   });
 }
 
+const parseJsonArr = <T,>(raw: string | null): T[] | null => {
+  if (!raw) return null;
+  try { const v = JSON.parse(raw); return Array.isArray(v) ? (v as T[]) : null; } catch { return null; }
+};
+
 /**
- * Prior-month recap PREFILL from real funnel actuals (SalesPeriodStat), so the
- * advisor doesn't retype last month's numbers. We only prefill what we can map
- * TRUTHFULLY — leads, proposals and the deals count — and leave the pest/termite
- * $ split blank (no truthful source until SmarterLaunch is connected). Returns
- * null when there's no prior data to pull from (never fabricates).
- *   leadsCreated  → leads
- *   proposalsMade → proposals
- *   dealsClosed   → tcUnits (deals/termite-jobs count)
- * The caller only applies this when the advisor hasn't entered a recap yet.
+ * One advisor's per-service recap for a month, from their SmarterLaunch proposals and
+ * Sales Center deals (lib/sales-service-mix.ts). Sales by non-advisors never count.
+ */
+export async function serviceRecapFromLeads(advisorEmployeeId: string, periodKey: string): Promise<MixResult> {
+  const [y, m] = periodKey.split("-").map(Number);
+  const r = { gte: new Date(Date.UTC(y, m - 1, 1) - 864e5), lt: new Date(Date.UTC(y, m, 1) + 2 * 864e5) };
+  const rows = await prisma.salesLead.findMany({
+    where: {
+      origin: { in: ["smarterlaunch", "salescenter"] }, advisorEmployeeId, sellerKind: "advisor",
+      OR: [{ createdAt: r }, { sentAt: r }, { wonAt: r }, { stage: "closed", wonAt: null, sourceUpdatedAt: r }],
+    },
+    select: { id: true, origin: true, stage: true, proposalStatus: true, customerUuid: true, customerName: true, createdAt: true, sentAt: true, wonAt: true, sourceUpdatedAt: true, value: true, firstYearValue: true, quotedValue: true, services: true, serviceDetail: true },
+  });
+  const leads: MixLead[] = rows.map((l) => ({
+    id: l.id, origin: l.origin, stage: l.stage, proposalStatus: l.proposalStatus,
+    customerKey: l.customerUuid ?? l.customerName ?? null,
+    createdAt: l.createdAt, sentAt: l.sentAt, wonAt: l.wonAt, sourceUpdatedAt: l.sourceUpdatedAt,
+    firstYear: l.firstYearValue ?? l.value ?? 0,
+    quoted: l.quotedValue ?? l.firstYearValue ?? l.value ?? 0,
+    services: parseJsonArr<string>(l.services),
+    items: parseJsonArr<ServiceItem>(l.serviceDetail),
+  }));
+  return buildServiceMix(leads, periodKey);
+}
+
+/** What the per-service prefill left out or couldn't place, for the sheet's note. */
+export type PrefillNotes = { duplicates: number; deleted: number; unsplitDeals: number; noServiceData: number; agreements: number };
+
+/**
+ * Prior-month recap PREFILL from real data, so the advisor doesn't retype last month.
+ *   • leads      ← SalesPeriodStat.leadsCreated (SmarterLaunch proposals created)
+ *   • proposals  ← distinct leads proposed (re-quotes to the same customer count once)
+ *   • services   ← per service: $ proposed, $ sold, units sold (serviceRecapFromLeads)
+ * Units are never pre-filled from the all-deals count any more (Howard 2027-01-01: the
+ * termite units box was "pre-populating with all units sold across all categories").
+ * Returns null when there's no prior data (never fabricates). The caller only applies
+ * this when the advisor hasn't entered a recap yet.
  */
 export async function recapPrefillFromPriorActuals(
   advisorEmployeeId: string,
   periodKey: string,
-): Promise<{ recap: Partial<RecapInputs>; source: "actuals"; priorKey: string } | null> {
+): Promise<{ recap: Partial<RecapInputs>; source: "actuals"; priorKey: string; notes: PrefillNotes | null } | null> {
   const priorKey = priorPeriodKey(periodKey);
-  const stat = await prisma.salesPeriodStat.findUnique({
-    where: { advisorEmployeeId_periodKey: { advisorEmployeeId, periodKey: priorKey } },
-    select: { leadsCreated: true, proposalsMade: true, dealsClosed: true, closedAmount: true },
-  });
-  if (!stat) return null;
-  const any = stat.leadsCreated > 0 || stat.proposalsMade > 0 || stat.dealsClosed > 0 || stat.closedAmount > 0;
-  if (!any) return null;
+  const [stat, mix] = await Promise.all([
+    prisma.salesPeriodStat.findUnique({
+      where: { advisorEmployeeId_periodKey: { advisorEmployeeId, periodKey: priorKey } },
+      select: { leadsCreated: true, proposalsMade: true, dealsClosed: true, closedAmount: true },
+    }),
+    serviceRecapFromLeads(advisorEmployeeId, priorKey).catch(() => null),
+  ]);
   const recap: Partial<RecapInputs> = {};
-  if (stat.leadsCreated > 0) recap.leads = stat.leadsCreated;
-  if (stat.proposalsMade > 0) recap.proposals = stat.proposalsMade;
-  if (stat.dealsClosed > 0) recap.tcUnits = stat.dealsClosed;
-  return { recap, source: "actuals", priorKey };
+  if (stat && stat.leadsCreated > 0) recap.leads = stat.leadsCreated;
+  if (mix && hasServiceData(mix.recap)) {
+    recap.services = mix.recap;
+    if (mix.proposals > 0) recap.proposals = mix.proposals;
+  } else if (stat && stat.proposalsMade > 0) {
+    recap.proposals = stat.proposalsMade;
+  }
+  if (!Object.keys(recap).length) return null;
+  const notes = mix && hasServiceData(mix.recap)
+    ? { duplicates: mix.duplicates, deleted: mix.deleted, unsplitDeals: mix.unsplitDeals, noServiceData: mix.noServiceData, agreements: mix.agreements }
+    : null;
+  return { recap, source: "actuals", priorKey, notes };
 }
 
 /** Create or update an advisor's goal sheet for a month. */
 export async function upsertGoalSheet(
   advisorEmployeeId: string,
   periodKey: string,
-  data: GoalSheetInput,
+  input: GoalSheetInput,
   opts: {
     branch?: string | null; userId?: string | null; initiatives?: string[] | null; notesForDirector?: string | null;
     // Hard-coded per-stage targets the advisor set themselves (override the plan).
@@ -116,6 +159,9 @@ export async function upsertGoalSheet(
     statusOverride?: string;
   } = {},
 ) {
+  // Per-service boxes (when sent) drive the legacy pest/termite columns.
+  const services: ServiceRecap | null | undefined = input.services === undefined ? undefined : cleanServiceRecap(input.services);
+  const data = withServiceTotals({ ...input, services: services ?? null });
   const clean = {
     leads: Math.max(0, Math.round(data.leads || 0)),
     reis: Math.max(0, Math.round(data.reis || 0)),
@@ -128,6 +174,8 @@ export async function upsertGoalSheet(
     tcUnits: Math.max(0, Math.round(data.tcUnits || 0)),
     salesGoal: Math.max(0, data.salesGoal || 0),
     workdays: Math.max(0, Math.round(data.workdays || 0)),
+    // undefined = caller didn't send per-service boxes → leave the column alone.
+    ...(services !== undefined ? { serviceRecap: services ? JSON.stringify(services) : null } : {}),
   };
   // Attribute the committed goal: "agreed" when it matches a director's pending
   // proposal, otherwise "advisor_set". Leave status untouched when no goal is set.

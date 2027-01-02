@@ -6,6 +6,7 @@ import { Card, btn } from "@/components/ui";
 import { money, qty } from "@/lib/format";
 import {
   deriveRates, buildPlan, projectMonthEndClose, paceRatio, paceStatusWord, type GoalSheetInput,
+  SERVICE_KEYS, SERVICE_LABEL, serviceRow, serviceTotals, hasServiceData, type ServiceKey, type ServiceRecap, type ServiceRow,
 } from "@/lib/sales-goal";
 import GoalSlider from "@/components/GoalSlider";
 import FocusPlan from "@/components/FocusPlan";
@@ -51,14 +52,24 @@ const ACTIVITY_FIELDS: Field[] = [
   { key: "appts", label: "Other appointments", help: "Sales appointments you ran that weren't ReIs.", kind: "count" },
   { key: "proposals", label: "Proposals given", help: "Quotes/proposals you presented.", kind: "count" },
 ];
-// …and the dollars (kept by service line so your close rates stay accurate).
-const DOLLAR_FIELDS: Field[] = [
-  { key: "totalExposure", label: "Total $ proposed", help: "Every dollar you quoted last month (pest + termite).", kind: "money" },
-  { key: "pcExposed", label: "Pest-control $ proposed", help: "Of that, the pest-control dollars.", kind: "money" },
-  { key: "pcSold", label: "Pest-control $ sold", help: "Pest-control dollars that closed.", kind: "money" },
-  { key: "tcSold", label: "Termite $ sold", help: "Termite dollars that closed.", kind: "money" },
-  { key: "tcUnits", label: "Termite jobs sold", help: "Number of termite jobs closed (a count).", kind: "count" },
+// …and the dollars, one set of boxes per service (Howard 2027-01-01: "Separate boxes")
+// so every close rate and average comes from its own numbers.
+type RowField = keyof ServiceRow;
+const ROW_FIELDS: { key: RowField; label: string; kind: "count" | "money" }[] = [
+  { key: "proposed", label: "$ proposed", kind: "money" },
+  { key: "sold", label: "$ sold", kind: "money" },
+  { key: "units", label: "Units sold", kind: "count" },
 ];
+
+/** A sheet saved before the split: seed pest + termite boxes from its old fields. */
+function seedServices(v: GoalSheetInput): ServiceRecap | null {
+  if (hasServiceData(v.services)) return v.services;
+  const termiteProposed = Math.max(0, (v.totalExposure || 0) - (v.pcExposed || 0));
+  const rows: ServiceRecap["rows"] = {};
+  if ((v.pcExposed || 0) + (v.pcSold || 0) > 0) rows.pest = { proposed: v.pcExposed || 0, sold: v.pcSold || 0, units: 0 };
+  if (termiteProposed + (v.tcSold || 0) + (v.tcUnits || 0) > 0) rows.termite = { proposed: termiteProposed, sold: v.tcSold || 0, units: v.tcUnits || 0 };
+  return Object.keys(rows).length ? { rows } : null;
+}
 
 const FUNNEL_COLOR: Record<string, string> = {
   leads: "#74A96E", appts: "#4F8A5F", proposals: "#2E6F47", closed: "#15B85C",
@@ -93,7 +104,10 @@ export default function GoalPlanner({
   paceSignal?: PaceSignal;
   proposal?: Proposal;
   // Prior-month recap prefill (applied only to blank fields; advisor can correct).
-  prefill?: { recap: Partial<GoalSheetInput>; source: "actuals" } | null;
+  prefill?: {
+    recap: Partial<GoalSheetInput>; source: "actuals";
+    notes?: { duplicates: number; deleted: number; unsplitDeals: number; noServiceData: number; agreements: number } | null;
+  } | null;
   // Structured Focus Plan (goal-sheet Step 3).
   focusAdvisorId?: string;
   focusItems?: FocusItemDTO[];
@@ -103,12 +117,14 @@ export default function GoalPlanner({
   const router = useRouter();
   // Apply the prior-month prefill only to recap fields the advisor hasn't filled.
   const [v, setV] = useState<GoalSheetInput>(() => {
-    if (!prefill) return initial;
-    const merged = { ...initial };
+    const merged: GoalSheetInput = { ...initial, services: seedServices(initial) };
+    if (!prefill) return merged;
     for (const [k, val] of Object.entries(prefill.recap)) {
       const key = k as keyof GoalSheetInput;
-      if ((merged[key] ?? 0) === 0 && typeof val === "number") merged[key] = val;
+      if (key === "services") continue;
+      if ((merged[key] ?? 0) === 0 && typeof val === "number") (merged as Record<string, unknown>)[key] = val;
     }
+    if (!hasServiceData(merged.services) && hasServiceData(prefill.recap.services)) merged.services = prefill.recap.services;
     return merged;
   });
   const prefillApplied = !!prefill && Object.keys(prefill.recap).length > 0;
@@ -122,6 +138,13 @@ export default function GoalPlanner({
   const [proposeVal, setProposeVal] = useState<number>(proposal.proposedGoal ?? (initial.salesGoal > 0 ? initial.salesGoal : 40000));
 
   const set = (k: keyof GoalSheetInput, val: string) => setV((s) => ({ ...s, [k]: val === "" ? 0 : Number(val) }));
+  const setService = (svc: ServiceKey | "unsplit", f: RowField, val: string) =>
+    setV((s) => {
+      const cur: ServiceRecap = s.services ?? { rows: {} };
+      const n = val === "" ? 0 : Math.max(0, Number(val) || 0);
+      if (svc === "unsplit") return { ...s, services: { ...cur, unsplit: { ...(cur.unsplit ?? { proposed: 0, sold: 0, units: 0 }), [f]: n } } };
+      return { ...s, services: { ...cur, rows: { ...cur.rows, [svc]: { ...serviceRow(cur, svc), [f]: n } } } };
+    });
 
   const { rates, plan } = useMemo(() => {
     const r = deriveRates(v);
@@ -133,8 +156,8 @@ export default function GoalPlanner({
     const leads = v.leads || 0;
     const appts = (v.reis || 0) + (v.appts || 0);
     const proposals = v.proposals || 0;
-    const closedAmt = (v.pcSold || 0) + (v.tcSold || 0);
-    const proposedAmt = v.totalExposure || 0;
+    const closedAmt = rates.totalSold;
+    const proposedAmt = rates.totalProposed;
     const closeRate = rates.totalClosingPct; // $ closed / $ proposed
     const wonSize = proposals * (closeRate || 0);
     const stages: FStage[] = [
@@ -157,7 +180,7 @@ export default function GoalPlanner({
   const paceTextColor = hasPace ? rampTextColor(pacePct) : "#5C6B62";
   const paceWord = hasPace ? paceStatusWord(ratio) : "Awaiting results";
 
-  const ready = v.salesGoal > 0 && v.workdays > 0 && rates.tcClosingPct > 0 && rates.exposurePerProposal > 0 && rates.proposalsPerProspect > 0;
+  const ready = v.salesGoal > 0 && v.workdays > 0 && rates.planClosingPct > 0 && rates.exposurePerProposal > 0 && rates.proposalsPerProspect > 0;
   const stretch = ready && plan.prospectsPerDay > 8;
 
   const status = proposal.goalStatus;
@@ -342,14 +365,23 @@ export default function GoalPlanner({
           {stepBadge(1, steps[0].done)}
           <h2 className="text-base font-semibold text-ink">Fill out last month&apos;s results</h2>
         </div>
-        <p className="mb-2 text-xs text-muted">No guessing — enter what actually happened. It builds your funnel and learns your personal close rates. <span className="italic">Once SmarterLaunch is connected, these numbers will fill in for you automatically.</span></p>
+        <p className="mb-2 text-xs text-muted">No guessing — enter what actually happened. It builds your funnel and learns your personal close rates. Proposals, dollars and units fill in from SmarterLaunch (and WorkWave Sales Center for November) when last month has data.</p>
         {prefillApplied ? (
-          <p className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700">
-            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 13l4 4L19 7" /></svg>
-            Auto-filled from last month&rsquo;s actuals — edit any number that&rsquo;s off.
-          </p>
+          <div className="mb-4">
+            <p className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700">
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 13l4 4L19 7" /></svg>
+              Auto-filled from last month&rsquo;s actuals — edit any number that&rsquo;s off.
+            </p>
+            {prefill?.notes && (prefill.notes.duplicates + prefill.notes.deleted + prefill.notes.unsplitDeals) > 0 ? (
+              <ul className="mt-2 space-y-0.5 text-[11px] text-muted">
+                {prefill.notes.duplicates > 0 ? <li>{prefill.notes.duplicates} repeat proposal{prefill.notes.duplicates === 1 ? "" : "s"} to the same customer counted once (at the larger offer).</li> : null}
+                {prefill.notes.deleted > 0 ? <li>{prefill.notes.deleted} proposal{prefill.notes.deleted === 1 ? "" : "s"} deleted in SmarterLaunch left out.</li> : null}
+                {prefill.notes.unsplitDeals > 0 ? <li>{prefill.notes.unsplitDeals} sale{prefill.notes.unsplitDeals === 1 ? "" : "s"} couldn&rsquo;t be split by service — their dollars are under <span className="font-medium text-ink">Not split by service</span>. Move them into the right boxes if you know the split.</li> : null}
+              </ul>
+            ) : null}
+          </div>
         ) : (
-          <p className="mb-4 text-[11px] text-muted">Enter manually for now — this will auto-fill once SmarterLaunch is connected.</p>
+          <p className="mb-4 text-[11px] text-muted">No SmarterLaunch data for last month yet — enter your numbers by hand.</p>
         )}
 
         <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">Activity</div>
@@ -357,9 +389,56 @@ export default function GoalPlanner({
           {ACTIVITY_FIELDS.map(fieldLabel)}
         </div>
 
-        <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">Dollars</div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {DOLLAR_FIELDS.map(fieldLabel)}
+        <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">By service</div>
+        <p className="mb-2 text-[11px] leading-snug text-muted">For each service: dollars you proposed, dollars that sold, and how many you sold. A sale with two services counts one unit on each.</p>
+        <div className="overflow-hidden rounded-xl border border-line bg-white/60" data-testid="service-boxes">
+          <div className="hidden grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))_minmax(0,1.1fr)] gap-2 border-b border-line px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted sm:grid">
+            <span>Service</span>{ROW_FIELDS.map((f) => <span key={f.key}>{f.label}</span>)}<span className="text-right">Close · avg</span>
+          </div>
+          {[...SERVICE_KEYS, ...(v.services?.unsplit ? (["unsplit"] as const) : [])].map((k) => {
+            const row = k === "unsplit" ? (v.services?.unsplit ?? { proposed: 0, sold: 0, units: 0 }) : serviceRow(v.services, k);
+            const label = k === "unsplit" ? "Not split by service" : SERVICE_LABEL[k];
+            const close = row.proposed > 0 ? pct(row.sold / row.proposed) : "—";
+            const avg = row.units > 0 && row.sold > 0 && k !== "unsplit" ? money(row.sold / row.units) : "—";
+            return (
+              <div key={k} className="grid grid-cols-3 gap-2 border-b border-line px-3 py-2.5 last:border-b-0 sm:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))_minmax(0,1.1fr)] sm:items-center">
+                <div className="col-span-3 flex items-baseline justify-between sm:col-span-1 sm:block">
+                  <span className="text-sm font-medium text-ink">{label}</span>
+                  <span className="text-[11px] text-muted sm:hidden">{close} close · {avg} avg</span>
+                </div>
+                {ROW_FIELDS.map((f) => (
+                  <label key={f.key} className="block">
+                    <span className="mb-0.5 block text-[10px] uppercase tracking-wide text-muted sm:hidden">{f.label}</span>
+                    <div className="relative">
+                      {f.kind === "money" ? <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-muted">$</span> : null}
+                      <input
+                        type="number" inputMode={f.kind === "money" ? "decimal" : "numeric"} min={0}
+                        aria-label={`${label} ${f.label}`}
+                        disabled={!canEdit || (k === "unsplit" && f.key === "units")}
+                        value={row[f.key] === 0 ? "" : String(row[f.key])}
+                        onChange={(e) => setService(k, f.key, e.target.value)}
+                        placeholder="0"
+                        className={`w-full rounded-lg border border-line py-2.5 text-base sm:py-2 sm:text-sm ${f.kind === "money" ? "pl-6 pr-2" : "px-2.5"} disabled:bg-slate-50`}
+                      />
+                    </div>
+                  </label>
+                ))}
+                <span className="hidden text-right text-xs tabular-nums text-muted sm:block">{close} · {avg}</span>
+              </div>
+            );
+          })}
+          {hasServiceData(v.services) ? (() => {
+            const t = serviceTotals(v.services);
+            return (
+              <div className="grid grid-cols-3 gap-2 bg-black/[0.02] px-3 py-2.5 text-sm sm:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))_minmax(0,1.1fr)]">
+                <span className="col-span-3 font-semibold text-ink sm:col-span-1">Total</span>
+                <span className="tabular-nums">{money(t.proposed)}</span>
+                <span className="tabular-nums">{money(t.sold)}</span>
+                <span className="tabular-nums">{qty(t.units)}</span>
+                <span className="hidden text-right text-xs tabular-nums text-muted sm:block">{t.proposed > 0 ? pct(t.sold / t.proposed) : "—"}</span>
+              </div>
+            );
+          })() : null}
         </div>
 
         {/* The funnel — always on screen (skeleton until results are entered) */}
@@ -379,11 +458,12 @@ export default function GoalPlanner({
             {funnel.hasData ? "Leads → Appointments → Proposals → Closed. Each stage narrows; the % shows how many advanced." : "Enter your activity above and the funnel fills in — Leads → Appointments → Proposals → Closed."}
           </p>
           {funnel.hasData ? (
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <StatChip label="Close rate" value={pct(rates.totalClosingPct)} />
-              <StatChip label="Avg job value" value={money(rates.avgTcJobPrice)} />
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
               <StatChip label="Proposals / lead" value={qty(rates.proposalsPerProspect)} />
+              <StatChip label="Close rate" value={pct(rates.totalClosingPct)} />
+              <StatChip label="Avg job value" value={money(rates.avgJobValue)} />
               <StatChip label="Termite close" value={pct(rates.tcClosingPct)} />
+              <StatChip label="Avg termite job" value={money(rates.avgTcJobPrice)} />
             </div>
           ) : null}
         </div>

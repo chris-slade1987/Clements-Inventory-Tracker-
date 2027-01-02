@@ -37,7 +37,7 @@ export default async function AdvisorGoalPage({ params }: { params: Promise<{ id
     : null;
   const proposal = { proposedGoal: g.sheet?.proposedGoal ?? null, goalStatus: g.sheet?.goalStatus ?? null, proposedByName };
 
-  const recapEntered = (g.recap.leads + g.recap.reis + g.recap.appts + g.recap.proposals + g.recap.pcExposed + g.recap.pcSold + g.recap.tcSold + g.recap.totalExposure + g.recap.tcUnits) > 0;
+  const recapEntered = (g.recap.leads + g.recap.reis + g.recap.appts + g.recap.proposals + g.recap.pcExposed + g.recap.pcSold + g.recap.tcSold + g.recap.totalExposure + g.recap.tcUnits + (g.recap.services ? 1 : 0)) > 0;
   const prefill = recapEntered ? null : await recapPrefillFromPriorActuals(emp.id, periodKey);
   const focusItems = await listFocusItems(emp.id, periodKey);
   const lastMonthFocus = await prisma.salesFocusItem.count({ where: { advisorEmployeeId: emp.id, periodKey: priorPeriodKey(periodKey), voided: false } });
@@ -68,7 +68,7 @@ export default async function AdvisorGoalPage({ params }: { params: Promise<{ id
         viewerRole="director"
         paceSignal={paceSignal}
         proposal={proposal}
-        prefill={prefill ? { recap: prefill.recap, source: "actuals" } : null}
+        prefill={prefill ? { recap: prefill.recap, source: "actuals", notes: prefill.notes } : null}
         focusAdvisorId={emp.id}
         focusItems={focusItems}
         focusHasLastMonth={lastMonthFocus > 0}

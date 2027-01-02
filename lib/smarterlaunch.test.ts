@@ -113,3 +113,34 @@ test("services come from the service_plan include; unselected plans are skipped;
   assert.deepEqual(normalizeProposal({ ...SENT, tags: ["Pest", "pest", "Lawn"] })!.services, ["Pest", "Lawn"]);
   assert.equal(normalizeProposal({ ...SENT })!.services, null);
 });
+
+// Howard 2027-01-01 (goal sheet split by service): deleted proposals and per-service prices.
+test("a deleted proposal is lost and reads Deleted, whatever its last status said", () => {
+  const a = normalizeProposal({ ...SENT, deleted_at: "2026-12-20 10:00:00" })!;
+  assert.equal(a.stage, "lost"); assert.equal(a.proposalStatus, "Deleted"); assert.equal(a.deleted, true);
+  const b = normalizeProposal({ ...SENT, status: { status_code: "PROPOSAL_DRAFT", display_name: "Draft" }, is_deleted: true })!;
+  assert.equal(b.stage, "lost");
+  const c = normalizeProposal({ ...SENT, status: { status_code: "PROPOSAL_DELETED", display_name: "Deleted" } })!;
+  assert.equal(c.stage, "lost"); assert.equal(c.proposalStatus, "Deleted");
+  assert.equal(normalizeProposal({ ...SENT })!.deleted, false);
+});
+
+test("per-service prices are kept when the service_plan include carries them; unpriced items are null", () => {
+  const n = normalizeProposal({
+    ...SENT,
+    service_plan: [
+      { name: "Quarterly Pest Control", initial_price: "129.00", annual_revenue: "480.00", frequency: "Quarterly" },
+      { service_plan: { name: "Termite Bait System" }, first_year_revenue: "1,200.00" },
+      { name: "Flea Clean-out", initial_billing_amount: "199", is_recurring: false },
+      { name: "Lawn Care Program" },
+      { name: "Mosquito", is_selected: false, first_year_revenue: "500" },
+    ],
+  })!;
+  assert.deepEqual(n.serviceDetail, [
+    { name: "Quarterly Pest Control", amount: 609, oneTime: false },
+    { name: "Termite Bait System", amount: 1200, oneTime: null },
+    { name: "Flea Clean-out", amount: 199, oneTime: true },
+    { name: "Lawn Care Program", amount: null, oneTime: null },
+  ]);
+  assert.equal(normalizeProposal({ ...SENT })!.serviceDetail, null);
+});

@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { listServiceAdvisors, otherSalesSummary, type Advisor } from "@/lib/sales";
-import { computeGoalSheet, EMPTY_RECAP, type RecapInputs } from "@/lib/sales-goal";
+import { computeGoalSheet, EMPTY_RECAP, type RecapInputs, parseServiceRecap } from "@/lib/sales-goal";
 
 // Sales FUNNEL + leaderboard + diagnosis engine. The funnel is a numbers game —
 // Leads created → Proposals made → Closed (deals + $) — and each stage carries its
@@ -82,7 +82,7 @@ export function stageGoals(recap: RecapInputs, salesGoal: number, workdays: numb
   const { rates, plan } = computeGoalSheet(recap, { salesGoal, workdays });
   const propGoal = explicit.proposalsGoal > 0 ? explicit.proposalsGoal : Math.round(plan.totalProposals);
   const leadsGoal = explicit.leadsGoal > 0 ? explicit.leadsGoal : Math.round(plan.prospectsNeeded);
-  const dealGoal = explicit.dealsGoal > 0 ? explicit.dealsGoal : (rates.avgTcJobPrice > 0 ? Math.round(div(salesGoal, rates.avgTcJobPrice)) : Math.round(propGoal * 0.5));
+  const dealGoal = explicit.dealsGoal > 0 ? explicit.dealsGoal : (rates.avgJobValue > 0 ? Math.round(div(salesGoal, rates.avgJobValue)) : Math.round(propGoal * 0.5));
   return { leadsGoal, propGoal, dealGoal, goal: salesGoal };
 }
 
@@ -107,7 +107,7 @@ export async function teamFunnel(periodKey: string, branch?: string | null) {
     const s = statBy.get(a.id);
     const sheet = sheetBy.get(a.id);
     const recap: RecapInputs = sheet
-      ? { leads: sheet.leads ?? 0, reis: sheet.reis, appts: sheet.appts, proposals: sheet.proposals, pcExposed: sheet.pcExposed, pcSold: sheet.pcSold, tcSold: sheet.tcSold, totalExposure: sheet.totalExposure, tcUnits: sheet.tcUnits }
+      ? { leads: sheet.leads ?? 0, reis: sheet.reis, appts: sheet.appts, proposals: sheet.proposals, pcExposed: sheet.pcExposed, pcSold: sheet.pcSold, tcSold: sheet.tcSold, totalExposure: sheet.totalExposure, tcUnits: sheet.tcUnits, services: parseServiceRecap(sheet.serviceRecap) }
       : EMPTY_RECAP;
     const salesGoal = sheet?.salesGoal ?? 0;
     const g = stageGoals(recap, salesGoal, sheet?.workdays ?? 0, { leadsGoal: sheet?.leadsGoal ?? 0, proposalsGoal: sheet?.proposalsGoal ?? 0, dealsGoal: sheet?.dealsGoal ?? 0 });

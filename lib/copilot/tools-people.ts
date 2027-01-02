@@ -26,6 +26,7 @@ import {
   raiseEligibility, eligibilityContext, payTypeFromComp, ratePct, hasIncrease, recommendationCost, type Recommendation,
 } from "@/lib/tech-review-raise";
 import { currentPeriodKey, periodLabel, salesMonthOptions, advisorGoal } from "@/lib/sales";
+import { SERVICE_KEYS, SERVICE_LABEL, serviceRow, hasServiceData } from "@/lib/sales-goal";
 import { teamFunnel, salesPace, diagnoseFunnel, stageStatus, projectClose, advisorStanding, advisorPaceSignal } from "@/lib/sales-funnel";
 import { agreementsSummary, unmatchedSellers, smarterLaunchFreshness } from "@/lib/sales-agreements";
 import { getScorecardReview, matchBranchManagerEmployee, bonusEarned } from "@/lib/scorecard";
@@ -723,17 +724,40 @@ const getHandbookAcks: CopilotTool = {
 // 7. get_sales — Sales Team hub (funnel, goal vs actual, agreements) / My Sales
 // ===========================================================================
 
+/** The goal sheet's last-month recap by service + the rates it derives (Howard 2027-01-01). */
+function goalSheetRecap(g: Awaited<ReturnType<typeof advisorGoal>>) {
+  const svc = g.recap.services;
+  const r = g.rates;
+  const rp = (x: number) => (x > 0 ? round(x * 100) : null);
+  return {
+    split: hasServiceData(svc) ? "by service" : "saved before the per-service boxes (pest / termite only)",
+    byService: hasServiceData(svc)
+      ? SERVICE_KEYS.map((k) => ({ k, row: serviceRow(svc, k) })).filter(({ row }) => row.proposed + row.sold + row.units > 0).map(({ k, row }) => ({
+          service: SERVICE_LABEL[k], proposed: Math.round(row.proposed), sold: Math.round(row.sold), unitsSold: row.units,
+          closePct: rp(row.proposed > 0 ? row.sold / row.proposed : 0), avgJob: row.units > 0 ? Math.round(row.sold / row.units) : null,
+        }))
+      : undefined,
+    notSplitByService: svc?.unsplit ? { proposed: Math.round(svc.unsplit.proposed), sold: Math.round(svc.unsplit.sold) } : undefined,
+    totals: { proposed: Math.round(r.totalProposed), sold: Math.round(r.totalSold), unitsSold: r.unitsSold, proposals: g.recap.proposals },
+    closeRatePct: rp(r.totalClosingPct), termiteClosePct: rp(r.tcClosingPct),
+    avgJobValue: r.avgJobValue > 0 ? Math.round(r.avgJobValue) : null, avgTermiteJob: r.avgTcJobPrice > 0 ? Math.round(r.avgTcJobPrice) : null,
+    plan: g.hasGoal ? { proposalsNeeded: Math.round(g.plan.totalProposals), dollarsToPropose: Math.round(g.plan.exposureDollarsNeeded), leadsNeeded: Math.round(g.plan.prospectsNeeded), workdays: g.goal.workdays } : null,
+    definitions: "Last month's results on this month's goal sheet. Per service: $ proposed, $ sold, units sold (a sale with two services counts one unit on each). Close rate = $ sold ÷ $ proposed. Average job value = all $ sold ÷ all units sold; average termite job = termite $ ÷ termite units. 'Not split by service' = dollars of bundled sales SmarterLaunch didn't price per service (or sales with no service data).",
+  };
+}
+
 const getSales: CopilotTool = {
   schema: {
     name: "get_sales",
     description:
-      "SALES TEAM performance from SmarterLaunch (hourly) + the advisors' monthly goals. view='team' (default) → per service advisor: leads → proposals → deals → closed $ vs their $ goal, pace (on / watch / behind) and projected month-end close, close rates (lead→proposal, proposal→close), the funnel's weak link, change vs last month; totals by branch; signed agreements (count, first-year $, annual recurring $, Sales Center November history) and outstanding proposals (count, value, expiring soon); plus OTHER sales by technicians / managers / leadership where the caller may see them; plus the SALES SCORECARD: this year vs last year month-to-date by branch with % of goal and % of last year, closing % and average sale by salesperson / branch / company, services sold and who is bundling, and referral sources incl. how many leads have none entered. view='me' → a service advisor's own month: goal, closed so far, pace and projection, company/branch rank, own agreements. month='YYYY-MM' looks back at an earlier month. Use for 'how's the sales team doing this month?', 'who's behind pace?', 'compare Maria and Josh', 'what did Stuart close in October vs goal?', 'what's our close rate?', 'am I on track?'. Branch managers see every branch (read-only); service advisors see the advisor team only — advisors' own goals and actuals, never branch/company totals, budgets or other sellers' sales.",
+      "SALES TEAM performance from SmarterLaunch (hourly) + the advisors' monthly goals. view='team' (default) → per service advisor: leads → proposals → deals → closed $ vs their $ goal, pace (on / watch / behind) and projected month-end close, close rates (lead→proposal, proposal→close), the funnel's weak link, change vs last month; totals by branch; signed agreements (count, first-year $, annual recurring $, Sales Center November history) and outstanding proposals (count, value, expiring soon); plus OTHER sales by technicians / managers / leadership where the caller may see them; plus the SALES SCORECARD: this year vs last year month-to-date by branch with % of goal and % of last year, closing % and average sale by salesperson / branch / company, services sold and who is bundling, and referral sources incl. how many leads have none entered. view='me' → a service advisor's own month: goal, closed so far, pace and projection, company/branch rank, own agreements, and their goal sheet (last month by service — termite, pest control, lawn, rodent, wildlife, one-time, mosquito — $ proposed, $ sold, units sold, close rates, average job value, average termite job, the plan). advisor='<name>' (view=team) adds that advisor's goal sheet. month='YYYY-MM' looks back at an earlier month. Use for 'how's the sales team doing this month?', 'who's behind pace?', 'compare Maria and Josh', 'what did Stuart close in October vs goal?', 'what's our close rate?', 'am I on track?'. Branch managers see every branch (read-only); service advisors see the advisor team only — advisors' own goals and actuals, never branch/company totals, budgets or other sellers' sales.",
     input_schema: {
       type: "object",
       properties: {
         view: { type: "string", description: "team | me (default team; service advisors may use me)." },
         branch: BRANCH_PARAM,
         month: { type: "string", description: "Month YYYY-MM (default the current month)." },
+        advisor: { type: "string", description: "view=team: an advisor's name to include their goal sheet (last month by service, close rates, average job, plan)." },
       },
     },
   },
@@ -766,6 +790,7 @@ const getSales: CopilotTool = {
         funnel: me ? { leads: me.leads, leadsGoal: me.leadsGoal, proposals: me.proposals, proposalsGoal: me.propGoal, deals: me.deals, closed: me.closed, leadToProposalPct: round(me.lpRate * 100), proposalCloseRatePct: round(me.pcRate * 100) } : null,
         diagnosis: me ? diagnoseFunnel(me, pace).msg : null,
         rank: standing.ranks,
+        goalSheet: goalSheetRecap(g),
         agreements: { signed: mine.reduce((s, r) => s + r.signed, 0), firstYear: mine.reduce((s, r) => s + r.firstYear, 0), annual: mine.reduce((s, r) => s + r.annual, 0), open: mine.reduce((s, r) => s + r.open, 0), openValue: mine.reduce((s, r) => s + r.openValue, 0), expiringSoon: agr.detail.filter((d) => d.expiringSoon).map((d) => ({ customer: d.customer, value: d.value, expires: d.expiresAt?.slice(0, 10) ?? null })) },
       };
     }
@@ -804,7 +829,11 @@ const getSales: CopilotTool = {
       return { branch: branchLabel(bk), advisors: l.length, closed: Math.round(closed), goal, goalPct: pct(closed, goal), proposals: l.reduce((s, r) => s + r.proposals, 0), deals: l.reduce((s, r) => s + r.deals, 0) };
     }).filter((b) => b.advisors > 0);
     const unmatched = isSuperAdmin(u) ? await unmatchedSellers() : [];
+    const wanted = str(input.advisor)?.toLowerCase();
+    const pick = wanted ? rows.find((r) => r.advisor.name.toLowerCase().includes(wanted)) : undefined;
+    const advisorGoalSheet = pick ? { name: pick.advisor.name, ...goalSheetRecap(await advisorGoal(pick.advisor.id, periodKey)) } : undefined;
     return {
+      advisorGoalSheet,
       asOf: asOf(), smarterLaunchUpdated: fresh,
       period: periodLabel(periodKey), isPastMonth: periodKey < cur, monthElapsedPct: Math.round(pace * 100),
       scope: branch ? branchLabel(branch) : "all branches", forcedToOwnBranch: locked,

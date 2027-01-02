@@ -401,7 +401,7 @@ export function mapStage(statusName: string | undefined, statusCode?: string | u
   // Strip the "PROPOSAL_" prefix so a draft code can't read as "proposal".
   const t = `${statusName ?? ""} ${(statusCode ?? "").replace(/^PROPOSAL_/i, "")}`.toLowerCase().replace(/_/g, " ");
   if (/accept|won|sold|signed|closed.?won|complete/.test(t)) return "closed";
-  if (/declin|archiv|lost|reject|cancel|dead|expire|void/.test(t)) return "lost";
+  if (/declin|archiv|lost|reject|cancel|dead|expire|void|delet|trash/.test(t)) return "lost";
   if (/draft|review/.test(t)) return "lead";
   if (/sent|view|open|propos|deliver|pending/.test(t)) return "proposal";
   return "lead"; // unknown
@@ -571,6 +571,8 @@ export type NormalizedLead = {
   firstYearValue: number | null; // first_year_revenue
   quotedValue: number | null; // open quote $ (first-year if priced, else initial + not-yet-selected)
   services: string[] | null; // service / plan names on the proposal (null = payload carried none)
+  serviceDetail: ServiceItemOut[] | null; // per-service prices when the service_plan include carries them
+  deleted: boolean; // SmarterLaunch marks the proposal deleted (deleted_at / is_deleted / status)
 };
 
 /** A date field, or null when absent/unparseable. */
@@ -674,7 +676,13 @@ export function normalizeProposal(
   // options SmarterLaunch reports 0 there and parks the offered amount in
   // declined_initial_billing_amount — use selected + offered initial (verify).
   const quotedValue = firstYearValue && firstYearValue > 0 ? firstYearValue : (oneTime ?? 0) + (declined ?? 0) || null;
-  const stage = accepted === true ? "closed" : mapStage(proposalStatus ?? undefined, statusCode ?? undefined);
+  // Deleted proposals (lead logs, Dec 28: 23 deleted proposals still read Sent/Draft).
+  // If the payload says so, the proposal is lost and its status reads "Deleted".
+  const deleted =
+    Boolean(pickStr(proposal, ["deleted_at", "deletedAt", "trashed_at"])) ||
+    pickBool(proposal, ["is_deleted", "deleted", "isDeleted", "is_trashed"]) === true ||
+    /delet|trash/i.test(`${statusCode ?? ""} ${proposalStatus ?? ""}`);
+  const stage = deleted ? "lost" : accepted === true ? "closed" : mapStage(proposalStatus ?? undefined, statusCode ?? undefined);
   const sentRaw = pickStr(proposal, ["first_sent_at", "sent_at"]);
   const sentAt = sentRaw ? new Date(sentRaw) : null;
   const createdRaw = pickStr(proposal, ["created_at", "createdAt", "created", "date_created"]);
@@ -683,7 +691,7 @@ export function normalizeProposal(
   return {
     externalId,
     customerUuid,
-    proposalStatus,
+    proposalStatus: deleted && !/delet|trash/i.test(proposalStatus ?? "") ? "Deleted" : proposalStatus,
     referralSource,
     advisorEmail,
     advisorName,
@@ -711,7 +719,53 @@ export function normalizeProposal(
     firstYearValue,
     quotedValue,
     services: extractServices(proposal),
+    serviceDetail: extractServiceItems(proposal),
+    deleted,
   };
+}
+
+export type ServiceItemOut = { name: string; amount: number | null; oneTime: boolean | null };
+// Price keys a service_plan item might carry. The include's shape has not been seen on a
+// live payload yet (verify with Data Connections → SmarterLaunch → sample); only explicit
+// per-item totals are used — never a per-visit price, which can't be compared to a total.
+const ITEM_TOTAL_KEYS = ["first_year_revenue", "firstYearRevenue", "total_price", "total", "total_amount", "annual_total", "plan_total"];
+const ITEM_INITIAL_KEYS = ["initial_billing_amount", "initial_price", "initialPrice", "initial_amount", "initial_revenue"];
+const ITEM_ANNUAL_KEYS = ["annual_revenue", "annualRevenue", "annual_price", "annual_amount", "annual_recurring_revenue"];
+/**
+ * Service items with their own price, from the same includes extractServices reads.
+ * amount = the item's first-year/total $, else initial + annual when either is present,
+ * else null (unpriced). oneTime = the item's own frequency flag when present. Returns
+ * null when no item carried a name.
+ */
+export function extractServiceItems(proposal: Record<string, unknown>): ServiceItemOut[] | null {
+  const latest = asObj(proposal["latest_version"]);
+  const sources = ["service_plan", "service_plans", "proposalServicePlans", "proposal_service_plans", "saved_service_plans"];
+  const out: ServiceItemOut[] = [];
+  const money = (o: Record<string, unknown>, keys: string[]) => pickMoneyOrNull(o, keys);
+  const walk = (v: unknown, depth: number, inherited: Record<string, unknown> | null) => {
+    if (depth > 3 || v == null) return;
+    if (Array.isArray(v)) { for (const x of v) walk(x, depth + 1, inherited); return; }
+    const o = asObj(v);
+    if (!o) return;
+    if (o["is_selected"] === false || o["selected"] === false) return;
+    const name = pickStr(o, SERVICE_NAME_KEYS);
+    if (!name) { for (const k of ["service_plan", "service", "plan"]) if (k in o) walk(o[k], depth + 1, o); return; }
+    const src = [o, inherited].filter(Boolean) as Record<string, unknown>[];
+    const first = (keys: string[]) => { for (const x of src) { const m = money(x, keys); if (m != null && m > 0) return m; } return null; };
+    const total = first(ITEM_TOTAL_KEYS);
+    const initial = first(ITEM_INITIAL_KEYS);
+    const annual = first(ITEM_ANNUAL_KEYS);
+    const amount = total ?? (initial != null || annual != null ? (initial ?? 0) + (annual ?? 0) : null);
+    const freq = src.map((x) => pickStr(x, ["frequency", "billing_frequency", "service_frequency", "frequency_name", "billing_type"])).find(Boolean) ?? "";
+    const recurringFlag = src.map((x) => pickBool(x, ["is_recurring", "recurring"])).find((b) => b !== undefined);
+    const oneTime = /one[\s_-]?time|once|single/i.test(freq) ? true : recurringFlag === false ? true : recurringFlag === true || freq ? false : null;
+    out.push({ name: name.replace(/\s+/g, " ").trim(), amount, oneTime });
+  };
+  for (const src of [proposal, latest]) {
+    if (!src) continue;
+    for (const k of sources) if (k in src) walk(src[k], 0, null);
+  }
+  return out.length ? out : null;
 }
 
 const SERVICE_NAME_KEYS = ["name", "title", "service_name", "plan_name", "display_name", "label", "service_plan_name"];
@@ -815,6 +869,7 @@ export async function upsertLead(norm: NormalizedLead, maps: AdvisorMaps): Promi
     ...(norm.firstYearValue != null ? { firstYearValue: norm.firstYearValue } : {}),
     ...(norm.quotedValue != null ? { quotedValue: norm.quotedValue } : {}),
     ...(norm.services ? { services: JSON.stringify(norm.services) } : {}),
+    ...(norm.serviceDetail ? { serviceDetail: JSON.stringify(norm.serviceDetail) } : {}),
   };
 
   const row = await prisma.salesLead.upsert({
@@ -861,7 +916,7 @@ export type SmarterLaunchSyncResult = {
 // v2 (COO 2026-11-30, "values look really light"): ranges on UPDATED date, not
 // created — a proposal created in October and signed in November is November
 // business, and a created-date pull never saw it.
-export const SL_HISTORY_KEY = "smarterlaunch:history_pull_v5"; // v5 (2026-12-26): re-pull once to capture services + plain-string referral sources
+export const SL_HISTORY_KEY = "smarterlaunch:history_pull_v6"; // v6 (2027-01-02): re-pull once to capture per-service prices + deleted flags (goal sheet split by service); v5: services + plain-string referral sources
 /** How far back the one-time history pull reaches (proposal created date). */
 // SmarterLaunch went live in November 2026 (COO 2026-11-30) — nothing earlier to pull.
 const HISTORY_START = process.env.SMARTERLAUNCH_HISTORY_START || "2026-11-01";
